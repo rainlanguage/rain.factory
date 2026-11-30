@@ -17,7 +17,12 @@ import {
     LibRainDeployCloneOnChainChecks,
     RegistryBeaconOwnedByDeployKey
 } from "../../../src/lib/LibRainDeployCloneOnChainChecks.sol";
-import {RegistryBeaconProxyParams} from "../../../src/lib/LibRainDeployRegistryBeaconProxy.sol";
+import {UpgradeableBeacon} from "@openzeppelin-contracts-5.7.0/proxy/beacon/UpgradeableBeacon.sol";
+import {
+    LibRainDeployRegistryBeaconProxy,
+    RegistryBeaconOnNetwork,
+    RegistryBeaconProxyParams
+} from "../../../src/lib/LibRainDeployRegistryBeaconProxy.sol";
 import {LibRegistryBeaconProxyTest} from "../../lib/LibRegistryBeaconProxyTest.sol";
 import {MockCloneableV2} from "../../concrete/MockCloneableV2.sol";
 
@@ -130,5 +135,83 @@ contract LibRainDeployCloneOnChainChecksBroadcastSeatTest is Test {
     function testBroadcastSeatPassesARegistryBeaconProxyWhoseDeclaredBeaconTheDeployKeyDoesNotOwn() external {
         (, DeploySuite memory suite) = registrySuite(OWNER);
         this.checkRegistryBroadcastSeat(suite, DEPLOYER);
+    }
+
+    function checkRegistryBroadcastSeatOn(DeploySuite memory suite, uint256 chainId) external view {
+        LibRainDeployCloneOnChainChecks.checkBroadcastSeat(declaration(OWNER, OWNER), suite, chainId, DEPLOYER);
+    }
+
+    /// `owners[i]` owns the beacon on `chainIds[i]`, each its own beacon.
+    function registrySuiteOver(uint256[] memory chainIds, address[] memory owners)
+        internal
+        returns (RegistryBeaconProxyParams memory, DeploySuite memory)
+    {
+        RegistryBeaconProxyParams memory params = LibRegistryBeaconProxyTest.live(
+            vm, address(new MockCloneableV2()), owners[0], hex"deadbeef", bytes32(uint256(5))
+        );
+        address first = params.beaconPerNetwork[0].beacon;
+        params.beaconPerNetwork = new RegistryBeaconOnNetwork[](chainIds.length);
+        for (uint256 i = 0; i < chainIds.length; i++) {
+            address beacon = i == 0 ? first : address(new UpgradeableBeacon(address(new MockCloneableV2()), owners[i]));
+            params.beaconPerNetwork[i] = LibRegistryBeaconProxyTest.onNetwork(chainIds[i], beacon);
+        }
+        DeploySuite memory suite =
+        LibRainDeployCloneMechanism.registryBeaconProxyCandidate(
+            LibRegistryBeaconProxyTest.declared(
+                "registry-beacon-proxy@0_0_1", params, LibRegistryBeaconProxyTest.runtimeOf(vm, params)
+            )
+        )
+        .snapshot;
+        return (params, suite);
+    }
+
+    /// Three chains, each on its own beacon, the deploy key owning only Base's: refused on Base naming Base's beacon,
+    /// passed on the others, refused on a chain the suite does not list.
+    function testBroadcastSeatReadsEachChainsOwnRegistryBeacon() external {
+        uint256[] memory chainIds = new uint256[](3);
+        chainIds[0] = 42161;
+        chainIds[1] = 8453;
+        chainIds[2] = 137;
+        address[] memory owners = new address[](3);
+        owners[0] = OWNER;
+        owners[1] = DEPLOYER;
+        owners[2] = NEW_OWNER;
+        (RegistryBeaconProxyParams memory params, DeploySuite memory suite) = registrySuiteOver(chainIds, owners);
+
+        this.checkRegistryBroadcastSeatOn(suite, 42161);
+        this.checkRegistryBroadcastSeatOn(suite, 137);
+        vm.expectRevert(
+            abi.encodeWithSelector(RegistryBeaconOwnedByDeployKey.selector, 8453, params.beaconPerNetwork[1].beacon)
+        );
+        this.checkRegistryBroadcastSeatOn(suite, 8453);
+        vm.expectRevert(
+            abi.encodeWithSelector(LibRainDeployRegistryBeaconProxy.RegistryBeaconProxyNoBeaconOnNetwork.selector, 1)
+        );
+        this.checkRegistryBroadcastSeatOn(suite, 1);
+    }
+
+    /// One beacon listed for each of two chains is read on each.
+    function testBroadcastSeatReadsOneRegistryBeaconListedPerChain() external {
+        (RegistryBeaconProxyParams memory params,) = registrySuite(DEPLOYER);
+        address beacon = params.beaconPerNetwork[0].beacon;
+        RegistryBeaconOnNetwork[] memory both = new RegistryBeaconOnNetwork[](2);
+        both[0] = LibRegistryBeaconProxyTest.onNetwork(42161, beacon);
+        both[1] = LibRegistryBeaconProxyTest.onNetwork(8453, beacon);
+        params.beaconPerNetwork = both;
+        DeploySuite memory suite = LibRainDeployCloneMechanism.registryBeaconProxyCandidate(
+            LibRegistryBeaconProxyTest.declared(
+                "registry-beacon-proxy@0_0_1", params, LibRegistryBeaconProxyTest.runtimeOf(vm, params)
+            )
+        )
+        .snapshot;
+        for (uint256 i = 0; i < both.length; i++) {
+            vm.expectRevert(abi.encodeWithSelector(RegistryBeaconOwnedByDeployKey.selector, both[i].chainId, beacon));
+            this.checkRegistryBroadcastSeatOn(suite, both[i].chainId);
+        }
+        vm.prank(DEPLOYER);
+        UpgradeableBeacon(beacon).transferOwnership(OWNER);
+        for (uint256 i = 0; i < both.length; i++) {
+            this.checkRegistryBroadcastSeatOn(suite, both[i].chainId);
+        }
     }
 }

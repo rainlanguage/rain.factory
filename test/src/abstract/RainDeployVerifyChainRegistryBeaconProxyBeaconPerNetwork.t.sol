@@ -1,0 +1,240 @@
+// SPDX-License-Identifier: LicenseRef-DCL-1.0
+// SPDX-FileCopyrightText: Copyright (c) 2020 Rain Open Source Software Ltd
+pragma solidity =0.8.25;
+
+import {Vm} from "forge-std-1.17.0/src/Vm.sol";
+import {UpgradeableBeacon} from "@openzeppelin-contracts-5.7.0/proxy/beacon/UpgradeableBeacon.sol";
+import {
+    DeployDeclaration,
+    DeployDependency,
+    DeploySuite
+} from "rain-deploy-0.1.43/src/abstract/RainDeploySuitesBase.sol";
+import {RainDeployVerifyChain} from "rain-deploy-0.1.43/src/abstract/RainDeployVerifyChain.sol";
+import {LibRainDeploy, SupportedNetwork} from "rain-deploy-0.1.43/src/lib/LibRainDeploy.sol";
+import {LibRainDeployDeclaration} from "rain-deploy-0.1.43/src/lib/LibRainDeployDeclaration.sol";
+import {ICloneableFactoryV7} from "../../../src/interface/ICloneableFactoryV7.sol";
+import {LibRainDeployCloneMechanism} from "../../../src/lib/LibRainDeployCloneMechanism.sol";
+import {
+    LibRainDeployRegistryBeaconProxy,
+    RegistryBeaconOnNetwork,
+    RegistryBeaconProxyParams
+} from "../../../src/lib/LibRainDeployRegistryBeaconProxy.sol";
+import {LocalForkVm} from "../../concrete/LocalForkVm.sol";
+import {MockCloneableV2} from "../../concrete/MockCloneableV2.sol";
+import {MockOwnable2StepBeacon} from "../../concrete/MockOwnable2StepBeacon.sol";
+import {LibRegistryBeaconProxyTest} from "../../lib/LibRegistryBeaconProxyTest.sol";
+import {LibExternalDeployments} from "../../lib/LibExternalDeployments.sol";
+
+/// @title RainDeployVerifyChainRegistryBeaconProxyBeaconPerNetworkTest
+/// @notice The chain matrix, on local forks, over one registry beacon proxy suite on Arbitrum One, Base and Polygon,
+/// each chain binding the name to its own beacon.
+contract RainDeployVerifyChainRegistryBeaconProxyBeaconPerNetworkTest is RainDeployVerifyChain {
+    string constant PROXY_SUITE = "registry-beacon-proxy@0_0_1";
+
+    bytes internal sParamsData;
+
+    function storedParams() internal view returns (RegistryBeaconProxyParams memory) {
+        return abi.decode(sParamsData, (RegistryBeaconProxyParams));
+    }
+
+    function networks() internal pure returns (string[] memory) {
+        string[] memory names = new string[](3);
+        names[0] = LibRainDeploy.ARBITRUM_ONE;
+        names[1] = LibRainDeploy.BASE;
+        names[2] = LibRainDeploy.POLYGON;
+        return names;
+    }
+
+    function declaration() internal view override returns (DeployDeclaration memory) {
+        RegistryBeaconProxyParams memory params = storedParams();
+        DeployDeclaration memory d;
+        LibRainDeployDeclaration.extend(d);
+        LibRainDeployDeclaration.setNetworks(d, networks());
+        LibRainDeployCloneMechanism.extend(d);
+        DeployDependency[] memory externals = new DeployDependency[](2);
+        externals[0] = LibExternalDeployments.deployedNow(params.factory);
+        externals[1] = LibExternalDeployments.deployedNow(params.registry);
+        LibExternalDeployments.add(d, externals);
+        return d;
+    }
+
+    /// A factory and registry, and a beacon per network, each serving its own implementation: an `UpgradeableBeacon`
+    /// on Arbitrum One, a `MockOwnable2StepBeacon` on Base and an `UpgradeableBeacon` under another owner on Polygon.
+    function setUp() external {
+        RegistryBeaconProxyParams memory params = LibRegistryBeaconProxyTest.live(
+            vm, address(new MockCloneableV2()), address(this), hex"deadbeef", bytes32(uint256(5))
+        );
+        address[3] memory beacons = [
+            params.beaconPerNetwork[0].beacon,
+            address(new MockOwnable2StepBeacon(address(new MockCloneableV2()), address(this))),
+            address(new UpgradeableBeacon(address(new MockCloneableV2()), address(0xB0B)))
+        ];
+        SupportedNetwork[] memory configs = LibRainDeploy.declaredNetworkConfigs(networks());
+        params.beaconPerNetwork = new RegistryBeaconOnNetwork[](3);
+        for (uint256 i = 0; i < 3; i++) {
+            params.beaconPerNetwork[i] = LibRegistryBeaconProxyTest.onNetwork(configs[i].chainId, beacons[i]);
+        }
+        sParamsData = abi.encode(params);
+    }
+
+    function proxySuite(RegistryBeaconProxyParams memory params) internal returns (DeploySuite memory) {
+        return LibRainDeployCloneMechanism.registryBeaconProxyCandidate(
+            LibRegistryBeaconProxyTest.declared(PROXY_SUITE, params, LibRegistryBeaconProxyTest.runtimeOf(vm, params))
+        )
+        .snapshot;
+    }
+
+    /// Selects `network`'s chain id and binds the name to `beacon` there.
+    function bindOn(RegistryBeaconProxyParams memory params, SupportedNetwork memory network, address beacon)
+        internal
+    {
+        vm.chainId(network.chainId);
+        vm.warp(block.timestamp + 1);
+        LibRegistryBeaconProxyTest.bind(vm, params.registry, beacon);
+    }
+
+    /// The matrix on local forks over `suite` alone, required on `network`.
+    function externalCheckOnLocalForks(DeploySuite memory suite, string memory network) external {
+        DeploySuite[] memory suites = new DeploySuite[](1);
+        suites[0] = suite;
+        string[] memory required = new string[](1);
+        required[0] = network;
+        suites[0].networks = required;
+        DeployDeclaration memory d = declaration();
+        checkDeployedOnNetworks(
+            d, Vm(address(new LocalForkVm())), LibRainDeploy.declaredNetworkConfigs(d.networks), suites
+        );
+    }
+
+    /// On each chain, from the same state: the name bound to that chain's beacon, the proxy simulated locally on that
+    /// chain is the one the factory deploys there, at the suite's one address, and the matrix passes the suite there.
+    function testOneSuiteOnItsOwnBeaconOnEachOfThreeChainsPassesOnEach() external {
+        RegistryBeaconProxyParams memory params = storedParams();
+        DeploySuite memory suite = proxySuite(params);
+        SupportedNetwork[] memory configs = LibRainDeploy.declaredNetworkConfigs(networks());
+        uint256 state = vm.snapshotState();
+        for (uint256 i = 0; i < configs.length; i++) {
+            RegistryBeaconOnNetwork memory onNetwork = params.beaconPerNetwork[i];
+            bindOn(params, configs[i], onNetwork.beacon);
+            address implementation = UpgradeableBeacon(onNetwork.beacon).implementation();
+            bytes memory simulated = LibRainDeployRegistryBeaconProxy.registryBeaconProxyRuntimeCodeOnNetwork(
+                vm, params, configs[i].chainId, implementation, implementation.code
+            );
+            address proxy = ICloneableFactoryV7(params.factory)
+                .registryBeaconProxy(params.registry, params.authority, params.beaconName, params.data, params.salt);
+            assertEq(proxy, suite.storedDeployedAddress, configs[i].name);
+            assertEq(proxy.code, simulated, configs[i].name);
+            assertEq(MockCloneableV2(proxy).sInitData(), params.data, configs[i].name);
+            this.externalCheckOnLocalForks(suite, configs[i].name);
+            assertTrue(vm.revertToState(state));
+        }
+    }
+
+    /// The suite's one address on every chain, the address a suite listing only one of its beacons has.
+    function testOneSuiteOverThreeChainsHasOneAddress() external {
+        RegistryBeaconProxyParams memory params = storedParams();
+        DeploySuite memory suite = proxySuite(params);
+        RegistryBeaconProxyParams memory one = storedParams();
+        one.beaconPerNetwork = LibRegistryBeaconProxyTest.onlyOn(42161, params.beaconPerNetwork[0].beacon);
+        address expected = proxySuite(one).storedDeployedAddress;
+        assertEq(suite.storedDeployedAddress, expected);
+        SupportedNetwork[] memory configs = LibRainDeploy.declaredNetworkConfigs(networks());
+        DeployDeclaration memory d = declaration();
+        for (uint256 i = 0; i < configs.length; i++) {
+            assertEq(LibRainDeployCloneMechanism.deployedAddress(d, suite, configs[i].chainId), expected);
+        }
+    }
+
+    /// The proxy etched at its address on network `i`'s chain, the name bound to `beacon` there.
+    function liveOn(RegistryBeaconProxyParams memory params, DeploySuite memory suite, uint256 i, address beacon)
+        internal
+    {
+        bindOn(params, LibRainDeploy.declaredNetworkConfigs(networks())[i], beacon);
+        vm.etch(suite.storedDeployedAddress, suite.storedRuntimeCode);
+    }
+
+    function testOneSuiteOverThreeChainsIsRefusedOnAChainBoundToAnotherChainsBeacon() external {
+        RegistryBeaconProxyParams memory params = storedParams();
+        DeploySuite memory suite = proxySuite(params);
+        liveOn(params, suite, 1, params.beaconPerNetwork[2].beacon);
+        vm.expectRevert(
+            abi.encodeWithSelector(
+                LibRainDeployRegistryBeaconProxy.RegistryBeaconProxyBeaconMismatch.selector,
+                LibRainDeploy.BASE,
+                params.beaconPerNetwork[1].beacon,
+                params.beaconPerNetwork[2].beacon
+            )
+        );
+        this.externalCheckOnLocalForks(suite, LibRainDeploy.BASE);
+    }
+
+    function testOneSuiteOverThreeChainsIsRefusedOnAChainWhoseBeaconCodeChanged() external {
+        RegistryBeaconProxyParams memory params = storedParams();
+        DeploySuite memory suite = proxySuite(params);
+        address beacon = params.beaconPerNetwork[1].beacon;
+        liveOn(params, suite, 1, beacon);
+        vm.etch(beacon, type(UpgradeableBeacon).runtimeCode);
+        vm.expectRevert(
+            abi.encodeWithSelector(
+                LibRainDeployRegistryBeaconProxy.RegistryBeaconProxyBeaconCodeHashMismatch.selector,
+                LibRainDeploy.BASE,
+                beacon,
+                params.beaconPerNetwork[1].codeHash,
+                keccak256(type(UpgradeableBeacon).runtimeCode)
+            )
+        );
+        this.externalCheckOnLocalForks(suite, LibRainDeploy.BASE);
+    }
+
+    function testOneSuiteOverThreeChainsIsRefusedOnAChainWhoseBeaconHasNoCode() external {
+        RegistryBeaconProxyParams memory params = storedParams();
+        DeploySuite memory suite = proxySuite(params);
+        address beacon = params.beaconPerNetwork[2].beacon;
+        liveOn(params, suite, 2, beacon);
+        vm.etch(beacon, "");
+        vm.expectRevert(
+            abi.encodeWithSelector(
+                LibRainDeployRegistryBeaconProxy.RegistryBeaconProxyBeaconCodeHashMismatch.selector,
+                LibRainDeploy.POLYGON,
+                beacon,
+                params.beaconPerNetwork[2].codeHash,
+                beacon.codehash
+            )
+        );
+        this.externalCheckOnLocalForks(suite, LibRainDeploy.POLYGON);
+    }
+
+    function testOneSuiteOverThreeChainsIsRefusedOnAChainItDoesNotList() external {
+        RegistryBeaconProxyParams memory params = storedParams();
+        RegistryBeaconOnNetwork[] memory two = new RegistryBeaconOnNetwork[](2);
+        two[0] = params.beaconPerNetwork[0];
+        two[1] = params.beaconPerNetwork[2];
+        params.beaconPerNetwork = two;
+        DeploySuite memory suite = proxySuite(params);
+        liveOn(params, suite, 1, storedParams().beaconPerNetwork[1].beacon);
+        vm.expectRevert(
+            abi.encodeWithSelector(
+                LibRainDeployRegistryBeaconProxy.RegistryBeaconProxyNoBeaconOnNetwork.selector, uint256(8453)
+            )
+        );
+        this.externalCheckOnLocalForks(suite, LibRainDeploy.BASE);
+    }
+
+    function testOneSuiteOverThreeChainsIsRefusedOnAChainItListsTwice() external {
+        RegistryBeaconProxyParams memory params = storedParams();
+        RegistryBeaconOnNetwork[] memory four = new RegistryBeaconOnNetwork[](4);
+        for (uint256 i = 0; i < 3; i++) {
+            four[i] = params.beaconPerNetwork[i];
+        }
+        four[3] = params.beaconPerNetwork[1];
+        params.beaconPerNetwork = four;
+        DeploySuite memory suite = proxySuite(params);
+        liveOn(params, suite, 1, four[1].beacon);
+        vm.expectRevert(
+            abi.encodeWithSelector(
+                LibRainDeployRegistryBeaconProxy.RegistryBeaconProxyNoBeaconOnNetwork.selector, uint256(8453)
+            )
+        );
+        this.externalCheckOnLocalForks(suite, LibRainDeploy.BASE);
+    }
+}

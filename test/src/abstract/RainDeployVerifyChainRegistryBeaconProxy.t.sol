@@ -9,6 +9,7 @@ import {LibRainDeploy} from "rain-deploy-0.1.43/src/lib/LibRainDeploy.sol";
 import {LibRainDeployCloneMechanism} from "../../../src/lib/LibRainDeployCloneMechanism.sol";
 import {
     LibRainDeployRegistryBeaconProxy,
+    RegistryBeaconOnNetwork,
     RegistryBeaconProxyParams
 } from "../../../src/lib/LibRainDeployRegistryBeaconProxy.sol";
 import {
@@ -87,8 +88,39 @@ contract RainDeployVerifyChainRegistryBeaconProxyTest is PerNetworkCloneBeaconVe
         );
     }
 
+    /// The matrix on local forks over `suite` alone, required on Arbitrum One and Polygon.
+    function externalCheckOnEveryLocalFork(DeploySuite memory suite) external {
+        DeploySuite[] memory suites = new DeploySuite[](1);
+        suites[0] = suite;
+        DeployDeclaration memory d = declaration();
+        suites[0].networks = d.networks;
+        checkDeployedOnNetworks(
+            d, Vm(address(new LocalForkVm())), LibRainDeploy.declaredNetworkConfigs(d.networks), suites
+        );
+    }
+
     function testRegistryBeaconProxyWhoseBindingResolvesToItsDeclaredBeaconPasses() external {
         this.externalCheckOnLocalForks(liveProxySuite());
+    }
+
+    function testRegistryBeaconProxyWithOneBeaconListedForEachChainPassesOnEach() external {
+        RegistryBeaconProxyParams memory params = storedParams();
+        RegistryBeaconOnNetwork[] memory both = new RegistryBeaconOnNetwork[](2);
+        both[0] = LibRegistryBeaconProxyTest.onNetwork(PER_NETWORK_CLONE_ARBITRUM_ONE_CHAIN_ID, sBeacon);
+        both[1] = LibRegistryBeaconProxyTest.onNetwork(PER_NETWORK_CLONE_POLYGON_CHAIN_ID, sBeacon);
+        params.beaconPerNetwork = both;
+        sParamsData = abi.encode(params);
+        this.externalCheckOnEveryLocalFork(liveProxySuite());
+    }
+
+    function testRegistryBeaconProxyRequiredOnAChainItDoesNotListIsRefused() external {
+        vm.expectRevert(
+            abi.encodeWithSelector(
+                LibRainDeployRegistryBeaconProxy.RegistryBeaconProxyNoBeaconOnNetwork.selector,
+                PER_NETWORK_CLONE_ARBITRUM_ONE_CHAIN_ID
+            )
+        );
+        this.externalCheckOnEveryLocalFork(liveProxySuite());
     }
 
     function testRegistryBeaconProxyWhoseBindingResolvesToAnotherBeaconIsRefused() external {
