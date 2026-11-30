@@ -154,7 +154,7 @@ contract RainDeployVerifyChainRegistryBeaconProxyBeaconPerNetworkTest is RainDep
             assertEq(proxy.code, simulated, configs[i].name);
             assertEq(MockCloneableV2(proxy).sInitData(), params.data, configs[i].name);
             bytes memory deployed = proxy.code;
-            // `LocalForkVm`'s forks are the local EVM the derivation initializes into, so it must not hold the proxy's storage.
+            // `LocalForkVm`'s forks are the local EVM the derivation initializes into, so no proxy storage there.
             assertTrue(vm.revertToState(state));
             bindOn(params, configs[i], onNetwork.beacon);
             vm.etch(proxy, deployed);
