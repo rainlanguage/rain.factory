@@ -153,12 +153,51 @@ contract RainDeployVerifyChainRegistryBeaconProxyBeaconPerNetworkTest is RainDep
         }
     }
 
-    /// The proxy etched at its address on network `i`'s chain, the name bound to `beacon` there.
+    /// Network `i`'s own proxy code etched at the suite's address on its chain, the name bound to `beacon` there.
     function liveOn(RegistryBeaconProxyParams memory params, DeploySuite memory suite, uint256 i, address beacon)
         internal
     {
         bindOn(params, LibRainDeploy.declaredNetworkConfigs(networks())[i], beacon);
-        vm.etch(suite.storedDeployedAddress, suite.storedRuntimeCode);
+        vm.etch(suite.storedDeployedAddress, storedParams().beaconPerNetwork[i].proxyRuntimeCode);
+    }
+
+    function testOneSuiteOverThreeChainsPassesOnEachChainHoldingItsOwnProxyCode() external {
+        RegistryBeaconProxyParams memory params = storedParams();
+        DeploySuite memory suite = proxySuite(params);
+        string[] memory names = networks();
+        uint256 state = vm.snapshotState();
+        for (uint256 i = 0; i < names.length; i++) {
+            liveOn(params, suite, i, params.beaconPerNetwork[i].beacon);
+            this.externalCheckOnLocalForks(suite, names[i]);
+            assertTrue(vm.revertToState(state));
+        }
+    }
+
+    function testOneSuiteOverThreeChainsIsRefusedOnEachChainHoldingAnotherChainsProxyCode() external {
+        RegistryBeaconProxyParams memory params = storedParams();
+        DeploySuite memory suite = proxySuite(params);
+        string[] memory names = networks();
+        uint256 state = vm.snapshotState();
+        for (uint256 i = 0; i < names.length; i++) {
+            for (uint256 j = 0; j < names.length; j++) {
+                if (i == j) {
+                    continue;
+                }
+                liveOn(params, suite, i, params.beaconPerNetwork[i].beacon);
+                vm.etch(suite.storedDeployedAddress, params.beaconPerNetwork[j].proxyRuntimeCode);
+                vm.expectRevert(
+                    abi.encodeWithSelector(
+                        LibRainDeploy.CodeHashMismatchOnNetwork.selector,
+                        names[i],
+                        suite.storedDeployedAddress,
+                        params.beaconPerNetwork[i].proxyCodeHash,
+                        params.beaconPerNetwork[j].proxyCodeHash
+                    )
+                );
+                this.externalCheckOnLocalForks(suite, names[i]);
+                assertTrue(vm.revertToState(state));
+            }
+        }
     }
 
     function testOneSuiteOverThreeChainsIsRefusedOnAChainBoundToAnotherChainsBeacon() external {
