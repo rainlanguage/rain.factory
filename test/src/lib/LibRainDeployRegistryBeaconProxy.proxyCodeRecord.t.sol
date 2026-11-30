@@ -93,7 +93,7 @@ contract LibRainDeployRegistryBeaconProxyProxyCodeRecordTest is Test {
     }
 
     function externalCheckBeacon(string memory network, RegistryBeaconProxyParams memory params) external view {
-        LibRainDeployRegistryBeaconProxy.checkBeacon(network, params);
+        LibRainDeployRegistryBeaconProxy.checkBeacon(network, block.chainid, params);
     }
 
     /// The stored runtime code is another chain's good code, so only entry `k` can be refused.
