@@ -130,7 +130,7 @@ contract LibRainDeployBeaconTest is Test {
     }
 
     function externalAppliedState(DeployBeacon memory beacon) external view returns (uint256) {
-        return LibRainDeployBeacon.appliedState(NETWORK, beacon);
+        return LibRainDeployBeacon.appliedState(NETWORK, block.chainid, beacon);
     }
 
     function externalCheckBeacon(DeployBeacon memory beacon, address implementation, address owner) external view {

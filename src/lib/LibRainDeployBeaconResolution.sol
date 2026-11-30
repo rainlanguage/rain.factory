@@ -92,14 +92,15 @@ library LibRainDeployBeaconResolution {
         DeployBeacon memory beacon = resolved.beacon;
         // Deliberately rechecked by `checkBeacon`, which holds a beacon to its code hash on its own.
         if (bytes(beacon.beaconSuite).length != 0) {
-            checkSuiteOnNetwork(network, resolved.suite, resolved.derived, beacon.beacon);
+            checkSuiteOnNetwork(network, resolved.chainId, resolved.suite, resolved.derived, beacon.beacon);
         }
-        uint256 state = LibRainDeployBeacon.appliedState(network, beacon);
+        uint256 state = LibRainDeployBeacon.appliedState(network, resolved.chainId, beacon);
         LibRainDeployBeacon.checkBeacon(
             network, beacon, resolved.implementationAddresses[state], LibRainDeployBeacon.stateAt(beacon, state).owner
         );
         checkSuiteOnNetwork(
             network,
+            resolved.chainId,
             resolved.implementations[state],
             resolved.implementationDerived[state],
             resolved.implementationAddresses[state]
@@ -107,17 +108,19 @@ library LibRainDeployBeaconResolution {
     }
 
     /// @param network The selected fork's network.
+    /// @param chainId The chain id the suite was resolved on, whose derived code hash it is held to.
     /// @param suite The suite.
     /// @param derived Its derivation.
     /// @param deployedAddress Its address on the selected fork.
     function checkSuiteOnNetwork(
         string memory network,
+        uint256 chainId,
         DeploySuite memory suite,
         DerivedDeploy memory derived,
         address deployedAddress
     ) internal view {
         LibRainDeploy.checkDeclaredDependencies(network, suite.dependencies);
-        LibRainDeploy.checkDeployedCode(network, deployedAddress, derivedCodeHash(derived, block.chainid));
+        LibRainDeploy.checkDeployedCode(network, deployedAddress, derivedCodeHash(derived, chainId));
     }
 
     /// When a beacon is declared, `BeaconOnUncheckedNetwork` for any beacon off `d.networks` before resolving any; then,
