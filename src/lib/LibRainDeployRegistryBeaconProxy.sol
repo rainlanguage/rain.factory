@@ -161,8 +161,9 @@ library LibRainDeployRegistryBeaconProxy {
         address implementation,
         bytes memory implementationCode
     ) internal returns (bytes memory) {
+        // The entry's proxy code is what this generates, so it is not validated here.
         return registryBeaconProxyRuntimeCode(
-            vm, params, beaconOnNetwork(params, chainId).beacon, implementation, implementationCode
+            vm, params, params.beaconPerNetwork[entryIndex(params, chainId)].beacon, implementation, implementationCode
         );
     }
 
@@ -245,6 +246,22 @@ library LibRainDeployRegistryBeaconProxy {
         pure
         returns (RegistryBeaconOnNetwork memory)
     {
+        RegistryBeaconOnNetwork memory onNetwork = params.beaconPerNetwork[entryIndex(params, chainId)];
+        if (onNetwork.proxyCodeHash == bytes32(0) || onNetwork.proxyRuntimeCode.length == 0) {
+            revert RegistryBeaconProxyCodeNotDeclared(chainId);
+        }
+        bytes32 actual = keccak256(onNetwork.proxyRuntimeCode);
+        if (actual != onNetwork.proxyCodeHash) {
+            revert RegistryBeaconProxyCodeHashIncoherent(chainId, onNetwork.proxyCodeHash, actual);
+        }
+        return onNetwork;
+    }
+
+    /// @param params The proxy's factory call.
+    /// @param chainId The chain id.
+    /// @return The index of the one entry of `beaconPerNetwork` for `chainId`, refusing
+    /// `RegistryBeaconProxyNoBeaconOnNetwork` for none or several.
+    function entryIndex(RegistryBeaconProxyParams memory params, uint256 chainId) internal pure returns (uint256) {
         uint256 found = type(uint256).max;
         for (uint256 i = 0; i < params.beaconPerNetwork.length; i++) {
             if (params.beaconPerNetwork[i].chainId == chainId) {
@@ -257,15 +274,7 @@ library LibRainDeployRegistryBeaconProxy {
         if (found == type(uint256).max) {
             revert RegistryBeaconProxyNoBeaconOnNetwork(chainId);
         }
-        RegistryBeaconOnNetwork memory onNetwork = params.beaconPerNetwork[found];
-        if (onNetwork.proxyCodeHash == bytes32(0) || onNetwork.proxyRuntimeCode.length == 0) {
-            revert RegistryBeaconProxyCodeNotDeclared(chainId);
-        }
-        bytes32 actual = keccak256(onNetwork.proxyRuntimeCode);
-        if (actual != onNetwork.proxyCodeHash) {
-            revert RegistryBeaconProxyCodeHashIncoherent(chainId, onNetwork.proxyCodeHash, actual);
-        }
-        return onNetwork;
+        return found;
     }
 
     /// Refuses unless every entry of `beaconPerNetwork` passes `beaconOnNetwork` and `runtimeCode` is one entry's
