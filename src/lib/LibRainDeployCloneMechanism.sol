@@ -787,7 +787,7 @@ library LibRainDeployCloneMechanism {
             vm.etch(
                 expected,
                 LibRainDeployRegistryBeaconProxy.beaconOnNetwork(registryBeaconProxyParams(suite), chainId)
-                    .proxyRuntimeCode
+                .proxyRuntimeCode
             );
             return;
         }
