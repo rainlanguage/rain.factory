@@ -28,7 +28,6 @@ struct RegistryBeaconOnNetwork {
     uint256 chainId;
     address beacon;
     bytes32 codeHash;
-    /// Stored independently of `proxyRuntimeCode` so neither is checked against a value derived from the other.
     bytes32 proxyCodeHash;
     bytes proxyRuntimeCode;
 }
