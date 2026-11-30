@@ -583,7 +583,7 @@ contract RainDeployVerifyChainBeaconTest is BeaconVerifyFixture, RainDeployVerif
         vm.expectCall(LibRainDeploy.ZOLTU_FACTORY, type(MockDeployableV2).creationCode, 1);
         vm.expectCall(LibRainDeploy.ZOLTU_FACTORY, type(MockDeployable).creationCode, 1);
         DerivedDeploy memory derived = this.externalDeriveUnlessResolved(other, arbitrum());
-        assertEq(derived.bytecodeHash, keccak256(type(MockDeployable).runtimeCode));
+        assertEq(derived.bytecodeHashes[0], keccak256(type(MockDeployable).runtimeCode));
     }
 
     function testSuiteWithAResolvedKeyButOtherDependenciesIsDerivedAfresh() external {
@@ -699,7 +699,7 @@ contract RainDeployVerifyChainBeaconTest is BeaconVerifyFixture, RainDeployVerif
         );
         vm.expectCall(LibRainDeploy.ZOLTU_FACTORY, type(MockDeployable).creationCode, 1);
         DerivedDeploy memory derived = this.externalDeriveUnlessResolved(other, arbitrum());
-        assertEq(derived.bytecodeHash, keccak256(type(MockDeployable).runtimeCode));
+        assertEq(derived.bytecodeHashes[0], keccak256(type(MockDeployable).runtimeCode));
     }
 
     function testImplementationSuiteMustHaveItsDerivedCodeOffline() external {

@@ -124,7 +124,7 @@ contract LibRainDeployBeaconResolutionChainGatedPerNetworkCloneTest is BeaconVer
         assertEq(derived.deployedAddresses.length, 2);
         assertEq(derived.deployedAddresses[0], arbitrumClone);
         assertEq(derived.deployedAddresses[1], baseClone);
-        assertEq(derived.bytecodeHash, keccak256(suite.storedRuntimeCode));
+        assertEq(derived.bytecodeHashes[0], keccak256(suite.storedRuntimeCode));
         assertEq(block.chainid, chainId);
         assertEq(arbitrumClone.code.length, 0);
         assertEq(baseClone.code.length, 0);
@@ -164,7 +164,7 @@ contract LibRainDeployBeaconResolutionChainGatedPerNetworkCloneTest is BeaconVer
         assertEq(derived.deployedAddresses.length, 2);
         assertEq(derived.deployedAddresses[0], address(0));
         assertEq(derived.deployedAddresses[1], baseClone);
-        assertEq(derived.bytecodeHash, keccak256(suite.storedRuntimeCode));
+        assertEq(derived.bytecodeHashes[1], keccak256(suite.storedRuntimeCode));
     }
 
     function testDerivationRecordingNoCloneOnAnyOfItsNetworksIsRefused() external {
