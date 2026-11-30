@@ -10,6 +10,7 @@ import {DeployDependency} from "rain-deploy-0.1.43/src/lib/LibRainDeploy.sol";
 import {TestCloneFactory} from "../../src/test/TestCloneFactory.sol";
 import {
     LibRainDeployRegistryBeaconProxy,
+    RegistryBeaconOnNetwork,
     RegistryBeaconProxyDeploy,
     RegistryBeaconProxyParams
 } from "../../src/lib/LibRainDeployRegistryBeaconProxy.sol";
@@ -51,6 +52,7 @@ library LibRegistryBeaconProxyTest {
             authority: AUTHORITY,
             beaconName: BEACON_NAME,
             beacon: beacon,
+            beaconPerNetwork: new RegistryBeaconOnNetwork[](0),
             data: data,
             salt: salt
         });
@@ -77,6 +79,7 @@ library LibRegistryBeaconProxyTest {
             authority: params.authority,
             beaconName: params.beaconName,
             beacon: params.beacon,
+            beaconPerNetwork: params.beaconPerNetwork,
             data: params.data,
             salt: params.salt,
             dependencies: dependencies,

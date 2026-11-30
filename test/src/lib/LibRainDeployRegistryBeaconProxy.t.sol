@@ -14,6 +14,7 @@ import {IConfigRegistryV5} from "rain-deploy-0.1.43/src/interface/IConfigRegistr
 import {
     LibRainDeployRegistryBeaconProxy,
     REGISTRY_BEACON_PROXY_ARTIFACT_PATH,
+    RegistryBeaconOnNetwork,
     RegistryBeaconProxyParams
 } from "../../../src/lib/LibRainDeployRegistryBeaconProxy.sol";
 import {RegistryBeaconProxy} from "../../../script/RegistryBeaconProxy.sol";
@@ -66,6 +67,7 @@ contract LibRainDeployRegistryBeaconProxyTest is Test {
             authority: LibRegistryBeaconProxyTest.AUTHORITY,
             beaconName: LibRegistryBeaconProxyTest.BEACON_NAME,
             beacon: address(0xBEAC0),
+            beaconPerNetwork: new RegistryBeaconOnNetwork[](0),
             data: TEST_DATA,
             salt: TEST_SALT
         });
@@ -78,6 +80,7 @@ contract LibRainDeployRegistryBeaconProxyTest is Test {
             authority: params.authority,
             beaconName: params.beaconName,
             beacon: params.beacon,
+            beaconPerNetwork: params.beaconPerNetwork,
             data: params.data,
             salt: params.salt
         });
@@ -195,6 +198,7 @@ contract LibRainDeployRegistryBeaconProxyTest is Test {
             authority: LibRegistryBeaconProxyTest.AUTHORITY,
             beaconName: LibRegistryBeaconProxyTest.BEACON_NAME,
             beacon: beaconAt,
+            beaconPerNetwork: new RegistryBeaconOnNetwork[](0),
             data: data,
             salt: salt
         });
@@ -226,6 +230,7 @@ contract LibRainDeployRegistryBeaconProxyTest is Test {
             authority: LibRegistryBeaconProxyTest.AUTHORITY,
             beaconName: LibRegistryBeaconProxyTest.BEACON_NAME,
             beacon: address(0xBEAC0),
+            beaconPerNetwork: new RegistryBeaconOnNetwork[](0),
             data: TEST_DATA,
             salt: TEST_SALT
         });
@@ -257,6 +262,7 @@ contract LibRainDeployRegistryBeaconProxyTest is Test {
             authority: LibRegistryBeaconProxyTest.AUTHORITY,
             beaconName: LibRegistryBeaconProxyTest.BEACON_NAME,
             beacon: address(0xBEAC0),
+            beaconPerNetwork: new RegistryBeaconOnNetwork[](0),
             data: TEST_DATA,
             salt: TEST_SALT
         });

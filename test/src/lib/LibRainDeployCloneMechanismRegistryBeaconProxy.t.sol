@@ -94,6 +94,7 @@ contract LibRainDeployCloneMechanismRegistryBeaconProxyTest is Test {
             authority: proxy.authority,
             beaconName: proxy.beaconName,
             beacon: proxy.beacon,
+            beaconPerNetwork: proxy.beaconPerNetwork,
             data: proxy.data,
             salt: proxy.salt
         });
