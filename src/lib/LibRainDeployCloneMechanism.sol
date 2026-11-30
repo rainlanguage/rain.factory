@@ -929,6 +929,7 @@ library LibRainDeployCloneMechanism {
             implementation: proxy.implementation,
             implementationRuntimeCode: proxy.implementationRuntimeCode
         });
+        LibRainDeployRegistryBeaconProxy.checkProxyCode(params, proxy.runtimeCode);
         return DeployCandidate({
             snapshot: DeploySuite({
                 suite: proxy.suite,

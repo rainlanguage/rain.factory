@@ -92,6 +92,20 @@ library LibRainDeployRegistryBeaconProxy {
     /// @param chainId The chain id.
     error RegistryBeaconProxyNoBeaconOnNetwork(uint256 chainId);
 
+    /// Thrown when a chain's entry declares a zero proxy code hash or empty proxy runtime code.
+    /// @param chainId The chain id.
+    error RegistryBeaconProxyCodeNotDeclared(uint256 chainId);
+
+    /// Thrown when a chain's proxy runtime code does not hash to its declared proxy code hash.
+    /// @param chainId The chain id.
+    /// @param declared The declared proxy code hash.
+    /// @param actual The hash of the declared proxy runtime code.
+    error RegistryBeaconProxyCodeHashIncoherent(uint256 chainId, bytes32 declared, bytes32 actual);
+
+    /// Thrown when a suite's stored runtime code is no chain's declared proxy runtime code.
+    /// @param codeHash The hash of the stored runtime code.
+    error RegistryBeaconProxyRuntimeCodeOnNoNetwork(bytes32 codeHash);
+
     /// Thrown when the beacon on a network does not carry its declared code hash.
     /// @param network The network.
     /// @param beacon The beacon.
@@ -224,7 +238,8 @@ library LibRainDeployRegistryBeaconProxy {
     /// @param params The proxy's factory call.
     /// @param chainId The chain id.
     /// @return The one entry of `beaconPerNetwork` for `chainId`, refusing `RegistryBeaconProxyNoBeaconOnNetwork` for
-    /// none or several.
+    /// none or several, `RegistryBeaconProxyCodeNotDeclared` for a zero hash or empty code, and
+    /// `RegistryBeaconProxyCodeHashIncoherent` for code that does not hash to its hash.
     function beaconOnNetwork(RegistryBeaconProxyParams memory params, uint256 chainId)
         internal
         pure
@@ -242,7 +257,32 @@ library LibRainDeployRegistryBeaconProxy {
         if (found == type(uint256).max) {
             revert RegistryBeaconProxyNoBeaconOnNetwork(chainId);
         }
-        return params.beaconPerNetwork[found];
+        RegistryBeaconOnNetwork memory onNetwork = params.beaconPerNetwork[found];
+        if (onNetwork.proxyCodeHash == bytes32(0) || onNetwork.proxyRuntimeCode.length == 0) {
+            revert RegistryBeaconProxyCodeNotDeclared(chainId);
+        }
+        bytes32 actual = keccak256(onNetwork.proxyRuntimeCode);
+        if (actual != onNetwork.proxyCodeHash) {
+            revert RegistryBeaconProxyCodeHashIncoherent(chainId, onNetwork.proxyCodeHash, actual);
+        }
+        return onNetwork;
+    }
+
+    /// Refuses unless every entry of `beaconPerNetwork` passes `beaconOnNetwork` and `runtimeCode` is one entry's
+    /// proxy runtime code.
+    /// @param params The proxy's factory call.
+    /// @param runtimeCode The suite's stored runtime code.
+    function checkProxyCode(RegistryBeaconProxyParams memory params, bytes memory runtimeCode) internal pure {
+        bytes32 codeHash = keccak256(runtimeCode);
+        bool onSomeNetwork = false;
+        for (uint256 i = 0; i < params.beaconPerNetwork.length; i++) {
+            if (beaconOnNetwork(params, params.beaconPerNetwork[i].chainId).proxyCodeHash == codeHash) {
+                onSomeNetwork = true;
+            }
+        }
+        if (!onSomeNetwork) {
+            revert RegistryBeaconProxyRuntimeCodeOnNoNetwork(codeHash);
+        }
     }
 
     /// @param params The proxy's factory call.
