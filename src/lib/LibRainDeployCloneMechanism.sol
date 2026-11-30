@@ -499,7 +499,9 @@ library LibRainDeployCloneMechanism {
         RegistryBeaconProxyParams memory params = abi.decode(payload(suite), (RegistryBeaconProxyParams));
         LibRainDeployClone.checkDependencyDeclared(params.factory, suite.dependencies);
         LibRainDeployClone.checkDependencyDeclared(params.registry, suite.dependencies);
-        LibRainDeployClone.checkDependencyDeclared(params.beacon, suite.dependencies);
+        if (params.beaconPerNetwork.length == 0) {
+            LibRainDeployClone.checkDependencyDeclared(params.beacon, suite.dependencies);
+        }
         return params;
     }
 
@@ -894,6 +896,7 @@ library LibRainDeployCloneMechanism {
             authority: proxy.authority,
             beaconName: proxy.beaconName,
             beacon: proxy.beacon,
+            beaconPerNetwork: proxy.beaconPerNetwork,
             data: proxy.data,
             salt: proxy.salt
         });

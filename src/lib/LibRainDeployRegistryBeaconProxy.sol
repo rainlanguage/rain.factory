@@ -21,6 +21,13 @@ string constant REGISTRY_BEACON_PROXY_UNANCHORABLE_REASON = "A RegistryBeaconPro
     "arguments. Its source is not compiled here, so there is no artifact to anchor it to; the beacon the binding "
     "resolves to, and each implementation it serves, are the anchored contracts.";
 
+/// A registry beacon proxy's beacon and its expected code hash on one chain.
+struct RegistryBeaconOnNetwork {
+    uint256 chainId;
+    address beacon;
+    bytes32 codeHash;
+}
+
 /// One contract a repo deploys as a registry beacon proxy.
 /// The address commits to the registry, authority and beacon name, not to the beacon they resolve to or the
 /// implementation that runs `initialize(data)`. Every beacon the binding resolves to while the proxy is
@@ -32,11 +39,14 @@ struct RegistryBeaconProxyDeploy {
     address registry;
     address authority;
     bytes32 beaconName;
-    /// The beacon the binding MUST resolve to at broadcast. Not committed to by the address.
+    /// The beacon the binding MUST resolve to at broadcast. Not committed to by the address. Zero when
+    /// `beaconPerNetwork` is set.
     address beacon;
+    /// The beacon per chain id, when chains differ.
+    RegistryBeaconOnNetwork[] beaconPerNetwork;
     bytes data;
     bytes32 salt;
-    /// MUST include the factory, the registry and the beacon.
+    /// MUST include the factory, the registry and `beacon` when set.
     DeployDependency[] dependencies;
     /// The proxy's runtime code, generated into `src/generated/` and checked by `Git is clean`.
     bytes runtimeCode;
@@ -49,6 +59,7 @@ struct RegistryBeaconProxyParams {
     address authority;
     bytes32 beaconName;
     address beacon;
+    RegistryBeaconOnNetwork[] beaconPerNetwork;
     bytes data;
     bytes32 salt;
 }
@@ -70,6 +81,20 @@ library LibRainDeployRegistryBeaconProxy {
     /// @param expected The declared beacon.
     /// @param resolved The beacon the binding resolves to.
     error RegistryBeaconProxyBeaconMismatch(string network, address expected, address resolved);
+
+    /// Thrown when a suite declares both `beacon` and `beaconPerNetwork`, or neither.
+    error RegistryBeaconProxyBeaconAmbiguous();
+
+    /// Thrown when a per-network suite names no beacon for a chain, or names one twice.
+    /// @param chainId The chain id.
+    error RegistryBeaconProxyNoBeaconOnNetwork(uint256 chainId);
+
+    /// Thrown when the beacon on a network does not carry its declared code hash.
+    /// @param network The network.
+    /// @param beacon The beacon.
+    /// @param expected The declared code hash.
+    /// @param actual The beacon's code hash.
+    error RegistryBeaconProxyBeaconCodeHashMismatch(string network, address beacon, bytes32 expected, bytes32 actual);
 
     /// Thrown when a registry beacon proxy deployed on the fork answers `owner()` with the deploy key.
     /// @param network The network.
@@ -117,22 +142,57 @@ library LibRainDeployRegistryBeaconProxy {
         address implementation,
         bytes memory implementationCode
     ) internal returns (bytes memory) {
+        return registryBeaconProxyRuntimeCode(vm, params, params.beacon, implementation, implementationCode);
+    }
+
+    /// As above, simulating `chainId`'s beacon from `beaconOnNetwork`.
+    /// @param vm The Vm instance to etch with.
+    /// @param params The proxy's factory call.
+    /// @param chainId The chain whose beacon to simulate.
+    /// @param implementation The implementation the beacon serves.
+    /// @param implementationCode The implementation's runtime code.
+    /// @return The proxy's runtime code.
+    function registryBeaconProxyRuntimeCodeOnNetwork(
+        Vm vm,
+        RegistryBeaconProxyParams memory params,
+        uint256 chainId,
+        address implementation,
+        bytes memory implementationCode
+    ) internal returns (bytes memory) {
+        return registryBeaconProxyRuntimeCode(
+            vm, params, beaconOnNetwork(params, chainId).beacon, implementation, implementationCode
+        );
+    }
+
+    /// @param vm The Vm instance to etch with.
+    /// @param params The proxy's factory call.
+    /// @param beacon The beacon to simulate.
+    /// @param implementation The implementation the beacon serves.
+    /// @param implementationCode The implementation's runtime code.
+    /// @return The proxy's runtime code.
+    function registryBeaconProxyRuntimeCode(
+        Vm vm,
+        RegistryBeaconProxyParams memory params,
+        address beacon,
+        address implementation,
+        bytes memory implementationCode
+    ) internal returns (bytes memory) {
         uint256 state = vm.snapshotState();
         vm.etch(params.registry, address(new ConfigRegistry()).code);
         vm.etch(implementation, implementationCode);
         // slither-disable-next-line too-many-digits
         vm.etch(
-            params.beacon, bytes.concat(type(UpgradeableBeacon).creationCode, abi.encode(implementation, params.beacon))
+            beacon, bytes.concat(type(UpgradeableBeacon).creationCode, abi.encode(implementation, beacon))
         );
         // slither-disable-next-line low-level-calls
-        (bool constructed, bytes memory beaconCode) = params.beacon.call("");
+        (bool constructed, bytes memory beaconCode) = beacon.call("");
         if (!constructed) {
-            revert RegistryBeaconProxyBeaconConstructionFailed(params.beacon, implementation);
+            revert RegistryBeaconProxyBeaconConstructionFailed(beacon, implementation);
         }
-        vm.etch(params.beacon, beaconCode);
+        vm.etch(beacon, beaconCode);
         uint256 moment = vm.getBlockTimestamp();
         // slither-disable-next-line unused-return
-        try IConfigRegistryV5(params.registry).getV5(params.authority, params.beaconName) returns (
+        try IConfigRegistryV5(params.registry).getV5(params.authority, beaconName) returns (
             bytes memory, uint256 registeredAt, bytes32
         ) {
             if (registeredAt > moment) {
@@ -142,14 +202,14 @@ library LibRainDeployRegistryBeaconProxy {
         vm.warp(moment + 1);
         vm.prank(params.authority);
         IConfigRegistryV5(params.registry)
-            .registerV5(params.authority, params.beaconName, "address", abi.encode(params.beacon), "");
+            .registerV5(params.authority, beaconName, "address", abi.encode(beacon), "");
         bytes memory creationCode = registryBeaconProxyCreationCode(params);
         address proxy;
         assembly ("memory-safe") {
             proxy := create(0, add(creationCode, 0x20), mload(creationCode))
         }
         if (proxy == address(0)) {
-            revert RegistryBeaconProxyLocalDeployFailed(params.registry, params.authority, params.beaconName);
+            revert RegistryBeaconProxyLocalDeployFailed(params.registry, params.authority, beaconName);
         }
         bytes memory runtimeCode = proxy.code;
         if (!vm.revertToState(state)) {
@@ -163,10 +223,47 @@ library LibRainDeployRegistryBeaconProxy {
     /// @param network The network.
     /// @param params The proxy's factory call.
     function checkBeacon(string memory network, RegistryBeaconProxyParams memory params) internal view {
+        RegistryBeaconOnNetwork memory onNetwork = beaconOnNetwork(params, block.chainid);
         address resolved = LibICloneableFactoryV7.resolveBeacon(params.registry, params.authority, params.beaconName);
-        if (resolved != params.beacon) {
-            revert RegistryBeaconProxyBeaconMismatch(network, params.beacon, resolved);
+        if (resolved != onNetwork.beacon) {
+            revert RegistryBeaconProxyBeaconMismatch(network, onNetwork.beacon, resolved);
         }
+        if (params.beaconPerNetwork.length > 0 && onNetwork.beacon.codehash != onNetwork.codeHash) {
+            revert RegistryBeaconProxyBeaconCodeHashMismatch(
+                network, onNetwork.beacon, onNetwork.codeHash, onNetwork.beacon.codehash
+            );
+        }
+    }
+
+    /// @param params The proxy's factory call.
+    /// @param chainId The chain id.
+    /// @return `beacon` for a single-beacon suite, else the one entry of `beaconPerNetwork` for `chainId`, refusing
+    /// `RegistryBeaconProxyNoBeaconOnNetwork` for none or several. Refuses `RegistryBeaconProxyBeaconAmbiguous` unless
+    /// exactly one of `beacon` and `beaconPerNetwork` is set.
+    function beaconOnNetwork(RegistryBeaconProxyParams memory params, uint256 chainId)
+        internal
+        pure
+        returns (RegistryBeaconOnNetwork memory)
+    {
+        if ((params.beacon == address(0)) == (params.beaconPerNetwork.length == 0)) {
+            revert RegistryBeaconProxyBeaconAmbiguous();
+        }
+        if (params.beaconPerNetwork.length == 0) {
+            return RegistryBeaconOnNetwork({chainId: chainId, beacon: params.beacon, codeHash: bytes32(0)});
+        }
+        uint256 found = type(uint256).max;
+        for (uint256 i = 0; i < params.beaconPerNetwork.length; i++) {
+            if (params.beaconPerNetwork[i].chainId == chainId) {
+                if (found != type(uint256).max) {
+                    revert RegistryBeaconProxyNoBeaconOnNetwork(chainId);
+                }
+                found = i;
+            }
+        }
+        if (found == type(uint256).max) {
+            revert RegistryBeaconProxyNoBeaconOnNetwork(chainId);
+        }
+        return params.beaconPerNetwork[found];
     }
 
     /// @param params The proxy's factory call.

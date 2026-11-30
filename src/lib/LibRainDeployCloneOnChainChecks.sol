@@ -192,7 +192,9 @@ library LibRainDeployCloneOnChainChecks {
     {
         bytes32 id = LibRainDeployDeclaration.mechanismIdOf(suite);
         if (id == REGISTRY_BEACON_PROXY_MECHANISM) {
-            address beacon = LibRainDeployCloneMechanism.registryBeaconProxyParams(suite).beacon;
+            address beacon = LibRainDeployRegistryBeaconProxy.beaconOnNetwork(
+                    LibRainDeployCloneMechanism.registryBeaconProxyParams(suite), chainId
+                ).beacon;
             if (IERC5313(beacon).owner() == deployer) {
                 revert RegistryBeaconOwnedByDeployKey(chainId, beacon);
             }
