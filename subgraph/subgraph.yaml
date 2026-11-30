@@ -4,9 +4,11 @@ schema:
 dataSources:
   - kind: ethereum/contract
     name: CloneFactoryV5
-    network: template
+    network: robinhood
     source:
       abi: CloneFactoryV5
+      address: "0xdA3F8841B3F6640AB623050fBBA9baDc0ccd11B0"
+      startBlock: 94278038
     mapping:
       kind: ethereum/events
       apiVersion: 0.0.7
@@ -20,15 +22,19 @@ dataSources:
           file: ../out/ICloneableFactoryV5.sol/ICloneableFactoryV5.json
       eventHandlers:
         - event: NewClone(address,address,address,bytes32,bytes)
+      address: "0xdA3F8841B3F6640AB623050fBBA9baDc0ccd11B0"
+      startBlock: 94278038
           handler: handleCloneFactoryV5NewClone
         - event: NewBeaconProxy(address,address,address,bytes32,bytes)
           handler: handleCloneFactoryV5NewBeaconProxy
       file: ./src/cloneFactory.ts
   - kind: ethereum/contract
     name: CloneFactoryV6
-    network: template
+    network: robinhood
     source:
       abi: CloneFactoryV6
+      address: "0xB8434a191846f6c3930648aAF264C8e86bF08C62"
+      startBlock: 95351635
     mapping:
       kind: ethereum/events
       apiVersion: 0.0.7
@@ -43,6 +49,8 @@ dataSources:
           file: ../out/ICloneableFactoryV6.sol/ICloneableFactoryV6.json
       eventHandlers:
         - event: NewClone(address,address,address,bytes32,bytes)
+      address: "0xB8434a191846f6c3930648aAF264C8e86bF08C62"
+      startBlock: 95351635
           handler: handleCloneFactoryV6NewClone
         - event: NewBeaconProxy(address,address,address,bytes32,bytes)
           handler: handleCloneFactoryV6NewBeaconProxy
@@ -51,9 +59,11 @@ dataSources:
       file: ./src/cloneFactory.ts
   - kind: ethereum/contract
     name: CloneFactoryV7
-    network: template
+    network: robinhood
     source:
       abi: CloneFactoryV7
+      address: "0x434046377aa43790864713D9A3Fe00c5bE16D7ea"
+      startBlock: 101680821
     mapping:
       kind: ethereum/events
       apiVersion: 0.0.7
@@ -68,6 +78,8 @@ dataSources:
           file: ../out/ICloneableFactoryV7.sol/ICloneableFactoryV7.json
       eventHandlers:
         - event: NewClone(address,address,address,bytes32,bytes)
+      address: "0x434046377aa43790864713D9A3Fe00c5bE16D7ea"
+      startBlock: 101680821
           handler: handleCloneFactoryV7NewClone
         - event: NewBeaconProxy(address,address,address,bytes32,bytes)
           handler: handleCloneFactoryV7NewBeaconProxy
