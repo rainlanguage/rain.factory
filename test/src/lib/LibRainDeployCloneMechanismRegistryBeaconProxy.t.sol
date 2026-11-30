@@ -59,9 +59,8 @@ contract LibRainDeployCloneMechanismRegistryBeaconProxyTest is Test {
     function liveParams() internal returns (RegistryBeaconProxyParams memory) {
         RegistryBeaconProxyParams memory params =
             LibRegistryBeaconProxyTest.live(vm, address(new MockCloneableV2()), address(this), TEST_DATA, TEST_SALT);
-        params.beaconPerNetwork = LibRegistryBeaconProxyTest.alsoOn(
-            vm, params, perNetworkCloneChainIds(), params.beaconPerNetwork[0].beacon
-        );
+        params.beaconPerNetwork =
+            LibRegistryBeaconProxyTest.alsoOn(vm, params, perNetworkCloneChainIds(), params.beaconPerNetwork[0].beacon);
         sDeploy.addExternalDeployment(LibExternalDeployments.deployedNow(params.factory));
         sDeploy.addExternalDeployment(LibExternalDeployments.deployedNow(params.registry));
         return params;
@@ -238,7 +237,8 @@ contract LibRainDeployCloneMechanismRegistryBeaconProxyTest is Test {
             params.beaconPerNetwork[i].proxyRuntimeCode = runtimeCode;
             params.beaconPerNetwork[i].proxyCodeHash = keccak256(runtimeCode);
         }
-        DeploySuite memory suite = LibRainDeployCloneMechanism.registryBeaconProxyCandidate(
+        DeploySuite memory suite =
+        LibRainDeployCloneMechanism.registryBeaconProxyCandidate(
             LibRegistryBeaconProxyTest.declared(SUITE, params, runtimeCode)
         )
         .snapshot;
