@@ -365,7 +365,7 @@ library LibRainDeployRegistryBeaconProxy {
         vm.etch(proxy, onNetwork.proxyRuntimeCode);
         // Foundry rejects a single prank under the caller's active startPrank, so it is overridden then restored.
         (VmSafe.CallerMode mode, address sender, address origin) = vm.readCallers();
-        vm.startPrank(params.factory);
+        vm.startPrank(params.factory, origin);
         LibICloneableFactoryV5.initializeChild(proxy, params.data);
         vm.stopPrank();
         if (mode == VmSafe.CallerMode.RecurrentPrank) {
