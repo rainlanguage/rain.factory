@@ -90,6 +90,7 @@ contract LibRainDeployCloneOnChainChecksBroadcastSeatTest is Test {
             LibRegistryBeaconProxyTest.live(
                 vm, address(new MockCloneableV2()), beaconOwner, hex"deadbeef", bytes32(uint256(5))
             );
+        params.beaconPerNetwork[0].chainId = 42161;
         DeploySuite memory suite =
         LibRainDeployCloneMechanism.registryBeaconProxyCandidate(
             LibRegistryBeaconProxyTest.declared(
@@ -120,7 +121,9 @@ contract LibRainDeployCloneOnChainChecksBroadcastSeatTest is Test {
 
     function testBroadcastSeatRefusesARegistryBeaconProxyWhoseDeclaredBeaconTheDeployKeyOwns() external {
         (RegistryBeaconProxyParams memory params, DeploySuite memory suite) = registrySuite(DEPLOYER);
-        vm.expectRevert(abi.encodeWithSelector(RegistryBeaconOwnedByDeployKey.selector, 42161, params.beacon));
+        vm.expectRevert(
+            abi.encodeWithSelector(RegistryBeaconOwnedByDeployKey.selector, 42161, params.beaconPerNetwork[0].beacon)
+        );
         this.checkRegistryBroadcastSeat(suite, OWNER);
     }
 

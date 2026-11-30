@@ -58,7 +58,7 @@ contract LibRainDeployCloneOnChainChecksRegistryBeaconProxyTest is Test {
             abi.encodeWithSelector(
                 LibRainDeployRegistryBeaconProxy.RegistryBeaconProxyBeaconMismatch.selector,
                 LibRainDeploy.ARBITRUM_ONE,
-                params.beacon,
+                params.beaconPerNetwork[0].beacon,
                 bound
             )
         );

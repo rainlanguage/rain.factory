@@ -52,13 +52,12 @@ contract LibRainDeployCloneMechanismRegistryBeaconProxyTest is Test {
         sDeploy = new ExampleCloneDeploy();
     }
 
-    /// `LibRegistryBeaconProxyTest.live`, its factory, registry and beacon declared external deployments of `sDeploy`.
+    /// `LibRegistryBeaconProxyTest.live`, its factory and registry declared external deployments of `sDeploy`.
     function liveParams() internal returns (RegistryBeaconProxyParams memory) {
         RegistryBeaconProxyParams memory params =
             LibRegistryBeaconProxyTest.live(vm, address(new MockCloneableV2()), address(this), TEST_DATA, TEST_SALT);
         sDeploy.addExternalDeployment(LibExternalDeployments.deployedNow(params.factory));
         sDeploy.addExternalDeployment(LibExternalDeployments.deployedNow(params.registry));
-        sDeploy.addExternalDeployment(LibExternalDeployments.deployedNow(params.beacon));
         return params;
     }
 
@@ -84,16 +83,15 @@ contract LibRainDeployCloneMechanismRegistryBeaconProxyTest is Test {
         return LibRainDeployCloneMechanism.appendExtendedNetworks(suite, extended);
     }
 
-    function testRegistryBeaconProxyCandidateDerivesEveryFieldFromTheDeclaration(RegistryBeaconProxyDeploy memory proxy)
-        external
-        pure
-    {
+    function testRegistryBeaconProxyCandidateDerivesEveryFieldFromTheDeclaration(
+        RegistryBeaconProxyDeploy memory proxy,
+        address beacon
+    ) external pure {
         RegistryBeaconProxyParams memory params = RegistryBeaconProxyParams({
             factory: proxy.factory,
             registry: proxy.registry,
             authority: proxy.authority,
             beaconName: proxy.beaconName,
-            beacon: proxy.beacon,
             beaconPerNetwork: proxy.beaconPerNetwork,
             data: proxy.data,
             salt: proxy.salt
@@ -117,7 +115,7 @@ contract LibRainDeployCloneMechanismRegistryBeaconProxyTest is Test {
         assertNotEq(
             snapshot.storedDeployedAddress,
             LibRainDeployBeaconProxy.beaconProxyDeployedAddress(
-                CloneParams({factory: proxy.factory, implementation: proxy.beacon, data: proxy.data, salt: proxy.salt})
+                CloneParams({factory: proxy.factory, implementation: beacon, data: proxy.data, salt: proxy.salt})
             )
         );
     }
@@ -269,8 +267,9 @@ contract LibRainDeployCloneMechanismRegistryBeaconProxyTest is Test {
     function testRegistryBeaconProxyCreationCodeOfAnotherMechanismIsRefused() external {
         RegistryBeaconProxyParams memory params = liveParams();
         DeploySuite memory suite = suiteOf(params);
-        expectCreationCodeRefused(suite, LibRainDeployBeaconProxy.beaconProxyCreationCode(params.beacon));
-        expectCreationCodeRefused(suite, LibRainDeployClone.cloneCreationCode(params.beacon));
+        address beacon = params.beaconPerNetwork[0].beacon;
+        expectCreationCodeRefused(suite, LibRainDeployBeaconProxy.beaconProxyCreationCode(beacon));
+        expectCreationCodeRefused(suite, LibRainDeployClone.cloneCreationCode(beacon));
         expectCreationCodeRefused(suite, "");
     }
 
@@ -306,7 +305,7 @@ contract LibRainDeployCloneMechanismRegistryBeaconProxyTest is Test {
             abi.encodeWithSelector(
                 LibRainDeployRegistryBeaconProxy.RegistryBeaconProxyBeaconMismatch.selector,
                 LibRainDeploy.ARBITRUM_ONE,
-                params.beacon,
+                params.beaconPerNetwork[0].beacon,
                 otherBeacon
             )
         );
@@ -326,11 +325,11 @@ contract LibRainDeployCloneMechanismRegistryBeaconProxyTest is Test {
     function testRegistryBeaconProxySuiteMissingADependencyIsRefused() external {
         RegistryBeaconProxyParams memory params = liveParams();
         DeploySuite memory declared = suiteOf(params);
-        address[3] memory required = [params.factory, params.registry, params.beacon];
+        address[2] memory required = [params.factory, params.registry];
 
         for (uint256 missing = 0; missing < required.length; missing++) {
             DeploySuite memory suite = abi.decode(abi.encode(declared), (DeploySuite));
-            DeployDependency[] memory kept = new DeployDependency[](2);
+            DeployDependency[] memory kept = new DeployDependency[](1);
             uint256 k = 0;
             for (uint256 i = 0; i < declared.dependencies.length; i++) {
                 if (declared.dependencies[i].deployedAddress != required[missing]) {
@@ -338,7 +337,7 @@ contract LibRainDeployCloneMechanismRegistryBeaconProxyTest is Test {
                     k++;
                 }
             }
-            assertEq(k, 2);
+            assertEq(k, 1);
             suite.dependencies = kept;
 
             bytes memory refusal =
