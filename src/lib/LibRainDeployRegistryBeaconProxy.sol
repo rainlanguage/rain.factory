@@ -88,9 +88,13 @@ library LibRainDeployRegistryBeaconProxy {
     /// @param resolved The beacon the binding resolves to.
     error RegistryBeaconProxyBeaconMismatch(string network, address expected, address resolved);
 
-    /// Thrown when a suite names no beacon for a chain, or names one twice.
+    /// Thrown when a suite names no beacon for a chain.
     /// @param chainId The chain id.
     error RegistryBeaconProxyNoBeaconOnNetwork(uint256 chainId);
+
+    /// Thrown when a suite lists a chain more than once.
+    /// @param chainId The chain id.
+    error RegistryBeaconProxyBeaconListedTwice(uint256 chainId);
 
     /// Thrown when a chain's entry declares a zero proxy code hash or empty proxy runtime code.
     /// @param chainId The chain id.
@@ -243,7 +247,8 @@ library LibRainDeployRegistryBeaconProxy {
     /// @param params The proxy's factory call.
     /// @param chainId The chain id.
     /// @return The one entry of `beaconPerNetwork` for `chainId`, refusing `RegistryBeaconProxyNoBeaconOnNetwork` for
-    /// none or several, `RegistryBeaconProxyCodeNotDeclared` for a zero hash or empty code, and
+    /// none, `RegistryBeaconProxyBeaconListedTwice` for several, `RegistryBeaconProxyCodeNotDeclared` for a zero hash
+    /// or empty code, and
     /// `RegistryBeaconProxyCodeHashIncoherent` for code that does not hash to its hash.
     function beaconOnNetwork(RegistryBeaconProxyParams memory params, uint256 chainId)
         internal
@@ -264,13 +269,13 @@ library LibRainDeployRegistryBeaconProxy {
     /// @param params The proxy's factory call.
     /// @param chainId The chain id.
     /// @return The index of the one entry of `beaconPerNetwork` for `chainId`, refusing
-    /// `RegistryBeaconProxyNoBeaconOnNetwork` for none or several.
+    /// `RegistryBeaconProxyNoBeaconOnNetwork` for none and `RegistryBeaconProxyBeaconListedTwice` for several.
     function entryIndex(RegistryBeaconProxyParams memory params, uint256 chainId) internal pure returns (uint256) {
         uint256 found = type(uint256).max;
         for (uint256 i = 0; i < params.beaconPerNetwork.length; i++) {
             if (params.beaconPerNetwork[i].chainId == chainId) {
                 if (found != type(uint256).max) {
-                    revert RegistryBeaconProxyNoBeaconOnNetwork(chainId);
+                    revert RegistryBeaconProxyBeaconListedTwice(chainId);
                 }
                 found = i;
             }
