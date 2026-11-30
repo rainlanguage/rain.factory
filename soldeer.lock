@@ -13,13 +13,6 @@ checksum = "a77ad38d5fbef0ec10d1f4d191698e5fbaa2bffbee5d1aced91a39da5e9b908c"
 integrity = "fa706c8a7caf3426c90f75e6aafa3224b0a6c899b490800cf6944e4ec42f9344"
 
 [[dependencies]]
-name = "rain-deploy"
-version = "0.1.43"
-url = "https://soldeer-revisions.s3.amazonaws.com/rain-deploy/0_1_43_27-11-2026_16:25:33_rain.zip"
-checksum = "6b3502113b36819382320351c569bc7dc76106b9dbb141f904e6e8f9f61b7c53"
-integrity = "8bedc496af60801ae3c540b23d8b7b036df7145091215e8b2deee0674ba97b69"
-
-[[dependencies]]
 name = "rain-extrospection"
 version = "0.1.31"
 url = "https://soldeer-revisions.s3.amazonaws.com/rain-extrospection/0_1_31_18-11-2026_20:54:33_rain.zip"

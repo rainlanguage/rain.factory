@@ -261,4 +261,11 @@ library LibRainDeployClone {
         vm.stopBroadcast();
         return cloneDeployedAddr;
     }
+
+    /// `cloneDeployStep` without the broadcast.
+    function cloneDeployStepLocally(Vm, address, bytes memory paramsData) internal returns (address) {
+        CloneParams memory params = abi.decode(paramsData, (CloneParams));
+        return ICloneableFactoryV6(params.factory)
+            .cloneDeterministicOpenSalt(params.implementation, params.data, params.salt);
+    }
 }

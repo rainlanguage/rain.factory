@@ -176,4 +176,11 @@ library LibRainDeployBeaconProxy {
         }
         return proxy;
     }
+
+    /// `beaconProxyDeployStep` without the broadcast.
+    function beaconProxyDeployStepLocally(Vm, address, bytes memory paramsData) internal returns (address) {
+        CloneParams memory params = abi.decode(paramsData, (CloneParams));
+        return ICloneableFactoryV6(params.factory)
+            .beaconProxyDeterministicOpenSalt(params.implementation, params.data, params.salt);
+    }
 }

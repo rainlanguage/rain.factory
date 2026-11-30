@@ -171,6 +171,7 @@ library LibRainDeployCloneMechanism {
             recordedAddress: recordedAddress,
             deployStepData: deployStepData,
             deployStep: deployStep,
+            deployStepLocally: deployStepLocally,
             deployLocally: deployLocally,
             deployLocallyOnChain: deployLocallyOnChain,
             addUnrecordedNetworks: addUnrecordedNetworks,
@@ -604,6 +605,21 @@ library LibRainDeployCloneMechanism {
         }
         return
             isBeaconProxy(suite) ? LibRainDeployBeaconProxy.beaconProxyDeployStep : LibRainDeployClone.cloneDeployStep;
+    }
+
+    /// @param suite A clone or beacon proxy suite.
+    /// @return The local twin of its `deployStep`.
+    function deployStepLocally(DeployDeclaration memory, DeploySuite memory suite)
+        internal
+        pure
+        returns (function(Vm, address, bytes memory) internal returns (address))
+    {
+        if (isRegistryBeaconProxy(suite)) {
+            return LibRainDeployRegistryBeaconProxy.registryBeaconProxyDeployStepLocally;
+        }
+        return isBeaconProxy(suite)
+            ? LibRainDeployBeaconProxy.beaconProxyDeployStepLocally
+            : LibRainDeployClone.cloneDeployStepLocally;
     }
 
     /// A per-network suite with an entry for every network in `chainIds` its candidate has and it lacks, each at the
