@@ -25,11 +25,15 @@ string constant REGISTRY_BEACON_PROXY_UNANCHORABLE_REASON = "A RegistryBeaconPro
     "arguments. Its source is not compiled here, so there is no artifact to anchor it to; the beacon the binding "
     "resolves to, and each implementation it serves, are the anchored contracts.";
 
-/// A registry beacon proxy's beacon and its expected code hash on one chain.
+/// A registry beacon proxy's beacon, the beacon's expected code hash, and the proxy's expected runtime code and
+/// code hash on one chain.
 struct RegistryBeaconOnNetwork {
     uint256 chainId;
     address beacon;
     bytes32 codeHash;
+    /// Stored independently of `proxyRuntimeCode` so neither is checked against a value derived from the other.
+    bytes32 proxyCodeHash;
+    bytes proxyRuntimeCode;
 }
 
 /// One contract a repo deploys as a registry beacon proxy.
@@ -293,10 +297,8 @@ library LibRainDeployRegistryBeaconProxy {
     /// proxy. The beacon is its only immutable, so a stub serves as the implementation.
     function registryBeaconProxyDeployStepLocally(Vm vm, address, bytes memory paramsData) internal returns (address) {
         RegistryBeaconProxyParams memory params = abi.decode(paramsData, (RegistryBeaconProxyParams));
-        bytes memory runtimeCode =
-            registryBeaconProxyRuntimeCodeOnNetwork(vm, params, block.chainid, LOCAL_STUB_IMPLEMENTATION, hex"00");
         address proxy = registryBeaconProxyDeployedAddress(params);
-        vm.etch(proxy, runtimeCode);
+        vm.etch(proxy, beaconOnNetwork(params, block.chainid).proxyRuntimeCode);
         return proxy;
     }
 }

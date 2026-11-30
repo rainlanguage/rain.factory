@@ -755,6 +755,17 @@ library LibRainDeployCloneMechanism {
         return false;
     }
 
+    /// For a consumer's `expectedBytecodeHash` override.
+    /// @param suite The suite.
+    /// @param chainId The chain id.
+    /// @return A registry beacon proxy's stored proxy code hash on `chainId`, else `suite.storedBytecodeHash`.
+    function expectedBytecodeHash(DeploySuite memory suite, uint256 chainId) internal pure returns (bytes32) {
+        if (!isRegistryBeaconProxy(suite)) {
+            return suite.storedBytecodeHash;
+        }
+        return LibRainDeployRegistryBeaconProxy.beaconOnNetwork(registryBeaconProxyParams(suite), chainId).proxyCodeHash;
+    }
+
     /// @param suite A clone or beacon proxy suite.
     /// @param data The new payload.
     /// @return A deep copy of `suite` whose mechanism data wraps `data` under its tag; `suite` is not changed.
@@ -773,7 +784,11 @@ library LibRainDeployCloneMechanism {
     function deployParams(Vm vm, DeploySuite memory suite, uint256 chainId, address expected) internal {
         if (isRegistryBeaconProxy(suite)) {
             checkRegistryBeaconProxyCreationCode(suite);
-            vm.etch(expected, suite.storedRuntimeCode);
+            vm.etch(
+                expected,
+                LibRainDeployRegistryBeaconProxy.beaconOnNetwork(registryBeaconProxyParams(suite), chainId)
+                    .proxyRuntimeCode
+            );
             return;
         }
         CloneParams memory params = cloneParamsOn(suite, chainId);
