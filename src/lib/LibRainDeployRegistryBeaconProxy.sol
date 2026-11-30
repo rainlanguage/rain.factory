@@ -16,7 +16,6 @@ import {IConfigRegistryV5} from "rain-deploy-0.1.43/src/interface/IConfigRegistr
 /// @dev The artifact path a registry beacon proxy suite carries.
 string constant REGISTRY_BEACON_PROXY_ARTIFACT_PATH = "rain-factory/RegistryBeaconProxy.sol:RegistryBeaconProxy";
 
-
 string constant REGISTRY_BEACON_PROXY_UNANCHORABLE_REASON = "A RegistryBeaconProxy, deployed by the factory from "
     "rain-factory's generated creation code with the registry, authority and beacon name as its constructor "
     "arguments. Its source is not compiled here, so there is no artifact to anchor it to; the beacon the binding "
