@@ -4,6 +4,7 @@ pragma solidity =0.8.25;
 
 import {UpgradeableBeacon} from "@openzeppelin-contracts-5.7.0/proxy/beacon/UpgradeableBeacon.sol";
 import {
+    DeployCandidate,
     DeployDeclaration,
     DeployDependency,
     DeploySuite
@@ -28,8 +29,10 @@ import {LibExternalDeployments} from "../../lib/LibExternalDeployments.sol";
 /// One, Base and Polygon, each chain on its own beacon.
 contract RainDeployVerifySnapshotBaseRegistryBeaconProxyBeaconPerNetworkTest is RainDeployVerifySnapshotBase {
     string constant PROXY_SUITE = "registry-beacon-proxy@0_0_1";
+    string constant PROXY_CANDIDATE = "registry-beacon-proxy";
 
     bytes internal sParamsData;
+    bytes internal sCandidateData;
 
     function storedParams() internal view returns (RegistryBeaconProxyParams memory) {
         return abi.decode(sParamsData, (RegistryBeaconProxyParams));
@@ -62,6 +65,9 @@ contract RainDeployVerifySnapshotBaseRegistryBeaconProxyBeaconPerNetworkTest is 
         externals[0] = LibExternalDeployments.deployedNow(params.factory);
         externals[1] = LibExternalDeployments.deployedNow(params.registry);
         LibExternalDeployments.add(d, externals);
+        DeployCandidate[] memory candidates = new DeployCandidate[](1);
+        candidates[0] = abi.decode(sCandidateData, (DeployCandidate));
+        LibRainDeployDeclaration.addCandidates(d, candidates);
         return d;
     }
 
@@ -83,6 +89,13 @@ contract RainDeployVerifySnapshotBaseRegistryBeaconProxyBeaconPerNetworkTest is 
                 LibRegistryBeaconProxyTest.onNetwork(vm, params, configs[i].chainId, beacons[i]);
         }
         sParamsData = abi.encode(params);
+        DeployCandidate memory candidate = LibRainDeployCloneMechanism.registryBeaconProxyCandidate(
+            LibRegistryBeaconProxyTest.declared(
+                PROXY_CANDIDATE, params, LibRegistryBeaconProxyTest.runtimeOf(vm, params)
+            )
+        );
+        candidate.snapshot.networks = networks();
+        sCandidateData = abi.encode(candidate);
     }
 
     /// `params` declared over the three networks, its runtime code generated on the first listed chain.

@@ -5,6 +5,7 @@ pragma solidity =0.8.25;
 import {Vm} from "forge-std-1.17.0/src/Vm.sol";
 import {UpgradeableBeacon} from "@openzeppelin-contracts-5.7.0/proxy/beacon/UpgradeableBeacon.sol";
 import {
+    DeployCandidate,
     DeployDeclaration,
     DeployDependency,
     DeploySuite
@@ -13,7 +14,10 @@ import {RainDeployVerifyChain} from "rain-deploy-0.1.44/src/abstract/RainDeployV
 import {LibRainDeploy, SupportedNetwork} from "rain-deploy-0.1.44/src/lib/LibRainDeploy.sol";
 import {LibRainDeployDeclaration} from "rain-deploy-0.1.44/src/lib/LibRainDeployDeclaration.sol";
 import {ICloneableFactoryV7} from "../../../src/interface/ICloneableFactoryV7.sol";
-import {LibRainDeployCloneMechanism} from "../../../src/lib/LibRainDeployCloneMechanism.sol";
+import {
+    LibRainDeployCloneMechanism,
+    REGISTRY_BEACON_PROXY_MECHANISM
+} from "../../../src/lib/LibRainDeployCloneMechanism.sol";
 import {
     LibRainDeployRegistryBeaconProxy,
     RegistryBeaconOnNetwork,
@@ -30,8 +34,10 @@ import {LibExternalDeployments} from "../../lib/LibExternalDeployments.sol";
 /// each chain binding the name to its own beacon.
 contract RainDeployVerifyChainRegistryBeaconProxyBeaconPerNetworkTest is RainDeployVerifyChain {
     string constant PROXY_SUITE = "registry-beacon-proxy@0_0_1";
+    string constant PROXY_CANDIDATE = "registry-beacon-proxy";
 
     bytes internal sParamsData;
+    bytes internal sCandidateData;
 
     function storedParams() internal view returns (RegistryBeaconProxyParams memory) {
         return abi.decode(sParamsData, (RegistryBeaconProxyParams));
@@ -64,6 +70,9 @@ contract RainDeployVerifyChainRegistryBeaconProxyBeaconPerNetworkTest is RainDep
         externals[0] = LibExternalDeployments.deployedNow(params.factory);
         externals[1] = LibExternalDeployments.deployedNow(params.registry);
         LibExternalDeployments.add(d, externals);
+        DeployCandidate[] memory candidates = new DeployCandidate[](1);
+        candidates[0] = abi.decode(sCandidateData, (DeployCandidate));
+        LibRainDeployDeclaration.addCandidates(d, candidates);
         return d;
     }
 
@@ -85,6 +94,13 @@ contract RainDeployVerifyChainRegistryBeaconProxyBeaconPerNetworkTest is RainDep
                 LibRegistryBeaconProxyTest.onNetwork(vm, params, configs[i].chainId, beacons[i]);
         }
         sParamsData = abi.encode(params);
+        sCandidateData = abi.encode(
+            LibRainDeployCloneMechanism.registryBeaconProxyCandidate(
+                LibRegistryBeaconProxyTest.declared(
+                    PROXY_CANDIDATE, params, LibRegistryBeaconProxyTest.runtimeOf(vm, params)
+                )
+            )
+        );
     }
 
     function proxySuite(RegistryBeaconProxyParams memory params) internal returns (DeploySuite memory) {
@@ -92,6 +108,10 @@ contract RainDeployVerifyChainRegistryBeaconProxyBeaconPerNetworkTest is RainDep
             LibRegistryBeaconProxyTest.declared(PROXY_SUITE, params, LibRegistryBeaconProxyTest.runtimeOf(vm, params))
         )
         .snapshot;
+    }
+
+    function externalProxySuite(RegistryBeaconProxyParams memory params) external returns (DeploySuite memory) {
+        return proxySuite(params);
     }
 
     /// Selects `network`'s chain id and binds the name to `beacon` there.
@@ -269,13 +289,20 @@ contract RainDeployVerifyChainRegistryBeaconProxyBeaconPerNetworkTest is RainDep
 
     function testOneSuiteOverThreeChainsIsRefusedOnAChainItListsTwice() external {
         RegistryBeaconProxyParams memory params = storedParams();
+        DeploySuite memory suite = proxySuite(params);
         RegistryBeaconOnNetwork[] memory four = new RegistryBeaconOnNetwork[](4);
         for (uint256 i = 0; i < 3; i++) {
             four[i] = params.beaconPerNetwork[i];
         }
         four[3] = params.beaconPerNetwork[1];
         params.beaconPerNetwork = four;
-        DeploySuite memory suite = proxySuite(params);
+        vm.expectRevert(
+            abi.encodeWithSelector(
+                LibRainDeployRegistryBeaconProxy.RegistryBeaconProxyNoBeaconOnNetwork.selector, uint256(8453)
+            )
+        );
+        this.externalProxySuite(params);
+        suite.mechanismData = abi.encode(REGISTRY_BEACON_PROXY_MECHANISM, abi.encode(params));
         liveOn(params, suite, 1, four[1].beacon);
         vm.expectRevert(
             abi.encodeWithSelector(
