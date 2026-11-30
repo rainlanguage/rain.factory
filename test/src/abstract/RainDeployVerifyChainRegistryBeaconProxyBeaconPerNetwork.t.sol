@@ -303,7 +303,7 @@ contract RainDeployVerifyChainRegistryBeaconProxyBeaconPerNetworkTest is RainDep
         params.beaconPerNetwork = four;
         vm.expectRevert(
             abi.encodeWithSelector(
-                LibRainDeployRegistryBeaconProxy.RegistryBeaconProxyNoBeaconOnNetwork.selector, uint256(8453)
+                LibRainDeployRegistryBeaconProxy.RegistryBeaconProxyBeaconListedTwice.selector, uint256(8453)
             )
         );
         this.externalProxySuite(params);
@@ -311,7 +311,7 @@ contract RainDeployVerifyChainRegistryBeaconProxyBeaconPerNetworkTest is RainDep
         liveOn(params, suite, 1, four[1].beacon);
         vm.expectRevert(
             abi.encodeWithSelector(
-                LibRainDeployRegistryBeaconProxy.RegistryBeaconProxyNoBeaconOnNetwork.selector, uint256(8453)
+                LibRainDeployRegistryBeaconProxy.RegistryBeaconProxyBeaconListedTwice.selector, uint256(8453)
             )
         );
         this.externalCheckOnLocalForks(suite, LibRainDeploy.BASE);

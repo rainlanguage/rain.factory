@@ -492,7 +492,7 @@ contract LibRainDeployRegistryBeaconProxyTest is Test {
         params.beaconPerNetwork = four;
         vm.expectRevert(
             abi.encodeWithSelector(
-                LibRainDeployRegistryBeaconProxy.RegistryBeaconProxyNoBeaconOnNetwork.selector, twice.chainId
+                LibRainDeployRegistryBeaconProxy.RegistryBeaconProxyBeaconListedTwice.selector, twice.chainId
             )
         );
         this.externalBeaconOnNetwork(params, twice.chainId);
@@ -553,7 +553,7 @@ contract LibRainDeployRegistryBeaconProxyTest is Test {
         params.beaconPerNetwork = twice;
         vm.expectRevert(
             abi.encodeWithSelector(
-                LibRainDeployRegistryBeaconProxy.RegistryBeaconProxyNoBeaconOnNetwork.selector, block.chainid
+                LibRainDeployRegistryBeaconProxy.RegistryBeaconProxyBeaconListedTwice.selector, block.chainid
             )
         );
         this.externalCheckBeacon(LibRainDeploy.ARBITRUM_ONE, params);
