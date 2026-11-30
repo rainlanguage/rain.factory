@@ -220,11 +220,15 @@ library LibRainDeployRegistryBeaconProxy {
     }
 
     /// Refuses `RegistryBeaconProxyBeaconMismatch` unless the binding on the current network resolves to the
-    /// declared beacon.
+    /// beacon declared on `chainId`.
     /// @param network The network.
+    /// @param chainId The network's chain id.
     /// @param params The proxy's factory call.
-    function checkBeacon(string memory network, RegistryBeaconProxyParams memory params) internal view {
-        RegistryBeaconOnNetwork memory onNetwork = beaconOnNetwork(params, block.chainid);
+    function checkBeacon(string memory network, uint256 chainId, RegistryBeaconProxyParams memory params)
+        internal
+        view
+    {
+        RegistryBeaconOnNetwork memory onNetwork = beaconOnNetwork(params, chainId);
         address resolved = LibICloneableFactoryV7.resolveBeacon(params.registry, params.authority, params.beaconName);
         if (resolved != onNetwork.beacon) {
             revert RegistryBeaconProxyBeaconMismatch(network, onNetwork.beacon, resolved);
@@ -319,7 +323,7 @@ library LibRainDeployRegistryBeaconProxy {
         RegistryBeaconProxyParams memory params = abi.decode(paramsData, (RegistryBeaconProxyParams));
 
         console2.log(" - Registry Beacon Proxy Factory:", params.factory);
-        checkBeacon(network, params);
+        checkBeacon(network, block.chainid, params);
         address expectedAddress = registryBeaconProxyDeployedAddress(params);
         address factoryPredictedAddress = ICloneableFactoryV7(params.factory)
             .predictRegistryBeaconProxyAddress(

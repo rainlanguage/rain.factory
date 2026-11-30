@@ -68,7 +68,7 @@ contract LibRainDeployRegistryBeaconProxyTest is Test {
     }
 
     function externalCheckBeacon(string memory network, RegistryBeaconProxyParams memory params) external view {
-        LibRainDeployRegistryBeaconProxy.checkBeacon(network, params);
+        LibRainDeployRegistryBeaconProxy.checkBeacon(network, block.chainid, params);
     }
 
     function externalBeaconOnNetwork(RegistryBeaconProxyParams memory params, uint256 chainId)

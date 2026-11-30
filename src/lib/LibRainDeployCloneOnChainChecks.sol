@@ -155,7 +155,7 @@ library LibRainDeployCloneOnChainChecks {
         bytes32 id = LibRainDeployDeclaration.mechanismIdOf(suite);
         if (id == REGISTRY_BEACON_PROXY_MECHANISM) {
             LibRainDeployRegistryBeaconProxy.checkBeacon(
-                network, LibRainDeployCloneMechanism.registryBeaconProxyParams(suite)
+                network, chainId, LibRainDeployCloneMechanism.registryBeaconProxyParams(suite)
             );
             return;
         }
