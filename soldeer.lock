@@ -14,9 +14,10 @@ integrity = "fa706c8a7caf3426c90f75e6aafa3224b0a6c899b490800cf6944e4ec42f9344"
 
 [[dependencies]]
 name = "rain-deploy"
-version = "0.1.43"
-git = "https://github.com/rainlanguage/rain.deploy.git"
-rev = "1ae4dcd0c357748fa3b3eaa8c6abf80cca099c33"
+version = "0.1.44"
+url = "https://soldeer-revisions.s3.amazonaws.com/rain-deploy/0_1_44_30-11-2026_18:00:04_rain.zip"
+checksum = "2d014abdc7c24f538b3fe681aca69bd90da02cc98f7f483eeaf0e8cef910a994"
+integrity = "46a335fae8cf3ca9aa60cb3d7240426af770ce2c2abd7543991c98e6c8991379"
 
 [[dependencies]]
 name = "rain-extrospection"
