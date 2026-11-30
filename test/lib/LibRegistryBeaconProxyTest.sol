@@ -61,7 +61,9 @@ library LibRegistryBeaconProxyTest {
     /// @param beacon The beacon.
     /// @return `beacon` on `chainId`, at the hash of the code it holds now.
     function onNetwork(uint256 chainId, address beacon) internal view returns (RegistryBeaconOnNetwork memory) {
-        return RegistryBeaconOnNetwork({chainId: chainId, beacon: beacon, codeHash: beacon.codehash});
+        return RegistryBeaconOnNetwork({
+            chainId: chainId, beacon: beacon, codeHash: beacon.codehash, proxyCodeHash: bytes32(0), proxyRuntimeCode: ""
+        });
     }
 
     /// @param chainId The chain id.

@@ -99,11 +99,11 @@ contract LibRainDeployRegistryBeaconProxyTest is Test {
     function threeChains() internal pure returns (RegistryBeaconOnNetwork[] memory) {
         RegistryBeaconOnNetwork[] memory beaconPerNetwork = new RegistryBeaconOnNetwork[](3);
         beaconPerNetwork[0] =
-            RegistryBeaconOnNetwork({chainId: 42161, beacon: address(0xBEAC1), codeHash: keccak256("arbitrum")});
+            RegistryBeaconOnNetwork({chainId: 42161, beacon: address(0xBEAC1), codeHash: keccak256("arbitrum"), proxyCodeHash: bytes32(0), proxyRuntimeCode: ""});
         beaconPerNetwork[1] =
-            RegistryBeaconOnNetwork({chainId: 8453, beacon: address(0xBEAC2), codeHash: keccak256("base")});
+            RegistryBeaconOnNetwork({chainId: 8453, beacon: address(0xBEAC2), codeHash: keccak256("base"), proxyCodeHash: bytes32(0), proxyRuntimeCode: ""});
         beaconPerNetwork[2] =
-            RegistryBeaconOnNetwork({chainId: 137, beacon: address(0xBEAC3), codeHash: keccak256("polygon")});
+            RegistryBeaconOnNetwork({chainId: 137, beacon: address(0xBEAC3), codeHash: keccak256("polygon"), proxyCodeHash: bytes32(0), proxyRuntimeCode: ""});
         return beaconPerNetwork;
     }
 
@@ -439,7 +439,7 @@ contract LibRainDeployRegistryBeaconProxyTest is Test {
         RegistryBeaconOnNetwork memory twice = three[duplicated % 3];
         if (!same) {
             twice = RegistryBeaconOnNetwork({
-                chainId: twice.chainId, beacon: address(0xBEAC4), codeHash: keccak256("other")
+                chainId: twice.chainId, beacon: address(0xBEAC4), codeHash: keccak256("other"), proxyCodeHash: bytes32(0), proxyRuntimeCode: ""
             });
         }
         RegistryBeaconOnNetwork[] memory four = new RegistryBeaconOnNetwork[](4);

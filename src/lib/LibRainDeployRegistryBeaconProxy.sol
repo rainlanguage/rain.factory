@@ -16,9 +16,6 @@ import {IConfigRegistryV5} from "rain-deploy-0.1.43/src/interface/IConfigRegistr
 /// @dev The artifact path a registry beacon proxy suite carries.
 string constant REGISTRY_BEACON_PROXY_ARTIFACT_PATH = "rain-factory/RegistryBeaconProxy.sol:RegistryBeaconProxy";
 
-/// @dev Where the local deploy step etches the stub implementation a registry beacon proxy is derived over.
-address constant LOCAL_STUB_IMPLEMENTATION =
-    address(uint160(uint256(keccak256("rain.factory.registry-beacon-proxy.local-stub"))));
 
 string constant REGISTRY_BEACON_PROXY_UNANCHORABLE_REASON = "A RegistryBeaconProxy, deployed by the factory from "
     "rain-factory's generated creation code with the registry, authority and beacon name as its constructor "
@@ -294,7 +291,7 @@ library LibRainDeployRegistryBeaconProxy {
     }
 
     /// `registryBeaconProxyDeployStep` without the broadcast, placing the code the current chain id's beacon gives the
-    /// proxy. The beacon is its only immutable, so a stub serves as the implementation.
+    /// proxy.
     function registryBeaconProxyDeployStepLocally(Vm vm, address, bytes memory paramsData) internal returns (address) {
         RegistryBeaconProxyParams memory params = abi.decode(paramsData, (RegistryBeaconProxyParams));
         address proxy = registryBeaconProxyDeployedAddress(params);
