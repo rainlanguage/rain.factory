@@ -31,6 +31,7 @@ contract LibRainDeployCloneOnChainChecksRegistryBeaconProxyTest is Test {
     }
 
     function liveSuite() internal returns (RegistryBeaconProxyParams memory, DeploySuite memory) {
+        vm.chainId(ARBITRUM_ONE_CHAIN_ID);
         RegistryBeaconProxyParams memory params = LibRegistryBeaconProxyTest.live(
             vm, address(new MockCloneableV2()), address(this), hex"deadbeef", bytes32(uint256(5))
         );
