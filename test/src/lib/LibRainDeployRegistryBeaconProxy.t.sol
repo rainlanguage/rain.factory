@@ -91,7 +91,9 @@ contract LibRainDeployRegistryBeaconProxyTest is Test {
             beaconName: LibRegistryBeaconProxyTest.BEACON_NAME,
             beaconPerNetwork: new RegistryBeaconOnNetwork[](0),
             data: TEST_DATA,
-            salt: TEST_SALT
+            salt: TEST_SALT,
+            implementation: address(0),
+            implementationRuntimeCode: ""
         });
     }
 
@@ -115,7 +117,9 @@ contract LibRainDeployRegistryBeaconProxyTest is Test {
             beaconName: params.beaconName,
             beaconPerNetwork: params.beaconPerNetwork,
             data: params.data,
-            salt: params.salt
+            salt: params.salt,
+            implementation: params.implementation,
+            implementationRuntimeCode: params.implementationRuntimeCode
         });
     }
 
@@ -241,7 +245,9 @@ contract LibRainDeployRegistryBeaconProxyTest is Test {
             beaconName: LibRegistryBeaconProxyTest.BEACON_NAME,
             beaconPerNetwork: LibRegistryBeaconProxyTest.onlyOn(block.chainid, beaconAt),
             data: data,
-            salt: salt
+            salt: salt,
+            implementation: address(implementation),
+            implementationRuntimeCode: address(implementation).code
         });
 
         bytes memory generated = LibRainDeployRegistryBeaconProxy.registryBeaconProxyRuntimeCodeOnNetwork(

@@ -53,7 +53,9 @@ library LibRegistryBeaconProxyTest {
             beaconName: BEACON_NAME,
             beaconPerNetwork: onlyOn(block.chainid, beacon),
             data: data,
-            salt: salt
+            salt: salt,
+            implementation: implementation,
+            implementationRuntimeCode: implementation.code
         });
     }
 
@@ -98,7 +100,9 @@ library LibRegistryBeaconProxyTest {
             data: params.data,
             salt: params.salt,
             dependencies: dependencies,
-            runtimeCode: runtimeCode
+            runtimeCode: runtimeCode,
+            implementation: params.implementation,
+            implementationRuntimeCode: params.implementationRuntimeCode
         });
     }
 

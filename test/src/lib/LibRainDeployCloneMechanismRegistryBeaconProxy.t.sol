@@ -94,7 +94,9 @@ contract LibRainDeployCloneMechanismRegistryBeaconProxyTest is Test {
             beaconName: proxy.beaconName,
             beaconPerNetwork: proxy.beaconPerNetwork,
             data: proxy.data,
-            salt: proxy.salt
+            salt: proxy.salt,
+            implementation: proxy.implementation,
+            implementationRuntimeCode: proxy.implementationRuntimeCode
         });
         DeployCandidate memory candidate = LibRainDeployCloneMechanism.registryBeaconProxyCandidate(proxy);
         DeploySuite memory snapshot = candidate.snapshot;
