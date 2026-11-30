@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: Copyright (c) 2020 Rain Open Source Software Ltd
 pragma solidity ^0.8.25;
 
-import {Vm} from "forge-std-1.17.0/src/Vm.sol";
+import {Vm, VmSafe} from "forge-std-1.17.0/src/Vm.sol";
 import {console2} from "forge-std-1.17.0/src/console2.sol";
 import {IERC5313} from "@openzeppelin-contracts-5.7.0/interfaces/IERC5313.sol";
 import {UpgradeableBeacon} from "@openzeppelin-contracts-5.7.0/proxy/beacon/UpgradeableBeacon.sol";
@@ -363,8 +363,14 @@ library LibRainDeployRegistryBeaconProxy {
         }
         vm.etch(onNetwork.beacon, beaconCode);
         vm.etch(proxy, onNetwork.proxyRuntimeCode);
-        vm.prank(params.factory);
+        // Foundry rejects a single prank under the caller's active startPrank, so it is overridden then restored.
+        (VmSafe.CallerMode mode, address sender, address origin) = vm.readCallers();
+        vm.startPrank(params.factory);
         LibICloneableFactoryV5.initializeChild(proxy, params.data);
+        vm.stopPrank();
+        if (mode == VmSafe.CallerMode.RecurrentPrank) {
+            vm.startPrank(sender, origin);
+        }
         return proxy;
     }
 }
