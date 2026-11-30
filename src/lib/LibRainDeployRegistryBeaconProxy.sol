@@ -192,7 +192,7 @@ library LibRainDeployRegistryBeaconProxy {
         vm.etch(beacon, beaconCode);
         uint256 moment = vm.getBlockTimestamp();
         // slither-disable-next-line unused-return
-        try IConfigRegistryV5(params.registry).getV5(params.authority, beaconName) returns (
+        try IConfigRegistryV5(params.registry).getV5(params.authority, params.beaconName) returns (
             bytes memory, uint256 registeredAt, bytes32
         ) {
             if (registeredAt > moment) {
@@ -202,14 +202,14 @@ library LibRainDeployRegistryBeaconProxy {
         vm.warp(moment + 1);
         vm.prank(params.authority);
         IConfigRegistryV5(params.registry)
-            .registerV5(params.authority, beaconName, "address", abi.encode(beacon), "");
+            .registerV5(params.authority, params.beaconName, "address", abi.encode(beacon), "");
         bytes memory creationCode = registryBeaconProxyCreationCode(params);
         address proxy;
         assembly ("memory-safe") {
             proxy := create(0, add(creationCode, 0x20), mload(creationCode))
         }
         if (proxy == address(0)) {
-            revert RegistryBeaconProxyLocalDeployFailed(params.registry, params.authority, beaconName);
+            revert RegistryBeaconProxyLocalDeployFailed(params.registry, params.authority, params.beaconName);
         }
         bytes memory runtimeCode = proxy.code;
         if (!vm.revertToState(state)) {
