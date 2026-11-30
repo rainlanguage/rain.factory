@@ -8,9 +8,9 @@ import {
     DeploySuite,
     RainDeploySuitesBase,
     SnapshotFile
-} from "rain-deploy-0.1.29/src/abstract/RainDeploySuitesBase.sol";
-import {LibRainDeployDeclaration} from "rain-deploy-0.1.29/src/lib/LibRainDeployDeclaration.sol";
-import {LibRainDeploySnapshot} from "rain-deploy-0.1.29/src/lib/LibRainDeploySnapshot.sol";
+} from "rain-deploy-0.1.43/src/abstract/RainDeploySuitesBase.sol";
+import {LibRainDeployDeclaration} from "rain-deploy-0.1.43/src/lib/LibRainDeployDeclaration.sol";
+import {LibRainDeploySnapshot} from "rain-deploy-0.1.43/src/lib/LibRainDeploySnapshot.sol";
 import {Vm} from "forge-std-1.17.0/src/Vm.sol";
 
 /// @title ExternalDeploySuites
@@ -98,7 +98,11 @@ abstract contract ExternalDeploySuites is RainDeploySuitesBase {
         return recordedAddress(declaration(), suite, chainId);
     }
 
-    function externalRecordedAddresses(DeploySuite memory suite) external view returns (address[] memory) {
+    function externalRecordedAddresses(DeploySuite memory suite)
+        external
+        view
+        returns (bool[] memory, address[] memory)
+    {
         return recordedAddresses(declaration(), suite);
     }
 
@@ -117,11 +121,11 @@ abstract contract ExternalDeploySuites is RainDeploySuitesBase {
     }
 
     function externalDeployLocally(Vm localVm, DeploySuite memory suite) external returns (address[] memory) {
-        return deployLocally(declaration(), localVm, suite);
+        return deployLocally(declaration(), LibRainDeployDeclaration.emptyIndex(), localVm, suite);
     }
 
     function externalDeployLocallyOnChain(Vm localVm, DeploySuite memory suite) external {
-        deployLocallyOnChain(declaration(), localVm, suite);
+        deployLocallyOnChain(declaration(), LibRainDeployDeclaration.emptyIndex(), localVm, suite);
     }
 
     /// @return `suite` as `addUnrecordedNetworks` leaves it.
@@ -192,7 +196,11 @@ abstract contract ExternalDeploySuites is RainDeploySuitesBase {
         DeploySuite memory suite
     ) external returns (string memory) {
         return writeSuiteSnapshot(
-            declaration(), fileVm, SnapshotFile(root, dir, contractName, spdxLicenseIdentifier, copyrightText), suite
+            declaration(),
+            LibRainDeployDeclaration.emptyIndex(),
+            fileVm,
+            SnapshotFile(root, dir, contractName, spdxLicenseIdentifier, copyrightText),
+            suite
         );
     }
 
@@ -203,8 +211,10 @@ abstract contract ExternalDeploySuites is RainDeploySuitesBase {
         returns (string memory)
     {
         DeployDeclaration memory d = declaration();
+        // slither-disable-next-line unused-return
+        (bool declaresMechanismData,) = LibRainDeploySnapshot.recordedMechanismShape(fileVm, path);
         return LibRainDeployDeclaration.mechanismById(
                 d, LibRainDeploySnapshot.recordedMechanismId(d, fileVm, path), path
-            ).releasedMechanismData(d, fileVm, path, prefix);
+            ).releasedMechanismData(d, fileVm, path, declaresMechanismData, prefix);
     }
 }

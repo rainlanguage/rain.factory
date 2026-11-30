@@ -3,8 +3,8 @@
 pragma solidity =0.8.25;
 
 import {Test} from "forge-std-1.17.0/src/Test.sol";
-import {DeployDependency, LibRainDeploy} from "rain-deploy-0.1.29/src/lib/LibRainDeploy.sol";
-import {CloneNetworks, CloneTarget, LibRainDeployClone} from "../../../src/lib/LibRainDeployClone.sol";
+import {DeployDependency, LibRainDeploy} from "rain-deploy-0.1.43/src/lib/LibRainDeploy.sol";
+import {CloneNetworks, CloneParams, LibRainDeployClone} from "../../../src/lib/LibRainDeployClone.sol";
 import {ChainDeploy} from "../../../src/lib/LibRainDeployExtendedNetworks.sol";
 import {
     exampleCloneDependencies,
@@ -39,7 +39,7 @@ contract LibRainDeployClonePerNetworkTest is Test {
             clones.networks[i] =
                 ChainDeploy({chainId: chainIds[i], data: abi.encode(chainIds[i]), deployedAddress: address(0)});
             clones.networks[i].deployedAddress =
-                LibRainDeployClone.cloneDeployedAddress(LibRainDeployClone.cloneNetworkTarget(clones, i));
+                LibRainDeployClone.cloneDeployedAddress(LibRainDeployClone.cloneNetworkParams(clones, i));
         }
         return clones;
     }
@@ -131,16 +131,43 @@ contract LibRainDeployClonePerNetworkTest is Test {
         this.externalCloneNetworkIndex(clones, 8453);
     }
 
-    /// An entry's target is the shared factory, implementation and salt with THAT entry's data, and
+    /// Every entry is found at its own index, the first and the last included.
+    function testFindCloneNetworkFindsEveryEntryAtItsIndex() external pure {
+        uint256[] memory chainIds = new uint256[](3);
+        chainIds[0] = 137;
+        chainIds[1] = 42161;
+        chainIds[2] = 8453;
+        CloneNetworks memory clones = cloneNetworks(exampleCloneFactory(), exampleCloneImplementation(), chainIds);
+        for (uint256 i = 0; i < chainIds.length; i++) {
+            (bool found, uint256 index) = LibRainDeployClone.findCloneNetwork(clones, chainIds[i]);
+            assertTrue(found);
+            assertEq(index, i);
+        }
+    }
+
+    /// A chain id with no entry is not found, at index zero, without reverting.
+    function testFindCloneNetworkReportsAChainIdWithNoEntryAsNotFound(uint256 chainId) external pure {
+        vm.assume(chainId != 42161 && chainId != 137);
+        (bool found, uint256 index) = LibRainDeployClone.findCloneNetwork(exampleCloneNetworks(), chainId);
+        assertFalse(found);
+        assertEq(index, 0);
+
+        CloneNetworks memory none = cloneNetworks(exampleCloneFactory(), exampleCloneImplementation(), new uint256[](0));
+        (found, index) = LibRainDeployClone.findCloneNetwork(none, chainId);
+        assertFalse(found);
+        assertEq(index, 0);
+    }
+
+    /// An entry's params are the shared factory, implementation and salt with THAT entry's data, and
     /// two entries with different data are at different addresses.
-    function testCloneNetworkTargetIsTheSharedCloneWithTheEntrysData() external pure {
+    function testCloneNetworkParamsIsTheSharedCloneWithTheEntrysData() external pure {
         CloneNetworks memory clones = exampleCloneNetworks();
         for (uint256 i = 0; i < clones.networks.length; i++) {
-            CloneTarget memory target = LibRainDeployClone.cloneNetworkTarget(clones, i);
-            assertEq(target.factory, clones.factory);
-            assertEq(target.implementation, clones.implementation);
-            assertEq(target.salt, clones.salt);
-            assertEq(target.data, clones.networks[i].data);
+            CloneParams memory params = LibRainDeployClone.cloneNetworkParams(clones, i);
+            assertEq(params.factory, clones.factory);
+            assertEq(params.implementation, clones.implementation);
+            assertEq(params.salt, clones.salt);
+            assertEq(params.data, clones.networks[i].data);
         }
         assertNotEq(clones.networks[0].deployedAddress, clones.networks[1].deployedAddress);
     }

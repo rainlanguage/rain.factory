@@ -8,7 +8,7 @@ import {
 } from "../interface/ICloneableFactoryV7.sol";
 import {LibICloneableFactoryV5} from "./LibICloneableFactoryV5.sol";
 import {REGISTRY_BEACON_PROXY_CREATION_CODE} from "../generated/RegistryBeaconProxy.sol";
-import {IConfigRegistryV5} from "rain-deploy-0.1.29/src/interface/IConfigRegistryV5.sol";
+import {IConfigRegistryV5} from "rain-deploy-0.1.43/src/interface/IConfigRegistryV5.sol";
 
 /// @dev The value type hash a beacon binding must carry.
 bytes32 constant BEACON_BINDING_VALUE_TYPE_HASH = keccak256("address");
@@ -105,8 +105,20 @@ library LibICloneableFactoryV7 {
         bytes memory data,
         bytes32 salt
     ) internal view returns (address) {
+        return predictRegistryBeaconProxyAddress(address(this), registry, authority, beaconName, data, salt);
+    }
+
+    /// `ICloneableFactoryV7.predictRegistryBeaconProxyAddress` as `factory` answers it.
+    function predictRegistryBeaconProxyAddress(
+        address factory,
+        address registry,
+        address authority,
+        bytes32 beaconName,
+        bytes memory data,
+        bytes32 salt
+    ) internal pure returns (address) {
         return LibICloneableFactoryV5.predictCreate2Address(
-            address(this),
+            factory,
             effectiveRegistryBeaconProxySalt(data, salt),
             keccak256(registryBeaconProxyCreationCode(registry, authority, beaconName))
         );

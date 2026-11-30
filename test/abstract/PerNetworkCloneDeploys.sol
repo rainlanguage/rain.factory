@@ -3,24 +3,25 @@
 pragma solidity ^0.8.25;
 
 import {LibRainDeployCloneMechanism} from "../../src/lib/LibRainDeployCloneMechanism.sol";
-import {LibRainDeployDeclaration} from "rain-deploy-0.1.29/src/lib/LibRainDeployDeclaration.sol";
-import {LibRainDeployZoltuMechanism} from "rain-deploy-0.1.29/src/lib/LibRainDeployZoltuMechanism.sol";
+import {LibRainDeployDeclaration} from "rain-deploy-0.1.43/src/lib/LibRainDeployDeclaration.sol";
+import {LibRainDeployZoltuMechanism} from "rain-deploy-0.1.43/src/lib/LibRainDeployZoltuMechanism.sol";
 import {LibCloneCandidates} from "../../src/lib/LibCloneCandidates.sol";
+import {LibExternalDeployments} from "../lib/LibExternalDeployments.sol";
 import {Vm} from "forge-std-1.17.0/src/Vm.sol";
 import {
     DeployDeclaration,
     DeploySuite,
     RainDeploySuitesBase
-} from "rain-deploy-0.1.29/src/abstract/RainDeploySuitesBase.sol";
+} from "rain-deploy-0.1.43/src/abstract/RainDeploySuitesBase.sol";
 import {
     CLONE_ARTIFACT_PATH,
     CloneDeploy,
     CloneNetworks,
-    CloneTarget,
+    CloneParams,
     LibRainDeployClone
 } from "../../src/lib/LibRainDeployClone.sol";
 import {ChainDeploy} from "../../src/lib/LibRainDeployExtendedNetworks.sol";
-import {DeployDependency, LibRainDeploy} from "rain-deploy-0.1.29/src/lib/LibRainDeploy.sol";
+import {DeployDependency, LibRainDeploy} from "rain-deploy-0.1.43/src/lib/LibRainDeploy.sol";
 import {exampleCloneDependencies, exampleCloneFactory, exampleCloneImplementation} from "./ExampleCloneDeploys.sol";
 import {
     BYTECODE_HASH as PER_NETWORK_CLONE_BYTECODE_HASH,
@@ -112,13 +113,13 @@ function onlyFirstRecordedNetwork(DeploySuite memory release) pure returns (Depl
 }
 
 /// Where the `per-network-clone` release's factory, implementation and salt put a clone initialized
-/// with `data`, derived from a `CloneTarget` built here rather than through any per-network code.
+/// with `data`, derived from a `CloneParams` built here rather than through any per-network code.
 /// @param data The clone's init data.
 /// @return The clone address.
 function perNetworkCloneReleaseAddressAt(bytes memory data) pure returns (address) {
     CloneDeploy memory release = perNetworkCloneRelease();
     return LibRainDeployClone.cloneDeployedAddress(
-        CloneTarget({factory: release.factory, implementation: release.implementation, data: data, salt: release.salt})
+        CloneParams({factory: release.factory, implementation: release.implementation, data: data, salt: release.salt})
     );
 }
 
@@ -182,7 +183,8 @@ function perNetworkCloneReleased() pure returns (DeploySuite[] memory) {
         artifactPath: CLONE_ARTIFACT_PATH,
         dependencies: abi.decode(PER_NETWORK_CLONE_DEPENDENCIES, (DeployDependency[])),
         mechanismData: PER_NETWORK_CLONE_MECHANISM_DATA,
-        networks: new string[](0)
+        networks: new string[](0),
+        describedByMeta: ""
     });
     return suites;
 }
@@ -202,6 +204,7 @@ function perNetworkCloneLayers() view returns (DeployDeclaration memory) {
     LibRainDeployDeclaration.setNetworks(d, perNetworkCloneNetworks());
     LibRainDeployZoltuMechanism.extend(d);
     LibRainDeployCloneMechanism.extend(d);
+    LibExternalDeployments.add(d, exampleCloneDependencies());
     return d;
 }
 
