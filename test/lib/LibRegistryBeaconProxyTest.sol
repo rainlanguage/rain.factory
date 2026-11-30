@@ -46,34 +46,72 @@ library LibRegistryBeaconProxyTest {
         address registry = address(new ConfigRegistry());
         address beacon = address(new UpgradeableBeacon(implementation, beaconOwner));
         bind(vm, registry, beacon);
-        return RegistryBeaconProxyParams({
+        RegistryBeaconProxyParams memory params = RegistryBeaconProxyParams({
             factory: address(new TestCloneFactory()),
             registry: registry,
             authority: AUTHORITY,
             beaconName: BEACON_NAME,
-            beaconPerNetwork: onlyOn(block.chainid, beacon),
+            beaconPerNetwork: new RegistryBeaconOnNetwork[](0),
             data: data,
             salt: salt,
             implementation: implementation,
             implementationRuntimeCode: implementation.code
         });
+        params.beaconPerNetwork = onlyOn(vm, params, block.chainid, beacon);
+        return params;
     }
 
-    /// @param chainId The chain id.
-    /// @param beacon The beacon.
-    /// @return `beacon` on `chainId`, at the hash of the code it holds now.
-    function onNetwork(uint256 chainId, address beacon) internal view returns (RegistryBeaconOnNetwork memory) {
+    /// `entry` with the runtime code `params`'s proxy has with the name bound to the entry's beacon, simulated with
+    /// that beacon serving `params.implementation`, and that code's hash.
+    /// @param vm The Vm instance to simulate with.
+    /// @param params The factory call.
+    /// @param entry The entry.
+    /// @return `entry` with its proxy code.
+    function withProxyCode(Vm vm, RegistryBeaconProxyParams memory params, RegistryBeaconOnNetwork memory entry)
+        internal
+        returns (RegistryBeaconOnNetwork memory)
+    {
+        bytes memory proxyRuntimeCode = LibRainDeployRegistryBeaconProxy.registryBeaconProxyRuntimeCode(
+            vm, params, entry.beacon, params.implementation, params.implementationRuntimeCode
+        );
         return RegistryBeaconOnNetwork({
-            chainId: chainId, beacon: beacon, codeHash: beacon.codehash, proxyCodeHash: bytes32(0), proxyRuntimeCode: ""
+            chainId: entry.chainId,
+            beacon: entry.beacon,
+            codeHash: entry.codeHash,
+            proxyCodeHash: keccak256(proxyRuntimeCode),
+            proxyRuntimeCode: proxyRuntimeCode
         });
     }
 
+    /// @param vm The Vm instance to simulate with.
+    /// @param params The factory call.
     /// @param chainId The chain id.
     /// @param beacon The beacon.
-    /// @return `onNetwork(chainId, beacon)` alone.
-    function onlyOn(uint256 chainId, address beacon) internal view returns (RegistryBeaconOnNetwork[] memory) {
+    /// @return `beacon` on `chainId`, at the hash of the code it holds now, with `params`'s proxy code there.
+    function onNetwork(Vm vm, RegistryBeaconProxyParams memory params, uint256 chainId, address beacon)
+        internal
+        returns (RegistryBeaconOnNetwork memory)
+    {
+        return withProxyCode(
+            vm,
+            params,
+            RegistryBeaconOnNetwork({
+                chainId: chainId, beacon: beacon, codeHash: beacon.codehash, proxyCodeHash: bytes32(0), proxyRuntimeCode: ""
+            })
+        );
+    }
+
+    /// @param vm The Vm instance to simulate with.
+    /// @param params The factory call.
+    /// @param chainId The chain id.
+    /// @param beacon The beacon.
+    /// @return `onNetwork(vm, params, chainId, beacon)` alone.
+    function onlyOn(Vm vm, RegistryBeaconProxyParams memory params, uint256 chainId, address beacon)
+        internal
+        returns (RegistryBeaconOnNetwork[] memory)
+    {
         RegistryBeaconOnNetwork[] memory beaconPerNetwork = new RegistryBeaconOnNetwork[](1);
-        beaconPerNetwork[0] = onNetwork(chainId, beacon);
+        beaconPerNetwork[0] = onNetwork(vm, params, chainId, beacon);
         return beaconPerNetwork;
     }
 

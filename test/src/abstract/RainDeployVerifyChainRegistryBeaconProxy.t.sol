@@ -53,7 +53,7 @@ contract RainDeployVerifyChainRegistryBeaconProxyTest is PerNetworkCloneBeaconVe
         RegistryBeaconProxyParams memory params =
             LibRegistryBeaconProxyTest.live(vm, addresses[1], OWNER, hex"deadbeef", bytes32(uint256(5)));
         sBeacon = params.beaconPerNetwork[0].beacon;
-        params.beaconPerNetwork = LibRegistryBeaconProxyTest.onlyOn(PER_NETWORK_CLONE_POLYGON_CHAIN_ID, sBeacon);
+        params.beaconPerNetwork = LibRegistryBeaconProxyTest.onlyOn(vm, params, PER_NETWORK_CLONE_POLYGON_CHAIN_ID, sBeacon);
         sParamsData = abi.encode(params);
         vm.makePersistent(params.factory);
         vm.makePersistent(params.registry);
@@ -106,8 +106,8 @@ contract RainDeployVerifyChainRegistryBeaconProxyTest is PerNetworkCloneBeaconVe
     function testRegistryBeaconProxyWithOneBeaconListedForEachChainPassesOnEach() external {
         RegistryBeaconProxyParams memory params = storedParams();
         RegistryBeaconOnNetwork[] memory both = new RegistryBeaconOnNetwork[](2);
-        both[0] = LibRegistryBeaconProxyTest.onNetwork(PER_NETWORK_CLONE_ARBITRUM_ONE_CHAIN_ID, sBeacon);
-        both[1] = LibRegistryBeaconProxyTest.onNetwork(PER_NETWORK_CLONE_POLYGON_CHAIN_ID, sBeacon);
+        both[0] = LibRegistryBeaconProxyTest.onNetwork(vm, params, PER_NETWORK_CLONE_ARBITRUM_ONE_CHAIN_ID, sBeacon);
+        both[1] = LibRegistryBeaconProxyTest.onNetwork(vm, params, PER_NETWORK_CLONE_POLYGON_CHAIN_ID, sBeacon);
         params.beaconPerNetwork = both;
         sParamsData = abi.encode(params);
         this.externalCheckOnEveryLocalFork(liveProxySuite());
