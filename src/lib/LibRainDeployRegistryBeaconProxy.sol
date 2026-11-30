@@ -8,6 +8,7 @@ import {IERC5313} from "@openzeppelin-contracts-5.7.0/interfaces/IERC5313.sol";
 import {UpgradeableBeacon} from "@openzeppelin-contracts-5.7.0/proxy/beacon/UpgradeableBeacon.sol";
 import {ICloneableFactoryV7} from "../interface/ICloneableFactoryV7.sol";
 import {LibICloneableFactoryV7} from "./LibICloneableFactoryV7.sol";
+import {LibICloneableFactoryV5} from "./LibICloneableFactoryV5.sol";
 
 import {DeployDependency} from "rain-deploy-0.1.43/src/lib/LibRainDeploy.sol";
 import {ConfigRegistry} from "rain-deploy-0.1.43/src/concrete/ConfigRegistry.sol";
@@ -51,6 +52,9 @@ struct RegistryBeaconProxyDeploy {
     DeployDependency[] dependencies;
     /// The proxy's runtime code, generated into `src/generated/` and checked by `Git is clean`.
     bytes runtimeCode;
+    /// The implementation a beacon serves, so a local deploy runs the real `initialize(data)`.
+    address implementation;
+    bytes implementationRuntimeCode;
 }
 
 /// The factory call a registry beacon proxy suite's `mechanismData` carries.
@@ -62,6 +66,8 @@ struct RegistryBeaconProxyParams {
     RegistryBeaconOnNetwork[] beaconPerNetwork;
     bytes data;
     bytes32 salt;
+    address implementation;
+    bytes implementationRuntimeCode;
 }
 
 /// @title LibRainDeployRegistryBeaconProxy
@@ -289,12 +295,27 @@ library LibRainDeployRegistryBeaconProxy {
         return proxy;
     }
 
-    /// `registryBeaconProxyDeployStep` without the broadcast, placing the code the current chain id's beacon gives the
-    /// proxy.
+    /// `registryBeaconProxyDeployStep` without the broadcast: places the current chain id's beacon serving
+    /// `params.implementation` and that chain's proxy code, then runs `initialize(data)` as the factory.
     function registryBeaconProxyDeployStepLocally(Vm vm, address, bytes memory paramsData) internal returns (address) {
         RegistryBeaconProxyParams memory params = abi.decode(paramsData, (RegistryBeaconProxyParams));
+        RegistryBeaconOnNetwork memory onNetwork = beaconOnNetwork(params, block.chainid);
         address proxy = registryBeaconProxyDeployedAddress(params);
-        vm.etch(proxy, beaconOnNetwork(params, block.chainid).proxyRuntimeCode);
+        vm.etch(params.implementation, params.implementationRuntimeCode);
+        // slither-disable-next-line too-many-digits
+        vm.etch(
+            onNetwork.beacon,
+            bytes.concat(type(UpgradeableBeacon).creationCode, abi.encode(params.implementation, onNetwork.beacon))
+        );
+        // slither-disable-next-line low-level-calls
+        (bool constructed, bytes memory beaconCode) = onNetwork.beacon.call("");
+        if (!constructed) {
+            revert RegistryBeaconProxyBeaconConstructionFailed(onNetwork.beacon, params.implementation);
+        }
+        vm.etch(onNetwork.beacon, beaconCode);
+        vm.etch(proxy, onNetwork.proxyRuntimeCode);
+        vm.prank(params.factory);
+        LibICloneableFactoryV5.initializeChild(proxy, params.data);
         return proxy;
     }
 }
