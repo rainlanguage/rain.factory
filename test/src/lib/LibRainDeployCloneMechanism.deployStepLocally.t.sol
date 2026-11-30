@@ -66,9 +66,8 @@ contract LibRainDeployCloneMechanismDeployStepLocallyTest is Test {
     function externalDeployStep(DeploySuite memory suite) external returns (address) {
         DeployDeclaration memory d = declaration();
         DeployMechanismHandler memory h = handlerOf(d, suite);
-        return h.deployStep(d, suite)(
-            vm, LibRainDeploy.ARBITRUM_ONE, DEPLOYER, h.deployStepData(d, suite, block.chainid)
-        );
+        return
+            h.deployStep(d, suite)(vm, LibRainDeploy.ARBITRUM_ONE, DEPLOYER, h.deployStepData(d, suite, block.chainid));
     }
 
     function expectedAddress(DeploySuite memory suite) internal view returns (address) {
@@ -106,8 +105,9 @@ contract LibRainDeployCloneMechanismDeployStepLocallyTest is Test {
 
     function cloneSuite(bytes memory data, bool perNetwork) internal returns (DeploySuite memory) {
         return LibRainDeployCloneMechanism.cloneCandidate(
-                cloneDeploy(address(new MockOriginOwnedCloneable()), data, perNetwork), chainIds()
-            ).snapshot;
+            cloneDeploy(address(new MockOriginOwnedCloneable()), data, perNetwork), chainIds()
+        )
+        .snapshot;
     }
 
     function beaconProxySuite(bytes memory data, bool perNetwork) internal returns (DeploySuite memory) {
@@ -123,7 +123,9 @@ contract LibRainDeployCloneMechanismDeployStepLocallyTest is Test {
             initData: clone.initData,
             salt: clone.salt,
             dependencies: clone.dependencies,
-            runtimeCode: LibRainDeployBeaconProxy.beaconProxyRuntimeCode(vm, beacon, implementation, implementation.code)
+            runtimeCode: LibRainDeployBeaconProxy.beaconProxyRuntimeCode(
+                vm, beacon, implementation, implementation.code
+            )
         });
         return LibRainDeployCloneMechanism.beaconProxyCandidate(proxy, chainIds()).snapshot;
     }
@@ -132,8 +134,9 @@ contract LibRainDeployCloneMechanismDeployStepLocallyTest is Test {
         RegistryBeaconProxyParams memory params =
             LibRegistryBeaconProxyTest.live(vm, address(new MockOriginOwnedCloneable()), address(this), data, SALT);
         return LibRainDeployCloneMechanism.registryBeaconProxyCandidate(
-                LibRegistryBeaconProxyTest.declared(SUITE, params, LibRegistryBeaconProxyTest.runtimeOf(vm, params))
-            ).snapshot;
+            LibRegistryBeaconProxyTest.declared(SUITE, params, LibRegistryBeaconProxyTest.runtimeOf(vm, params))
+        )
+        .snapshot;
     }
 
     /// The real step's address, code and owner, its state reverted.
