@@ -85,9 +85,7 @@ contract RainDeployVerifyChainRegistryBeaconProxyBeaconPerNetworkTest is RainDep
     }
 
     /// Selects `network`'s chain id and binds the name to `beacon` there.
-    function bindOn(RegistryBeaconProxyParams memory params, SupportedNetwork memory network, address beacon)
-        internal
-    {
+    function bindOn(RegistryBeaconProxyParams memory params, SupportedNetwork memory network, address beacon) internal {
         vm.chainId(network.chainId);
         vm.warp(block.timestamp + 1);
         LibRegistryBeaconProxyTest.bind(vm, params.registry, beacon);

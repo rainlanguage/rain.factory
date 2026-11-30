@@ -198,7 +198,8 @@ contract LibRainDeployCloneOnChainChecksBroadcastSeatTest is Test {
         both[0] = LibRegistryBeaconProxyTest.onNetwork(42161, beacon);
         both[1] = LibRegistryBeaconProxyTest.onNetwork(8453, beacon);
         params.beaconPerNetwork = both;
-        DeploySuite memory suite = LibRainDeployCloneMechanism.registryBeaconProxyCandidate(
+        DeploySuite memory suite =
+        LibRainDeployCloneMechanism.registryBeaconProxyCandidate(
             LibRegistryBeaconProxyTest.declared(
                 "registry-beacon-proxy@0_0_1", params, LibRegistryBeaconProxyTest.runtimeOf(vm, params)
             )
