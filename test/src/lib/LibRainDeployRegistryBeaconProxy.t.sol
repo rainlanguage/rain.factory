@@ -100,12 +100,27 @@ contract LibRainDeployRegistryBeaconProxyTest is Test {
     /// Three chains, each on its own beacon at its own address and code hash.
     function threeChains() internal pure returns (RegistryBeaconOnNetwork[] memory) {
         RegistryBeaconOnNetwork[] memory beaconPerNetwork = new RegistryBeaconOnNetwork[](3);
-        beaconPerNetwork[0] =
-            RegistryBeaconOnNetwork({chainId: 42161, beacon: address(0xBEAC1), codeHash: keccak256("arbitrum"), proxyCodeHash: bytes32(0), proxyRuntimeCode: ""});
-        beaconPerNetwork[1] =
-            RegistryBeaconOnNetwork({chainId: 8453, beacon: address(0xBEAC2), codeHash: keccak256("base"), proxyCodeHash: bytes32(0), proxyRuntimeCode: ""});
-        beaconPerNetwork[2] =
-            RegistryBeaconOnNetwork({chainId: 137, beacon: address(0xBEAC3), codeHash: keccak256("polygon"), proxyCodeHash: bytes32(0), proxyRuntimeCode: ""});
+        beaconPerNetwork[0] = RegistryBeaconOnNetwork({
+            chainId: 42161,
+            beacon: address(0xBEAC1),
+            codeHash: keccak256("arbitrum"),
+            proxyCodeHash: bytes32(0),
+            proxyRuntimeCode: ""
+        });
+        beaconPerNetwork[1] = RegistryBeaconOnNetwork({
+            chainId: 8453,
+            beacon: address(0xBEAC2),
+            codeHash: keccak256("base"),
+            proxyCodeHash: bytes32(0),
+            proxyRuntimeCode: ""
+        });
+        beaconPerNetwork[2] = RegistryBeaconOnNetwork({
+            chainId: 137,
+            beacon: address(0xBEAC3),
+            codeHash: keccak256("polygon"),
+            proxyCodeHash: bytes32(0),
+            proxyRuntimeCode: ""
+        });
         return beaconPerNetwork;
     }
 
@@ -118,7 +133,8 @@ contract LibRainDeployRegistryBeaconProxyTest is Test {
         params.implementationRuntimeCode = address(implementation).code;
         params.beaconPerNetwork = threeChains();
         for (uint256 i = 0; i < params.beaconPerNetwork.length; i++) {
-            params.beaconPerNetwork[i] = LibRegistryBeaconProxyTest.withProxyCode(vm, params, params.beaconPerNetwork[i]);
+            params.beaconPerNetwork[i] =
+                LibRegistryBeaconProxyTest.withProxyCode(vm, params, params.beaconPerNetwork[i]);
         }
         return params;
     }
@@ -459,7 +475,11 @@ contract LibRainDeployRegistryBeaconProxyTest is Test {
         RegistryBeaconOnNetwork memory twice = three[duplicated % 3];
         if (!same) {
             twice = RegistryBeaconOnNetwork({
-                chainId: twice.chainId, beacon: address(0xBEAC4), codeHash: keccak256("other"), proxyCodeHash: bytes32(0), proxyRuntimeCode: ""
+                chainId: twice.chainId,
+                beacon: address(0xBEAC4),
+                codeHash: keccak256("other"),
+                proxyCodeHash: bytes32(0),
+                proxyRuntimeCode: ""
             });
         }
         RegistryBeaconOnNetwork[] memory four = new RegistryBeaconOnNetwork[](4);

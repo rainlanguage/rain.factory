@@ -53,7 +53,8 @@ contract RainDeployVerifyChainRegistryBeaconProxyTest is PerNetworkCloneBeaconVe
         RegistryBeaconProxyParams memory params =
             LibRegistryBeaconProxyTest.live(vm, addresses[1], OWNER, hex"deadbeef", bytes32(uint256(5)));
         sBeacon = params.beaconPerNetwork[0].beacon;
-        params.beaconPerNetwork = LibRegistryBeaconProxyTest.onlyOn(vm, params, PER_NETWORK_CLONE_POLYGON_CHAIN_ID, sBeacon);
+        params.beaconPerNetwork =
+            LibRegistryBeaconProxyTest.onlyOn(vm, params, PER_NETWORK_CLONE_POLYGON_CHAIN_ID, sBeacon);
         sParamsData = abi.encode(params);
         vm.makePersistent(params.factory);
         vm.makePersistent(params.registry);

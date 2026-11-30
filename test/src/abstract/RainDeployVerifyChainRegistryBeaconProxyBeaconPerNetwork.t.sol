@@ -81,7 +81,8 @@ contract RainDeployVerifyChainRegistryBeaconProxyBeaconPerNetworkTest is RainDep
         SupportedNetwork[] memory configs = LibRainDeploy.declaredNetworkConfigs(networks());
         params.beaconPerNetwork = new RegistryBeaconOnNetwork[](3);
         for (uint256 i = 0; i < 3; i++) {
-            params.beaconPerNetwork[i] = LibRegistryBeaconProxyTest.onNetwork(vm, params, configs[i].chainId, beacons[i]);
+            params.beaconPerNetwork[i] =
+                LibRegistryBeaconProxyTest.onNetwork(vm, params, configs[i].chainId, beacons[i]);
         }
         sParamsData = abi.encode(params);
     }

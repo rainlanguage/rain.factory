@@ -3,7 +3,11 @@
 pragma solidity =0.8.25;
 
 import {UpgradeableBeacon} from "@openzeppelin-contracts-5.7.0/proxy/beacon/UpgradeableBeacon.sol";
-import {DeployDeclaration, DeployDependency, DeploySuite} from "rain-deploy-0.1.44/src/abstract/RainDeploySuitesBase.sol";
+import {
+    DeployDeclaration,
+    DeployDependency,
+    DeploySuite
+} from "rain-deploy-0.1.44/src/abstract/RainDeploySuitesBase.sol";
 import {DerivedDeploy} from "rain-deploy-0.1.44/src/abstract/RainDeployVerifyBase.sol";
 import {RainDeployVerifySnapshotBase} from "rain-deploy-0.1.44/src/abstract/RainDeployVerifySnapshotBase.sol";
 import {LibRainDeploy, SupportedNetwork} from "rain-deploy-0.1.44/src/lib/LibRainDeploy.sol";
@@ -75,14 +79,16 @@ contract RainDeployVerifySnapshotBaseRegistryBeaconProxyBeaconPerNetworkTest is 
         SupportedNetwork[] memory configs = LibRainDeploy.declaredNetworkConfigs(networks());
         params.beaconPerNetwork = new RegistryBeaconOnNetwork[](3);
         for (uint256 i = 0; i < 3; i++) {
-            params.beaconPerNetwork[i] = LibRegistryBeaconProxyTest.onNetwork(vm, params, configs[i].chainId, beacons[i]);
+            params.beaconPerNetwork[i] =
+                LibRegistryBeaconProxyTest.onNetwork(vm, params, configs[i].chainId, beacons[i]);
         }
         sParamsData = abi.encode(params);
     }
 
     /// `params` declared over the three networks, its runtime code generated on the first listed chain.
     function proxySuite(RegistryBeaconProxyParams memory params) internal returns (DeploySuite memory) {
-        DeploySuite memory suite = LibRainDeployCloneMechanism.registryBeaconProxyCandidate(
+        DeploySuite memory suite =
+        LibRainDeployCloneMechanism.registryBeaconProxyCandidate(
             LibRegistryBeaconProxyTest.declared(PROXY_SUITE, params, LibRegistryBeaconProxyTest.runtimeOf(vm, params))
         )
         .snapshot;
@@ -92,8 +98,9 @@ contract RainDeployVerifySnapshotBaseRegistryBeaconProxyBeaconPerNetworkTest is 
 
     /// `params`'s proxy code on `chainId`, its beacon there serving the implementation it serves now.
     function codeOn(RegistryBeaconProxyParams memory params, uint256 chainId) internal returns (bytes memory) {
-        address implementation =
-            UpgradeableBeacon(LibRainDeployRegistryBeaconProxy.beaconOnNetwork(params, chainId).beacon).implementation();
+        address implementation = UpgradeableBeacon(
+                LibRainDeployRegistryBeaconProxy.beaconOnNetwork(params, chainId).beacon
+            ).implementation();
         return LibRainDeployRegistryBeaconProxy.registryBeaconProxyRuntimeCodeOnNetwork(
             vm, params, chainId, implementation, implementation.code
         );
@@ -129,7 +136,8 @@ contract RainDeployVerifySnapshotBaseRegistryBeaconProxyBeaconPerNetworkTest is 
         RegistryBeaconProxyParams memory params = storedParams();
         address beacon = params.beaconPerNetwork[0].beacon;
         for (uint256 i = 0; i < 3; i++) {
-            params.beaconPerNetwork[i] = LibRegistryBeaconProxyTest.onNetwork(vm, params, params.beaconPerNetwork[i].chainId, beacon);
+            params.beaconPerNetwork[i] =
+                LibRegistryBeaconProxyTest.onNetwork(vm, params, params.beaconPerNetwork[i].chainId, beacon);
         }
         DeploySuite memory suite = proxySuite(params);
         DerivedDeploy memory derived = this.externalDeriveDeployment(suite);
@@ -144,7 +152,8 @@ contract RainDeployVerifySnapshotBaseRegistryBeaconProxyBeaconPerNetworkTest is 
         RegistryBeaconProxyParams memory params = storedParams();
         address beacon = params.beaconPerNetwork[0].beacon;
         for (uint256 i = 0; i < 3; i++) {
-            params.beaconPerNetwork[i] = LibRegistryBeaconProxyTest.onNetwork(vm, params, params.beaconPerNetwork[i].chainId, beacon);
+            params.beaconPerNetwork[i] =
+                LibRegistryBeaconProxyTest.onNetwork(vm, params, params.beaconPerNetwork[i].chainId, beacon);
         }
         this.externalCheckInternallyConsistent(proxySuite(params));
     }

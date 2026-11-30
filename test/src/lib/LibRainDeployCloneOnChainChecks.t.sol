@@ -152,8 +152,7 @@ contract LibRainDeployCloneOnChainChecksBroadcastSeatTest is Test {
         address first = params.beaconPerNetwork[0].beacon;
         params.beaconPerNetwork = new RegistryBeaconOnNetwork[](chainIds.length);
         for (uint256 i = 0; i < chainIds.length; i++) {
-            address onChain =
-                i == 0 ? first : address(new UpgradeableBeacon(address(new MockCloneableV2()), owners[i]));
+            address onChain = i == 0 ? first : address(new UpgradeableBeacon(address(new MockCloneableV2()), owners[i]));
             params.beaconPerNetwork[i] = LibRegistryBeaconProxyTest.onNetwork(vm, params, chainIds[i], onChain);
         }
         DeploySuite memory suite =

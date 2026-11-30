@@ -96,7 +96,11 @@ library LibRegistryBeaconProxyTest {
             vm,
             params,
             RegistryBeaconOnNetwork({
-                chainId: chainId, beacon: beacon, codeHash: beacon.codehash, proxyCodeHash: bytes32(0), proxyRuntimeCode: ""
+                chainId: chainId,
+                beacon: beacon,
+                codeHash: beacon.codehash,
+                proxyCodeHash: bytes32(0),
+                proxyRuntimeCode: ""
             })
         );
     }
