@@ -36,13 +36,14 @@ contract LibRainDeployRegistryBeaconProxyProxyCodeRecordTest is Test {
         });
         params.implementationRuntimeCode = params.implementation.code;
         uint256[3] memory chainIds = [uint256(42161), 8453, 137];
+        address[3] memory beacons = [address(0xBEAC1), address(0xBEAC2), address(0xBEAC3)];
         for (uint256 i = 0; i < 3; i++) {
             params.beaconPerNetwork[i] = LibRegistryBeaconProxyTest.withProxyCode(
                 vm,
                 params,
                 RegistryBeaconOnNetwork({
                     chainId: chainIds[i],
-                    beacon: address(uint160(0xBEAC1 + i)),
+                    beacon: beacons[i],
                     codeHash: keccak256(abi.encode(chainIds[i])),
                     proxyCodeHash: bytes32(0),
                     proxyRuntimeCode: ""
