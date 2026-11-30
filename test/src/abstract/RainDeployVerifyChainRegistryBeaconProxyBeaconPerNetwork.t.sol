@@ -45,6 +45,15 @@ contract RainDeployVerifyChainRegistryBeaconProxyBeaconPerNetworkTest is RainDep
         return names;
     }
 
+    function expectedBytecodeHash(DeployDeclaration memory, DeploySuite memory suite, uint256 chainId)
+        internal
+        pure
+        override
+        returns (bytes32)
+    {
+        return LibRainDeployCloneMechanism.expectedBytecodeHash(suite, chainId);
+    }
+
     function declaration() internal view override returns (DeployDeclaration memory) {
         RegistryBeaconProxyParams memory params = storedParams();
         DeployDeclaration memory d;
