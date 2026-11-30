@@ -115,13 +115,14 @@ contract RainDeployVerifyChainRegistryBeaconProxyTest is PerNetworkCloneBeaconVe
     }
 
     function testRegistryBeaconProxyRequiredOnAChainItDoesNotListIsRefused() external {
+        DeploySuite memory suite = liveProxySuite();
         vm.expectRevert(
             abi.encodeWithSelector(
                 LibRainDeployRegistryBeaconProxy.RegistryBeaconProxyNoBeaconOnNetwork.selector,
                 PER_NETWORK_CLONE_ARBITRUM_ONE_CHAIN_ID
             )
         );
-        this.externalCheckOnEveryLocalFork(liveProxySuite());
+        this.externalCheckOnEveryLocalFork(suite);
     }
 
     function testRegistryBeaconProxyWhoseBindingResolvesToAnotherBeaconIsRefused() external {

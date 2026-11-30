@@ -119,6 +119,26 @@ library LibRegistryBeaconProxyTest {
         return beaconPerNetwork;
     }
 
+    /// @param vm The Vm instance to simulate with.
+    /// @param params The factory call.
+    /// @param chainIds The chain ids.
+    /// @param beacon The beacon.
+    /// @return `params.beaconPerNetwork` then `onNetwork(vm, params, chainId, beacon)` for each of `chainIds`.
+    function alsoOn(Vm vm, RegistryBeaconProxyParams memory params, uint256[] memory chainIds, address beacon)
+        internal
+        returns (RegistryBeaconOnNetwork[] memory)
+    {
+        uint256 listed = params.beaconPerNetwork.length;
+        RegistryBeaconOnNetwork[] memory beaconPerNetwork = new RegistryBeaconOnNetwork[](listed + chainIds.length);
+        for (uint256 i = 0; i < listed; i++) {
+            beaconPerNetwork[i] = params.beaconPerNetwork[i];
+        }
+        for (uint256 i = 0; i < chainIds.length; i++) {
+            beaconPerNetwork[listed + i] = onNetwork(vm, params, chainIds[i], beacon);
+        }
+        return beaconPerNetwork;
+    }
+
     /// `params` declared, its factory and registry its dependencies with the code they hold now.
     /// @param suite The suite key.
     /// @param params The factory call.

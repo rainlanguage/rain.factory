@@ -33,7 +33,7 @@ import {
 } from "../../../src/lib/LibRainDeployCloneSnapshot.sol";
 import {LibRegistryBeaconProxyTest} from "../../lib/LibRegistryBeaconProxyTest.sol";
 import {MockCloneableV2} from "../../concrete/MockCloneableV2.sol";
-import {perNetworkCloneLayers} from "../../abstract/PerNetworkCloneDeploys.sol";
+import {perNetworkCloneChainIds, perNetworkCloneLayers} from "../../abstract/PerNetworkCloneDeploys.sol";
 import {LibExternalDeployments} from "../../lib/LibExternalDeployments.sol";
 
 /// @title LibRainDeployCloneSnapshotRegistryBeaconProxyTest
@@ -223,6 +223,9 @@ contract LibRainDeployCloneSnapshotRegistryBeaconProxyTest is Test, RainDeploySu
     function registryBeaconProxySuite() internal returns (DeploySuite memory) {
         RegistryBeaconProxyParams memory params = LibRegistryBeaconProxyTest.live(
             vm, address(new MockCloneableV2()), address(this), hex"deadbeef", bytes32(uint256(7))
+        );
+        params.beaconPerNetwork = LibRegistryBeaconProxyTest.alsoOn(
+            vm, params, perNetworkCloneChainIds(), params.beaconPerNetwork[0].beacon
         );
         sExternalDeployments.push(LibExternalDeployments.deployedNow(params.factory));
         sExternalDeployments.push(LibExternalDeployments.deployedNow(params.registry));

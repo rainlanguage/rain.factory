@@ -9,6 +9,7 @@ import {DeployCandidate, DeploySuite} from "rain-deploy-0.1.44/src/abstract/Rain
 import {DeployDependency, LibRainDeploy} from "rain-deploy-0.1.44/src/lib/LibRainDeploy.sol";
 import {LibRainDeployZoltuMechanism} from "rain-deploy-0.1.44/src/lib/LibRainDeployZoltuMechanism.sol";
 import {ICloneableFactoryV7} from "../../../src/interface/ICloneableFactoryV7.sol";
+import {ICLONEABLE_V2_SUCCESS} from "../../../src/interface/ICloneableV2.sol";
 import {CloneParams, LibRainDeployClone} from "../../../src/lib/LibRainDeployClone.sol";
 import {LibRainDeployBeaconProxy} from "../../../src/lib/LibRainDeployBeaconProxy.sol";
 import {ChainDeploy} from "../../../src/lib/LibRainDeployExtendedNetworks.sol";
@@ -16,6 +17,7 @@ import {
     LibRainDeployRegistryBeaconProxy,
     REGISTRY_BEACON_PROXY_ARTIFACT_PATH,
     REGISTRY_BEACON_PROXY_UNANCHORABLE_REASON,
+    RegistryBeaconOnNetwork,
     RegistryBeaconProxyDeploy,
     RegistryBeaconProxyParams
 } from "../../../src/lib/LibRainDeployRegistryBeaconProxy.sol";
@@ -52,10 +54,14 @@ contract LibRainDeployCloneMechanismRegistryBeaconProxyTest is Test {
         sDeploy = new ExampleCloneDeploy();
     }
 
-    /// `LibRegistryBeaconProxyTest.live`, its factory and registry declared external deployments of `sDeploy`.
+    /// `LibRegistryBeaconProxyTest.live`, its beacon also listed on each per-network clone chain, its factory and
+    /// registry declared external deployments of `sDeploy`.
     function liveParams() internal returns (RegistryBeaconProxyParams memory) {
         RegistryBeaconProxyParams memory params =
             LibRegistryBeaconProxyTest.live(vm, address(new MockCloneableV2()), address(this), TEST_DATA, TEST_SALT);
+        params.beaconPerNetwork = LibRegistryBeaconProxyTest.alsoOn(
+            vm, params, perNetworkCloneChainIds(), params.beaconPerNetwork[0].beacon
+        );
         sDeploy.addExternalDeployment(LibExternalDeployments.deployedNow(params.factory));
         sDeploy.addExternalDeployment(LibExternalDeployments.deployedNow(params.registry));
         return params;
@@ -83,10 +89,29 @@ contract LibRainDeployCloneMechanismRegistryBeaconProxyTest is Test {
         return LibRainDeployCloneMechanism.appendExtendedNetworks(suite, extended);
     }
 
+    /// `proxy` with a coherent per-chain code record: at least one entry, distinct chain ids, each entry's non-empty
+    /// code under its hash, and the stored runtime code entry `pick`'s.
+    function coherent(RegistryBeaconProxyDeploy memory proxy, uint256 pick) internal pure {
+        if (proxy.beaconPerNetwork.length == 0) {
+            proxy.beaconPerNetwork = new RegistryBeaconOnNetwork[](1);
+        }
+        for (uint256 i = 0; i < proxy.beaconPerNetwork.length; i++) {
+            RegistryBeaconOnNetwork memory entry = proxy.beaconPerNetwork[i];
+            entry.chainId = uint256(keccak256(abi.encode(i, entry.chainId)));
+            if (entry.proxyRuntimeCode.length == 0) {
+                entry.proxyRuntimeCode = abi.encodePacked(i);
+            }
+            entry.proxyCodeHash = keccak256(entry.proxyRuntimeCode);
+        }
+        proxy.runtimeCode = proxy.beaconPerNetwork[pick % proxy.beaconPerNetwork.length].proxyRuntimeCode;
+    }
+
     function testRegistryBeaconProxyCandidateDerivesEveryFieldFromTheDeclaration(
         RegistryBeaconProxyDeploy memory proxy,
-        address beacon
+        address beacon,
+        uint256 pick
     ) external pure {
+        coherent(proxy, pick);
         RegistryBeaconProxyParams memory params = RegistryBeaconProxyParams({
             factory: proxy.factory,
             registry: proxy.registry,
@@ -203,15 +228,21 @@ contract LibRainDeployCloneMechanismRegistryBeaconProxyTest is Test {
         assertEq(suite.storedDeployedAddress.code, suite.storedRuntimeCode);
     }
 
-    function testRegistryBeaconProxyLocalDeployEtchesItsStoredRuntimeCodeWithoutCallingFactoryOrRegistry(bytes memory runtimeCode)
+    /// The local step initializes the proxy, so the recorded code answers `initialize` with success before `tail`.
+    function testRegistryBeaconProxyLocalDeployEtchesItsStoredRuntimeCodeWithoutCallingFactoryOrRegistry(bytes memory tail)
         external
     {
-        vm.assume(runtimeCode.length > 0);
-        vm.assume(runtimeCode[0] != 0xef);
+        bytes memory runtimeCode = bytes.concat(hex"7f", ICLONEABLE_V2_SUCCESS, hex"60005260206000f3", tail);
         RegistryBeaconProxyParams memory params = liveParams();
-        DeploySuite memory suite = suiteOf(params);
-        suite.storedRuntimeCode = runtimeCode;
-        suite.storedBytecodeHash = keccak256(runtimeCode);
+        for (uint256 i = 0; i < params.beaconPerNetwork.length; i++) {
+            params.beaconPerNetwork[i].proxyRuntimeCode = runtimeCode;
+            params.beaconPerNetwork[i].proxyCodeHash = keccak256(runtimeCode);
+        }
+        DeploySuite memory suite = LibRainDeployCloneMechanism.registryBeaconProxyCandidate(
+            LibRegistryBeaconProxyTest.declared(SUITE, params, runtimeCode)
+        )
+        .snapshot;
+        suite.networks = perNetworkCloneNetworks();
         suite.dependencies[0].runtimeCode = hex"fe";
         suite.dependencies[1].runtimeCode = hex"fe";
 
