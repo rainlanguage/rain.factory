@@ -108,14 +108,9 @@ contract RainDeployVerifySnapshotBaseRegistryBeaconProxyBeaconPerNetworkTest is 
         return suite;
     }
 
-    /// `params`'s proxy code on `chainId`, its beacon there serving the implementation it serves now.
+    /// `params`'s proxy code on `chainId`.
     function codeOn(RegistryBeaconProxyParams memory params, uint256 chainId) internal returns (bytes memory) {
-        address implementation = UpgradeableBeacon(
-                LibRainDeployRegistryBeaconProxy.beaconOnNetwork(params, chainId).beacon
-            ).implementation();
-        return LibRainDeployRegistryBeaconProxy.registryBeaconProxyRuntimeCodeOnNetwork(
-            vm, params, chainId, implementation, implementation.code
-        );
+        return LibRainDeployRegistryBeaconProxy.registryBeaconProxyRuntimeCodeOnNetwork(vm, params, chainId);
     }
 
     function externalDeriveDeployment(DeploySuite memory suite) external returns (DerivedDeploy memory) {

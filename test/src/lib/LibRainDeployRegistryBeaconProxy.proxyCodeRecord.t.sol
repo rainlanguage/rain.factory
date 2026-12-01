@@ -15,13 +15,15 @@ import {LibRegistryBeaconProxyTest} from "../../lib/LibRegistryBeaconProxyTest.s
 import {MockCloneableV2} from "../../concrete/MockCloneableV2.sol";
 
 /// @title LibRainDeployRegistryBeaconProxyProxyCodeRecordTest
-/// @notice One chain's undeclared or incoherent proxy code is refused wherever a registry beacon proxy suite is read.
+/// @notice One chain's undeclared or incoherent proxy code, or undeclared implementation code, is refused wherever a
+/// registry beacon proxy suite is read.
 contract LibRainDeployRegistryBeaconProxyProxyCodeRecordTest is Test {
     string constant SUITE = "registry-beacon-proxy";
 
     bytes internal sParamsData;
 
-    /// Arbitrum One, Base and Polygon, each on its own beacon with the proxy code that beacon gives.
+    /// Arbitrum One, Base and Polygon, each on its own beacon serving its own implementation, with the proxy code that
+    /// beacon gives.
     function setUp() external {
         RegistryBeaconProxyParams memory params = RegistryBeaconProxyParams({
             factory: address(0xFAC7),
@@ -30,14 +32,12 @@ contract LibRainDeployRegistryBeaconProxyProxyCodeRecordTest is Test {
             beaconName: LibRegistryBeaconProxyTest.BEACON_NAME,
             beaconPerNetwork: new RegistryBeaconOnNetwork[](3),
             data: hex"deadbeef",
-            salt: bytes32(uint256(5)),
-            implementation: address(new MockCloneableV2()),
-            implementationRuntimeCode: ""
+            salt: bytes32(uint256(5))
         });
-        params.implementationRuntimeCode = params.implementation.code;
         uint256[3] memory chainIds = [uint256(42161), 8453, 137];
         address[3] memory beacons = [address(0xBEAC1), address(0xBEAC2), address(0xBEAC3)];
         for (uint256 i = 0; i < 3; i++) {
+            address implementation = address(new MockCloneableV2());
             params.beaconPerNetwork[i] = LibRegistryBeaconProxyTest.withProxyCode(
                 vm,
                 params,
@@ -46,7 +46,9 @@ contract LibRainDeployRegistryBeaconProxyProxyCodeRecordTest is Test {
                     beacon: beacons[i],
                     codeHash: keccak256(abi.encode(chainIds[i])),
                     proxyCodeHash: bytes32(0),
-                    proxyRuntimeCode: ""
+                    proxyRuntimeCode: "",
+                    implementation: implementation,
+                    implementationRuntimeCode: implementation.code
                 })
             );
         }
@@ -174,6 +176,20 @@ contract LibRainDeployRegistryBeaconProxyProxyCodeRecordTest is Test {
                 spoiled.beaconPerNetwork[k].chainId,
                 declared,
                 keccak256(code)
+            )
+        );
+    }
+
+    function testEmptyImplementationCodeOnOneChainIsRefusedEverywhere(uint8 at) external {
+        uint256 k = at % 3;
+        RegistryBeaconProxyParams memory spoiled = threeChains();
+        spoiled.beaconPerNetwork[k].implementationRuntimeCode = "";
+        expectRefusedEverywhere(
+            spoiled,
+            k,
+            abi.encodeWithSelector(
+                LibRainDeployRegistryBeaconProxy.RegistryBeaconProxyImplementationCodeNotDeclared.selector,
+                spoiled.beaconPerNetwork[k].chainId
             )
         );
     }
