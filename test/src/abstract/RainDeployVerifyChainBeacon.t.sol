@@ -4,12 +4,12 @@ pragma solidity =0.8.25;
 
 import {UpgradeableBeacon} from "@openzeppelin-contracts-5.7.0/proxy/beacon/UpgradeableBeacon.sol";
 import {Vm} from "forge-std-1.17.0/src/Vm.sol";
-import {DeployDeclaration, DeploySuite} from "rain-deploy-0.1.44/src/abstract/RainDeploySuitesBase.sol";
-import {DerivedDeploy} from "rain-deploy-0.1.44/src/abstract/RainDeployVerifyBase.sol";
-import {RainDeployVerifyChain} from "rain-deploy-0.1.44/src/abstract/RainDeployVerifyChain.sol";
-import {LibRainDeploy, SupportedNetwork} from "rain-deploy-0.1.44/src/lib/LibRainDeploy.sol";
-import {LibRainDeployDeclaration} from "rain-deploy-0.1.44/src/lib/LibRainDeployDeclaration.sol";
-import {MIGRATION_HEAD_GENESIS, Prerequisite} from "rain-deploy-0.1.44/src/interface/IMigrationRegistryV5.sol";
+import {DeployDeclaration, DeploySuite} from "rain-deploy-0.1.45/src/abstract/RainDeploySuitesBase.sol";
+import {DerivedDeploy} from "rain-deploy-0.1.45/src/abstract/RainDeployVerifyBase.sol";
+import {RainDeployVerifyChain} from "rain-deploy-0.1.45/src/abstract/RainDeployVerifyChain.sol";
+import {LibRainDeploy, SupportedNetwork} from "rain-deploy-0.1.45/src/lib/LibRainDeploy.sol";
+import {LibRainDeployDeclaration} from "rain-deploy-0.1.45/src/lib/LibRainDeployDeclaration.sol";
+import {MIGRATION_HEAD_GENESIS, Prerequisite} from "rain-deploy-0.1.45/src/interface/IMigrationRegistryV5.sol";
 import {
     BeaconState,
     BeaconTransition,

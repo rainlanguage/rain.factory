@@ -6,7 +6,7 @@ import {
     DeployDeclaration,
     DeployDependency,
     ExternalDeployment
-} from "rain-deploy-0.1.44/src/abstract/RainDeploySuitesBase.sol";
+} from "rain-deploy-0.1.45/src/abstract/RainDeploySuitesBase.sol";
 
 /// @title LibExternalDeployments
 /// @notice Declares deployments outside a fixture's suites as its external deployments.

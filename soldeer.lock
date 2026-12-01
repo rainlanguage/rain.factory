@@ -14,10 +14,10 @@ integrity = "fa706c8a7caf3426c90f75e6aafa3224b0a6c899b490800cf6944e4ec42f9344"
 
 [[dependencies]]
 name = "rain-deploy"
-version = "0.1.44"
-url = "https://soldeer-revisions.s3.amazonaws.com/rain-deploy/0_1_44_30-11-2026_18:00:04_rain.zip"
-checksum = "2d014abdc7c24f538b3fe681aca69bd90da02cc98f7f483eeaf0e8cef910a994"
-integrity = "46a335fae8cf3ca9aa60cb3d7240426af770ce2c2abd7543991c98e6c8991379"
+version = "0.1.45"
+url = "https://soldeer-revisions.s3.amazonaws.com/rain-deploy/0_1_45_01-12-2026_10:54:31_rain.zip"
+checksum = "f309569c87e1f9500c1025be169a3a0f37bfa13a910cc2af8d45dd41c3fed30b"
+integrity = "c60864efc32d70b93308b6836fe458f8cea787a04bce88b0e263bb7ab2030af8"
 
 [[dependencies]]
 name = "rain-extrospection"

@@ -8,11 +8,11 @@ import {
     DeployDeclaration,
     DeployDependency,
     DeploySuite
-} from "rain-deploy-0.1.44/src/abstract/RainDeploySuitesBase.sol";
-import {DerivedDeploy} from "rain-deploy-0.1.44/src/abstract/RainDeployVerifyBase.sol";
-import {RainDeployVerifySnapshotBase} from "rain-deploy-0.1.44/src/abstract/RainDeployVerifySnapshotBase.sol";
-import {LibRainDeploy, SupportedNetwork} from "rain-deploy-0.1.44/src/lib/LibRainDeploy.sol";
-import {LibRainDeployDeclaration} from "rain-deploy-0.1.44/src/lib/LibRainDeployDeclaration.sol";
+} from "rain-deploy-0.1.45/src/abstract/RainDeploySuitesBase.sol";
+import {DerivedDeploy} from "rain-deploy-0.1.45/src/abstract/RainDeployVerifyBase.sol";
+import {RainDeployVerifySnapshotBase} from "rain-deploy-0.1.45/src/abstract/RainDeployVerifySnapshotBase.sol";
+import {LibRainDeploy, SupportedNetwork} from "rain-deploy-0.1.45/src/lib/LibRainDeploy.sol";
+import {LibRainDeployDeclaration} from "rain-deploy-0.1.45/src/lib/LibRainDeployDeclaration.sol";
 import {LibRainDeployCloneMechanism} from "../../../src/lib/LibRainDeployCloneMechanism.sol";
 import {
     LibRainDeployRegistryBeaconProxy,
