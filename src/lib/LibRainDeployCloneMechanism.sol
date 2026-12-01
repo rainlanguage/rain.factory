@@ -925,9 +925,7 @@ library LibRainDeployCloneMechanism {
             beaconName: proxy.beaconName,
             beaconPerNetwork: proxy.beaconPerNetwork,
             data: proxy.data,
-            salt: proxy.salt,
-            implementation: proxy.implementation,
-            implementationRuntimeCode: proxy.implementationRuntimeCode
+            salt: proxy.salt
         });
         LibRainDeployRegistryBeaconProxy.checkProxyCode(params, proxy.runtimeCode);
         return DeployCandidate({
