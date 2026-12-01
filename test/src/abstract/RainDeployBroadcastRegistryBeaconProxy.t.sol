@@ -50,7 +50,8 @@ contract RainDeployBroadcastRegistryBeaconProxyTest is Test {
             LibRegistryBeaconProxyTest.onNetwork(vm, params, ARBITRUM_ONE_CHAIN_ID, arbitrumBeacon);
         params.beaconPerNetwork[1] = LibRegistryBeaconProxyTest.onNetwork(vm, params, BASE_CHAIN_ID, baseBeacon);
         sParamsData = abi.encode(params);
-        DeploySuite memory suite = LibRainDeployCloneMechanism.registryBeaconProxyCandidate(
+        DeploySuite memory suite =
+        LibRainDeployCloneMechanism.registryBeaconProxyCandidate(
             LibRegistryBeaconProxyTest.declared(SUITE, params, LibRegistryBeaconProxyTest.runtimeOf(vm, params))
         )
         .snapshot;
@@ -104,7 +105,8 @@ contract RainDeployBroadcastRegistryBeaconProxyTest is Test {
 
     function testSeatCheckRefusesOnlyTheChainWhoseImplementationSeatsTheDeployKey() external {
         DeploySuite memory suite = storedSuite();
-        bytes memory refusal = abi.encodeWithSelector(SuiteSeatsDeployKey.selector, suite.suite, suite.storedDeployedAddress);
+        bytes memory refusal =
+            abi.encodeWithSelector(SuiteSeatsDeployKey.selector, suite.suite, suite.storedDeployedAddress);
 
         sDeploy.externalCheckSeatsNoDeployKey(suite, only(BASE_CHAIN_ID), DEPLOYER);
 
