@@ -9,12 +9,8 @@ import {
     DeploySuite,
     DerivationSnapshotRevertFailed
 } from "rain-deploy-0.1.45/src/abstract/RainDeploySuitesBase.sol";
-import {
-    DerivedDeploy,
-    NoDerivedDeployment,
-    NotDerivedOnChain
-} from "rain-deploy-0.1.45/src/abstract/RainDeployVerifyBase.sol";
-import {LibRainDeploy, SupportedNetwork} from "rain-deploy-0.1.45/src/lib/LibRainDeploy.sol";
+import {NoDerivedDeployment} from "rain-deploy-0.1.45/src/abstract/RainDeployVerifyBase.sol";
+import {DerivedDeploy, LibRainDeploy, SupportedNetwork} from "rain-deploy-0.1.45/src/lib/LibRainDeploy.sol";
 import {DeploySuiteIndex, LibRainDeployDeclaration} from "rain-deploy-0.1.45/src/lib/LibRainDeployDeclaration.sol";
 import {ChainBeacon, DeployBeacon, LibRainDeployBeacon} from "./LibRainDeployBeacon.sol";
 import {LibRainDeployCloneMechanism} from "./LibRainDeployCloneMechanism.sol";
@@ -120,7 +116,7 @@ library LibRainDeployBeaconResolution {
         address deployedAddress
     ) internal view {
         LibRainDeploy.checkDeclaredDependencies(network, suite.dependencies);
-        LibRainDeploy.checkDeployedCode(network, deployedAddress, derivedCodeHash(derived, chainId));
+        LibRainDeploy.checkDeployedCode(network, deployedAddress, LibRainDeploy.derivedBytecodeHash(derived, chainId));
     }
 
     /// When a beacon is declared, `BeaconOnUncheckedNetwork` for any beacon off `d.networks` before resolving any; then,
@@ -228,7 +224,7 @@ library LibRainDeployBeaconResolution {
             (resolved.suite, resolved.derived) = resolveReleased(d, index, beacon.beaconSuite);
             beacon.beacon =
                 LibRainDeployDeclaration.mechanismOf(d, resolved.suite).deployedAddress(d, resolved.suite, chainId);
-            beacon.beaconCodeHash = derivedCodeHash(resolved.derived, chainId);
+            beacon.beaconCodeHash = LibRainDeploy.derivedBytecodeHash(resolved.derived, chainId);
         } else if (beacon.beacon == address(0) || beacon.beaconCodeHash == bytes32(0)) {
             revert BeaconUnnamed(chainId, beaconIndex);
         }
@@ -347,14 +343,5 @@ library LibRainDeployBeaconResolution {
             hashes[i] = addresses[i].codehash;
         }
         return hashes;
-    }
-
-    function derivedCodeHash(DerivedDeploy memory derived, uint256 chainId) internal pure returns (bytes32) {
-        for (uint256 i = 0; i < derived.chainIds.length; i++) {
-            if (derived.chainIds[i] == chainId && derived.deployedAddresses[i] != address(0)) {
-                return derived.bytecodeHashes[i];
-            }
-        }
-        revert NotDerivedOnChain(derived.suite, chainId);
     }
 }

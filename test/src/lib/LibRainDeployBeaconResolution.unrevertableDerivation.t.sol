@@ -3,8 +3,7 @@
 pragma solidity =0.8.25;
 
 import {DeploySuite, DerivationSnapshotRevertFailed} from "rain-deploy-0.1.45/src/abstract/RainDeploySuitesBase.sol";
-import {DerivedDeploy} from "rain-deploy-0.1.45/src/abstract/RainDeployVerifyBase.sol";
-import {LibRainDeploy} from "rain-deploy-0.1.45/src/lib/LibRainDeploy.sol";
+import {DerivedDeploy, LibRainDeploy} from "rain-deploy-0.1.45/src/lib/LibRainDeploy.sol";
 import {LibRainDeployDeclaration} from "rain-deploy-0.1.45/src/lib/LibRainDeployDeclaration.sol";
 import {LibRainDeployBeaconResolution} from "../../../src/lib/LibRainDeployBeaconResolution.sol";
 import {MockSnapshotDeletingCreation} from "../../concrete/MockSnapshotDeletingCreation.sol";
