@@ -4,8 +4,8 @@ pragma solidity =0.8.25;
 
 import {Test} from "forge-std-1.17.0/src/Test.sol";
 import {UpgradeableBeacon} from "@openzeppelin-contracts-5.7.0/proxy/beacon/UpgradeableBeacon.sol";
-import {DeployDeclaration, DeploySuite} from "rain-deploy-0.1.43/src/abstract/RainDeploySuitesBase.sol";
-import {LibRainDeploy} from "rain-deploy-0.1.43/src/lib/LibRainDeploy.sol";
+import {DeployDeclaration, DeploySuite} from "rain-deploy-0.1.45/src/abstract/RainDeploySuitesBase.sol";
+import {LibRainDeploy} from "rain-deploy-0.1.45/src/lib/LibRainDeploy.sol";
 import {LibRainDeployCloneMechanism} from "../../../src/lib/LibRainDeployCloneMechanism.sol";
 import {LibRainDeployCloneOnChainChecks} from "../../../src/lib/LibRainDeployCloneOnChainChecks.sol";
 import {
@@ -31,6 +31,7 @@ contract LibRainDeployCloneOnChainChecksRegistryBeaconProxyTest is Test {
     }
 
     function liveSuite() internal returns (RegistryBeaconProxyParams memory, DeploySuite memory) {
+        vm.chainId(ARBITRUM_ONE_CHAIN_ID);
         RegistryBeaconProxyParams memory params = LibRegistryBeaconProxyTest.live(
             vm, address(new MockCloneableV2()), address(this), hex"deadbeef", bytes32(uint256(5))
         );
@@ -58,7 +59,7 @@ contract LibRainDeployCloneOnChainChecksRegistryBeaconProxyTest is Test {
             abi.encodeWithSelector(
                 LibRainDeployRegistryBeaconProxy.RegistryBeaconProxyBeaconMismatch.selector,
                 LibRainDeploy.ARBITRUM_ONE,
-                params.beacon,
+                params.beaconPerNetwork[0].beacon,
                 bound
             )
         );

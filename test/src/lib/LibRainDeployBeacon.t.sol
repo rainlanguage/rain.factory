@@ -10,15 +10,15 @@ import {
     DeployBeacon,
     LibRainDeployBeacon
 } from "../../../src/lib/LibRainDeployBeacon.sol";
-import {LibRainDeploy} from "rain-deploy-0.1.43/src/lib/LibRainDeploy.sol";
-import {LibMigrationRegistry} from "rain-deploy-0.1.43/src/lib/LibMigrationRegistry.sol";
-import {LibMigrationRegistryDeploy} from "rain-deploy-0.1.43/src/lib/LibMigrationRegistryDeploy.sol";
+import {LibRainDeploy} from "rain-deploy-0.1.45/src/lib/LibRainDeploy.sol";
+import {LibMigrationRegistry} from "rain-deploy-0.1.45/src/lib/LibMigrationRegistry.sol";
+import {LibMigrationRegistryDeploy} from "rain-deploy-0.1.45/src/lib/LibMigrationRegistryDeploy.sol";
 import {
     IMigrationRegistryV5,
     MIGRATION_HEAD_GENESIS,
     Prerequisite
-} from "rain-deploy-0.1.43/src/interface/IMigrationRegistryV5.sol";
-import {MigrationRegistry} from "rain-deploy-0.1.43/src/concrete/MigrationRegistry.sol";
+} from "rain-deploy-0.1.45/src/interface/IMigrationRegistryV5.sol";
+import {MigrationRegistry} from "rain-deploy-0.1.45/src/concrete/MigrationRegistry.sol";
 import {MockDeployableV2} from "../../concrete/MockDeployableV2.sol";
 import {MockOwnable2StepBeacon} from "../../concrete/MockOwnable2StepBeacon.sol";
 import {MockFallbackBeacon} from "../../concrete/MockFallbackBeacon.sol";
@@ -130,7 +130,7 @@ contract LibRainDeployBeaconTest is Test {
     }
 
     function externalAppliedState(DeployBeacon memory beacon) external view returns (uint256) {
-        return LibRainDeployBeacon.appliedState(NETWORK, beacon);
+        return LibRainDeployBeacon.appliedState(NETWORK, block.chainid, beacon);
     }
 
     function externalCheckBeacon(DeployBeacon memory beacon, address implementation, address owner) external view {

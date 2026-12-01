@@ -11,12 +11,12 @@ import {
     DeployDeclaration,
     DeployMechanismHandler,
     DeploySuite
-} from "rain-deploy-0.1.43/src/abstract/RainDeploySuitesBase.sol";
-import {LibRainDeploy, SupportedNetwork} from "rain-deploy-0.1.43/src/lib/LibRainDeploy.sol";
-import {DeploySuiteIndex, LibRainDeployDeclaration} from "rain-deploy-0.1.43/src/lib/LibRainDeployDeclaration.sol";
+} from "rain-deploy-0.1.45/src/abstract/RainDeploySuitesBase.sol";
+import {LibRainDeploy, SupportedNetwork} from "rain-deploy-0.1.45/src/lib/LibRainDeploy.sol";
+import {DeploySuiteIndex, LibRainDeployDeclaration} from "rain-deploy-0.1.45/src/lib/LibRainDeployDeclaration.sol";
 import {ChainDeploy, LibRainDeployExtendedNetworks} from "./LibRainDeployExtendedNetworks.sol";
 import {ChainBeacon} from "./LibRainDeployBeacon.sol";
-import {LibRainDeploySnapshot} from "rain-deploy-0.1.43/src/lib/LibRainDeploySnapshot.sol";
+import {LibRainDeploySnapshot} from "rain-deploy-0.1.45/src/lib/LibRainDeploySnapshot.sol";
 import {
     CLONE_ARTIFACT_PATH,
     CLONE_UNANCHORABLE_REASON,
@@ -171,6 +171,7 @@ library LibRainDeployCloneMechanism {
             recordedAddress: recordedAddress,
             deployStepData: deployStepData,
             deployStep: deployStep,
+            deployStepLocally: deployStepLocally,
             deployLocally: deployLocally,
             deployLocallyOnChain: deployLocallyOnChain,
             addUnrecordedNetworks: addUnrecordedNetworks,
@@ -490,7 +491,7 @@ library LibRainDeployCloneMechanism {
     }
 
     /// @param suite A registry beacon proxy suite.
-    /// @return Its factory call, its factory, registry and beacon checked among its dependencies.
+    /// @return Its factory call, its factory and registry checked among its dependencies.
     function registryBeaconProxyParams(DeploySuite memory suite)
         internal
         pure
@@ -499,7 +500,6 @@ library LibRainDeployCloneMechanism {
         RegistryBeaconProxyParams memory params = abi.decode(payload(suite), (RegistryBeaconProxyParams));
         LibRainDeployClone.checkDependencyDeclared(params.factory, suite.dependencies);
         LibRainDeployClone.checkDependencyDeclared(params.registry, suite.dependencies);
-        LibRainDeployClone.checkDependencyDeclared(params.beacon, suite.dependencies);
         return params;
     }
 
@@ -605,6 +605,21 @@ library LibRainDeployCloneMechanism {
         }
         return
             isBeaconProxy(suite) ? LibRainDeployBeaconProxy.beaconProxyDeployStep : LibRainDeployClone.cloneDeployStep;
+    }
+
+    /// @param suite A clone or beacon proxy suite.
+    /// @return The local twin of its `deployStep`.
+    function deployStepLocally(DeployDeclaration memory, DeploySuite memory suite)
+        internal
+        pure
+        returns (function(Vm, address, bytes memory) internal returns (address))
+    {
+        if (isRegistryBeaconProxy(suite)) {
+            return LibRainDeployRegistryBeaconProxy.registryBeaconProxyDeployStepLocally;
+        }
+        return isBeaconProxy(suite)
+            ? LibRainDeployBeaconProxy.beaconProxyDeployStepLocally
+            : LibRainDeployClone.cloneDeployStepLocally;
     }
 
     /// A per-network suite with an entry for every network in `chainIds` its candidate has and it lacks, each at the
@@ -740,6 +755,17 @@ library LibRainDeployCloneMechanism {
         return false;
     }
 
+    /// For a consumer's `expectedBytecodeHash` override.
+    /// @param suite The suite.
+    /// @param chainId The chain id.
+    /// @return A registry beacon proxy's stored proxy code hash on `chainId`, else `suite.storedBytecodeHash`.
+    function expectedBytecodeHash(DeploySuite memory suite, uint256 chainId) internal pure returns (bytes32) {
+        if (!isRegistryBeaconProxy(suite)) {
+            return suite.storedBytecodeHash;
+        }
+        return LibRainDeployRegistryBeaconProxy.beaconOnNetwork(registryBeaconProxyParams(suite), chainId).proxyCodeHash;
+    }
+
     /// @param suite A clone or beacon proxy suite.
     /// @param data The new payload.
     /// @return A deep copy of `suite` whose mechanism data wraps `data` under its tag; `suite` is not changed.
@@ -758,7 +784,11 @@ library LibRainDeployCloneMechanism {
     function deployParams(Vm vm, DeploySuite memory suite, uint256 chainId, address expected) internal {
         if (isRegistryBeaconProxy(suite)) {
             checkRegistryBeaconProxyCreationCode(suite);
-            vm.etch(expected, suite.storedRuntimeCode);
+            vm.etch(
+                expected,
+                LibRainDeployRegistryBeaconProxy.beaconOnNetwork(registryBeaconProxyParams(suite), chainId)
+                .proxyRuntimeCode
+            );
             return;
         }
         CloneParams memory params = cloneParamsOn(suite, chainId);
@@ -893,10 +923,13 @@ library LibRainDeployCloneMechanism {
             registry: proxy.registry,
             authority: proxy.authority,
             beaconName: proxy.beaconName,
-            beacon: proxy.beacon,
+            beaconPerNetwork: proxy.beaconPerNetwork,
             data: proxy.data,
-            salt: proxy.salt
+            salt: proxy.salt,
+            implementation: proxy.implementation,
+            implementationRuntimeCode: proxy.implementationRuntimeCode
         });
+        LibRainDeployRegistryBeaconProxy.checkProxyCode(params, proxy.runtimeCode);
         return DeployCandidate({
             snapshot: DeploySuite({
                 suite: proxy.suite,

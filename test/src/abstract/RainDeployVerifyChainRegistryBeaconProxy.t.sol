@@ -4,11 +4,12 @@ pragma solidity =0.8.25;
 
 import {Vm} from "forge-std-1.17.0/src/Vm.sol";
 import {UpgradeableBeacon} from "@openzeppelin-contracts-5.7.0/proxy/beacon/UpgradeableBeacon.sol";
-import {DeployDeclaration, DeploySuite} from "rain-deploy-0.1.43/src/abstract/RainDeploySuitesBase.sol";
-import {LibRainDeploy} from "rain-deploy-0.1.43/src/lib/LibRainDeploy.sol";
+import {DeployDeclaration, DeploySuite} from "rain-deploy-0.1.45/src/abstract/RainDeploySuitesBase.sol";
+import {LibRainDeploy} from "rain-deploy-0.1.45/src/lib/LibRainDeploy.sol";
 import {LibRainDeployCloneMechanism} from "../../../src/lib/LibRainDeployCloneMechanism.sol";
 import {
     LibRainDeployRegistryBeaconProxy,
+    RegistryBeaconOnNetwork,
     RegistryBeaconProxyParams
 } from "../../../src/lib/LibRainDeployRegistryBeaconProxy.sol";
 import {
@@ -28,7 +29,11 @@ import {LibExternalDeployments} from "../../lib/LibExternalDeployments.sol";
 contract RainDeployVerifyChainRegistryBeaconProxyTest is PerNetworkCloneBeaconVerifyChain {
     string constant PROXY_SUITE = "registry-beacon-proxy@0_0_1";
 
-    RegistryBeaconProxyParams internal sParams;
+    bytes internal sParamsData;
+
+    function storedParams() internal view returns (RegistryBeaconProxyParams memory) {
+        return abi.decode(sParamsData, (RegistryBeaconProxyParams));
+    }
 
     /// Puts the per-network clone release and the beacon at its Polygon clone on every fork, as
     /// `RainDeployVerifyChainBeaconProxyTest` does, plus a factory and a registry binding the beacon.
@@ -45,18 +50,22 @@ contract RainDeployVerifyChainRegistryBeaconProxyTest is PerNetworkCloneBeaconVe
             vm.etch(addresses[i], release.storedRuntimeCode);
             vm.makePersistent(addresses[i]);
         }
-        sParams = LibRegistryBeaconProxyTest.live(vm, addresses[1], OWNER, hex"deadbeef", bytes32(uint256(5)));
-        sBeacon = sParams.beacon;
-        vm.makePersistent(sParams.factory);
-        vm.makePersistent(sParams.registry);
+        RegistryBeaconProxyParams memory params =
+            LibRegistryBeaconProxyTest.live(vm, addresses[1], OWNER, hex"deadbeef", bytes32(uint256(5)));
+        sBeacon = params.beaconPerNetwork[0].beacon;
+        params.beaconPerNetwork =
+            LibRegistryBeaconProxyTest.onlyOn(vm, params, PER_NETWORK_CLONE_POLYGON_CHAIN_ID, sBeacon);
+        sParamsData = abi.encode(params);
+        vm.makePersistent(params.factory);
+        vm.makePersistent(params.registry);
         vm.makePersistent(sBeacon);
-        sExternalDeployments.push(LibExternalDeployments.deployedNow(sParams.factory));
-        sExternalDeployments.push(LibExternalDeployments.deployedNow(sParams.registry));
+        sExternalDeployments.push(LibExternalDeployments.deployedNow(params.factory));
+        sExternalDeployments.push(LibExternalDeployments.deployedNow(params.registry));
         sExternalDeployments.push(LibExternalDeployments.deployedNow(sBeacon));
     }
 
     function liveProxySuite() internal returns (DeploySuite memory) {
-        RegistryBeaconProxyParams memory params = sParams;
+        RegistryBeaconProxyParams memory params = storedParams();
         DeploySuite memory suite =
         LibRainDeployCloneMechanism.registryBeaconProxyCandidate(
             LibRegistryBeaconProxyTest.declared(PROXY_SUITE, params, LibRegistryBeaconProxyTest.runtimeOf(vm, params))
@@ -80,8 +89,40 @@ contract RainDeployVerifyChainRegistryBeaconProxyTest is PerNetworkCloneBeaconVe
         );
     }
 
+    /// The matrix on local forks over `suite` alone, required on Arbitrum One and Polygon.
+    function externalCheckOnEveryLocalFork(DeploySuite memory suite) external {
+        DeploySuite[] memory suites = new DeploySuite[](1);
+        suites[0] = suite;
+        DeployDeclaration memory d = declaration();
+        suites[0].networks = d.networks;
+        checkDeployedOnNetworks(
+            d, Vm(address(new LocalForkVm())), LibRainDeploy.declaredNetworkConfigs(d.networks), suites
+        );
+    }
+
     function testRegistryBeaconProxyWhoseBindingResolvesToItsDeclaredBeaconPasses() external {
         this.externalCheckOnLocalForks(liveProxySuite());
+    }
+
+    function testRegistryBeaconProxyWithOneBeaconListedForEachChainPassesOnEach() external {
+        RegistryBeaconProxyParams memory params = storedParams();
+        RegistryBeaconOnNetwork[] memory both = new RegistryBeaconOnNetwork[](2);
+        both[0] = LibRegistryBeaconProxyTest.onNetwork(vm, params, PER_NETWORK_CLONE_ARBITRUM_ONE_CHAIN_ID, sBeacon);
+        both[1] = LibRegistryBeaconProxyTest.onNetwork(vm, params, PER_NETWORK_CLONE_POLYGON_CHAIN_ID, sBeacon);
+        params.beaconPerNetwork = both;
+        sParamsData = abi.encode(params);
+        this.externalCheckOnEveryLocalFork(liveProxySuite());
+    }
+
+    function testRegistryBeaconProxyRequiredOnAChainItDoesNotListIsRefused() external {
+        DeploySuite memory suite = liveProxySuite();
+        vm.expectRevert(
+            abi.encodeWithSelector(
+                LibRainDeployRegistryBeaconProxy.RegistryBeaconProxyNoBeaconOnNetwork.selector,
+                PER_NETWORK_CLONE_ARBITRUM_ONE_CHAIN_ID
+            )
+        );
+        this.externalCheckOnEveryLocalFork(suite);
     }
 
     function testRegistryBeaconProxyWhoseBindingResolvesToAnotherBeaconIsRefused() external {
@@ -90,7 +131,7 @@ contract RainDeployVerifyChainRegistryBeaconProxyTest is PerNetworkCloneBeaconVe
             address(new UpgradeableBeacon(perNetworkCloneReleaseAddress(PER_NETWORK_CLONE_POLYGON_CHAIN_ID), OWNER));
         vm.makePersistent(other);
         vm.warp(block.timestamp + 1);
-        LibRegistryBeaconProxyTest.bind(vm, sParams.registry, other);
+        LibRegistryBeaconProxyTest.bind(vm, storedParams().registry, other);
         vm.expectRevert(
             abi.encodeWithSelector(
                 LibRainDeployRegistryBeaconProxy.RegistryBeaconProxyBeaconMismatch.selector,
@@ -104,13 +145,14 @@ contract RainDeployVerifyChainRegistryBeaconProxyTest is PerNetworkCloneBeaconVe
 
     function testRegistryBeaconProxyWithAChangedFactoryIsRefusedNamingNetworkAndDependency() external {
         DeploySuite memory suite = liveProxySuite();
-        bytes32 declared = sParams.factory.codehash;
-        vm.etch(sParams.factory, type(MockCloneFactory).runtimeCode);
+        address factory = storedParams().factory;
+        bytes32 declared = factory.codehash;
+        vm.etch(factory, type(MockCloneFactory).runtimeCode);
         vm.expectRevert(
             abi.encodeWithSelector(
                 LibRainDeploy.DependencyChanged.selector,
                 LibRainDeploy.POLYGON,
-                sParams.factory,
+                factory,
                 declared,
                 keccak256(type(MockCloneFactory).runtimeCode)
             )

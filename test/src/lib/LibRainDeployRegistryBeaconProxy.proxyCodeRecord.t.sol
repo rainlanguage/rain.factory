@@ -1,0 +1,205 @@
+// SPDX-License-Identifier: LicenseRef-DCL-1.0
+// SPDX-FileCopyrightText: Copyright (c) 2020 Rain Open Source Software Ltd
+pragma solidity =0.8.25;
+
+import {Test} from "forge-std-1.17.0/src/Test.sol";
+import {DeployCandidate, DeploySuite} from "rain-deploy-0.1.45/src/abstract/RainDeploySuitesBase.sol";
+import {LibRainDeployCloneMechanism} from "../../../src/lib/LibRainDeployCloneMechanism.sol";
+import {
+    LibRainDeployRegistryBeaconProxy,
+    RegistryBeaconOnNetwork,
+    RegistryBeaconProxyDeploy,
+    RegistryBeaconProxyParams
+} from "../../../src/lib/LibRainDeployRegistryBeaconProxy.sol";
+import {LibRegistryBeaconProxyTest} from "../../lib/LibRegistryBeaconProxyTest.sol";
+import {MockCloneableV2} from "../../concrete/MockCloneableV2.sol";
+
+/// @title LibRainDeployRegistryBeaconProxyProxyCodeRecordTest
+/// @notice One chain's undeclared or incoherent proxy code is refused wherever a registry beacon proxy suite is read.
+contract LibRainDeployRegistryBeaconProxyProxyCodeRecordTest is Test {
+    string constant SUITE = "registry-beacon-proxy";
+
+    bytes internal sParamsData;
+
+    /// Arbitrum One, Base and Polygon, each on its own beacon with the proxy code that beacon gives.
+    function setUp() external {
+        RegistryBeaconProxyParams memory params = RegistryBeaconProxyParams({
+            factory: address(0xFAC7),
+            registry: address(0x12E6),
+            authority: LibRegistryBeaconProxyTest.AUTHORITY,
+            beaconName: LibRegistryBeaconProxyTest.BEACON_NAME,
+            beaconPerNetwork: new RegistryBeaconOnNetwork[](3),
+            data: hex"deadbeef",
+            salt: bytes32(uint256(5)),
+            implementation: address(new MockCloneableV2()),
+            implementationRuntimeCode: ""
+        });
+        params.implementationRuntimeCode = params.implementation.code;
+        uint256[3] memory chainIds = [uint256(42161), 8453, 137];
+        address[3] memory beacons = [address(0xBEAC1), address(0xBEAC2), address(0xBEAC3)];
+        for (uint256 i = 0; i < 3; i++) {
+            params.beaconPerNetwork[i] = LibRegistryBeaconProxyTest.withProxyCode(
+                vm,
+                params,
+                RegistryBeaconOnNetwork({
+                    chainId: chainIds[i],
+                    beacon: beacons[i],
+                    codeHash: keccak256(abi.encode(chainIds[i])),
+                    proxyCodeHash: bytes32(0),
+                    proxyRuntimeCode: ""
+                })
+            );
+        }
+        sParamsData = abi.encode(params);
+    }
+
+    function threeChains() internal view returns (RegistryBeaconProxyParams memory) {
+        return abi.decode(sParamsData, (RegistryBeaconProxyParams));
+    }
+
+    function goodSuite() internal view returns (DeploySuite memory) {
+        RegistryBeaconProxyParams memory params = threeChains();
+        return externalCandidate(
+            LibRegistryBeaconProxyTest.declared(SUITE, params, params.beaconPerNetwork[0].proxyRuntimeCode)
+        )
+        .snapshot;
+    }
+
+    function externalBeaconOnNetwork(RegistryBeaconProxyParams memory params, uint256 chainId)
+        external
+        pure
+        returns (RegistryBeaconOnNetwork memory)
+    {
+        return LibRainDeployRegistryBeaconProxy.beaconOnNetwork(params, chainId);
+    }
+
+    function externalCheckProxyCode(RegistryBeaconProxyParams memory params, bytes memory runtimeCode) external pure {
+        LibRainDeployRegistryBeaconProxy.checkProxyCode(params, runtimeCode);
+    }
+
+    function externalCandidate(RegistryBeaconProxyDeploy memory proxy) public pure returns (DeployCandidate memory) {
+        return LibRainDeployCloneMechanism.registryBeaconProxyCandidate(proxy);
+    }
+
+    function externalExpectedBytecodeHash(DeploySuite memory suite, uint256 chainId) external pure returns (bytes32) {
+        return LibRainDeployCloneMechanism.expectedBytecodeHash(suite, chainId);
+    }
+
+    function externalDeployParams(DeploySuite memory suite, uint256 chainId, address expected) external {
+        LibRainDeployCloneMechanism.deployParams(vm, suite, chainId, expected);
+    }
+
+    function externalDeployStepLocally(bytes memory paramsData) external returns (address) {
+        return LibRainDeployRegistryBeaconProxy.registryBeaconProxyDeployStepLocally(vm, address(this), paramsData);
+    }
+
+    function externalCheckBeacon(string memory network, RegistryBeaconProxyParams memory params) external view {
+        LibRainDeployRegistryBeaconProxy.checkBeacon(network, block.chainid, params);
+    }
+
+    /// The stored runtime code is another chain's good code, so only entry `k` can be refused.
+    function expectRefusedEverywhere(RegistryBeaconProxyParams memory spoiled, uint256 k, bytes memory refusal)
+        internal
+    {
+        uint256 chainId = spoiled.beaconPerNetwork[k].chainId;
+        bytes memory otherCode = threeChains().beaconPerNetwork[(k + 1) % 3].proxyRuntimeCode;
+        DeploySuite memory suite = LibRainDeployCloneMechanism.withPayload(goodSuite(), abi.encode(spoiled));
+        vm.chainId(chainId);
+
+        vm.expectRevert(refusal);
+        this.externalBeaconOnNetwork(spoiled, chainId);
+
+        vm.expectRevert(refusal);
+        this.externalCheckProxyCode(spoiled, otherCode);
+
+        vm.expectRevert(refusal);
+        this.externalCandidate(LibRegistryBeaconProxyTest.declared(SUITE, spoiled, otherCode));
+
+        vm.expectRevert(refusal);
+        this.externalExpectedBytecodeHash(suite, chainId);
+
+        vm.expectRevert(refusal);
+        this.externalDeployParams(suite, chainId, suite.storedDeployedAddress);
+
+        vm.expectRevert(refusal);
+        this.externalDeployStepLocally(abi.encode(spoiled));
+
+        vm.expectRevert(refusal);
+        this.externalCheckBeacon("spoiled", spoiled);
+    }
+
+    function testAZeroProxyCodeHashOnOneChainIsRefusedEverywhere(uint8 at) external {
+        uint256 k = at % 3;
+        RegistryBeaconProxyParams memory spoiled = threeChains();
+        spoiled.beaconPerNetwork[k].proxyCodeHash = bytes32(0);
+        expectRefusedEverywhere(
+            spoiled,
+            k,
+            abi.encodeWithSelector(
+                LibRainDeployRegistryBeaconProxy.RegistryBeaconProxyCodeNotDeclared.selector,
+                spoiled.beaconPerNetwork[k].chainId
+            )
+        );
+    }
+
+    function testEmptyProxyRuntimeCodeOnOneChainIsRefusedEverywhere(uint8 at) external {
+        uint256 k = at % 3;
+        RegistryBeaconProxyParams memory spoiled = threeChains();
+        spoiled.beaconPerNetwork[k].proxyRuntimeCode = "";
+        expectRefusedEverywhere(
+            spoiled,
+            k,
+            abi.encodeWithSelector(
+                LibRainDeployRegistryBeaconProxy.RegistryBeaconProxyCodeNotDeclared.selector,
+                spoiled.beaconPerNetwork[k].chainId
+            )
+        );
+    }
+
+    function testProxyRuntimeCodeNotHashingToItsHashOnOneChainIsRefusedEverywhere(
+        uint8 at,
+        bytes32 declared,
+        bytes memory code
+    ) external {
+        vm.assume(declared != bytes32(0) && code.length > 0 && keccak256(code) != declared);
+        uint256 k = at % 3;
+        RegistryBeaconProxyParams memory spoiled = threeChains();
+        spoiled.beaconPerNetwork[k].proxyCodeHash = declared;
+        spoiled.beaconPerNetwork[k].proxyRuntimeCode = code;
+        expectRefusedEverywhere(
+            spoiled,
+            k,
+            abi.encodeWithSelector(
+                LibRainDeployRegistryBeaconProxy.RegistryBeaconProxyCodeHashIncoherent.selector,
+                spoiled.beaconPerNetwork[k].chainId,
+                declared,
+                keccak256(code)
+            )
+        );
+    }
+
+    function testStoredRuntimeCodeThatIsNoChainsProxyCodeIsRefused(bytes memory runtimeCode) external {
+        RegistryBeaconProxyParams memory params = threeChains();
+        for (uint256 i = 0; i < 3; i++) {
+            vm.assume(keccak256(runtimeCode) != params.beaconPerNetwork[i].proxyCodeHash);
+        }
+        bytes memory refusal = abi.encodeWithSelector(
+            LibRainDeployRegistryBeaconProxy.RegistryBeaconProxyRuntimeCodeOnNoNetwork.selector, keccak256(runtimeCode)
+        );
+        vm.expectRevert(refusal);
+        this.externalCheckProxyCode(params, runtimeCode);
+        vm.expectRevert(refusal);
+        this.externalCandidate(LibRegistryBeaconProxyTest.declared(SUITE, params, runtimeCode));
+    }
+
+    function testStoredRuntimeCodeThatIsAnyChainsProxyCodeIsAccepted() external view {
+        RegistryBeaconProxyParams memory params = threeChains();
+        for (uint256 i = 0; i < 3; i++) {
+            bytes memory runtimeCode = params.beaconPerNetwork[i].proxyRuntimeCode;
+            this.externalCheckProxyCode(params, runtimeCode);
+            DeploySuite memory suite =
+            this.externalCandidate(LibRegistryBeaconProxyTest.declared(SUITE, params, runtimeCode)).snapshot;
+            assertEq(suite.storedRuntimeCode, runtimeCode);
+        }
+    }
+}

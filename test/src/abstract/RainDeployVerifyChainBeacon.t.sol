@@ -4,12 +4,11 @@ pragma solidity =0.8.25;
 
 import {UpgradeableBeacon} from "@openzeppelin-contracts-5.7.0/proxy/beacon/UpgradeableBeacon.sol";
 import {Vm} from "forge-std-1.17.0/src/Vm.sol";
-import {DeployDeclaration, DeploySuite} from "rain-deploy-0.1.43/src/abstract/RainDeploySuitesBase.sol";
-import {DerivedDeploy} from "rain-deploy-0.1.43/src/abstract/RainDeployVerifyBase.sol";
-import {RainDeployVerifyChain} from "rain-deploy-0.1.43/src/abstract/RainDeployVerifyChain.sol";
-import {LibRainDeploy, SupportedNetwork} from "rain-deploy-0.1.43/src/lib/LibRainDeploy.sol";
-import {LibRainDeployDeclaration} from "rain-deploy-0.1.43/src/lib/LibRainDeployDeclaration.sol";
-import {MIGRATION_HEAD_GENESIS, Prerequisite} from "rain-deploy-0.1.43/src/interface/IMigrationRegistryV5.sol";
+import {DeployDeclaration, DeploySuite} from "rain-deploy-0.1.45/src/abstract/RainDeploySuitesBase.sol";
+import {RainDeployVerifyChain} from "rain-deploy-0.1.45/src/abstract/RainDeployVerifyChain.sol";
+import {DerivedDeploy, LibRainDeploy, SupportedNetwork} from "rain-deploy-0.1.45/src/lib/LibRainDeploy.sol";
+import {LibRainDeployDeclaration} from "rain-deploy-0.1.45/src/lib/LibRainDeployDeclaration.sol";
+import {MIGRATION_HEAD_GENESIS, Prerequisite} from "rain-deploy-0.1.45/src/interface/IMigrationRegistryV5.sol";
 import {
     BeaconState,
     BeaconTransition,
@@ -583,7 +582,7 @@ contract RainDeployVerifyChainBeaconTest is BeaconVerifyFixture, RainDeployVerif
         vm.expectCall(LibRainDeploy.ZOLTU_FACTORY, type(MockDeployableV2).creationCode, 1);
         vm.expectCall(LibRainDeploy.ZOLTU_FACTORY, type(MockDeployable).creationCode, 1);
         DerivedDeploy memory derived = this.externalDeriveUnlessResolved(other, arbitrum());
-        assertEq(derived.bytecodeHash, keccak256(type(MockDeployable).runtimeCode));
+        assertEq(derived.bytecodeHashes[0], keccak256(type(MockDeployable).runtimeCode));
     }
 
     function testSuiteWithAResolvedKeyButOtherDependenciesIsDerivedAfresh() external {
@@ -699,7 +698,7 @@ contract RainDeployVerifyChainBeaconTest is BeaconVerifyFixture, RainDeployVerif
         );
         vm.expectCall(LibRainDeploy.ZOLTU_FACTORY, type(MockDeployable).creationCode, 1);
         DerivedDeploy memory derived = this.externalDeriveUnlessResolved(other, arbitrum());
-        assertEq(derived.bytecodeHash, keccak256(type(MockDeployable).runtimeCode));
+        assertEq(derived.bytecodeHashes[0], keccak256(type(MockDeployable).runtimeCode));
     }
 
     function testImplementationSuiteMustHaveItsDerivedCodeOffline() external {

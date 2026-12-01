@@ -6,10 +6,10 @@ import {
     DeployDeclaration,
     DeployDependency,
     DeploySuite
-} from "rain-deploy-0.1.43/src/abstract/RainDeploySuitesBase.sol";
-import {DerivedDeploy, NoDerivedDeployment} from "rain-deploy-0.1.43/src/abstract/RainDeployVerifyBase.sol";
-import {LibRainDeploy, SupportedNetwork} from "rain-deploy-0.1.43/src/lib/LibRainDeploy.sol";
-import {LibRainDeployDeclaration} from "rain-deploy-0.1.43/src/lib/LibRainDeployDeclaration.sol";
+} from "rain-deploy-0.1.45/src/abstract/RainDeploySuitesBase.sol";
+import {NoDerivedDeployment} from "rain-deploy-0.1.45/src/abstract/RainDeployVerifyBase.sol";
+import {DerivedDeploy, LibRainDeploy, SupportedNetwork} from "rain-deploy-0.1.45/src/lib/LibRainDeploy.sol";
+import {LibRainDeployDeclaration} from "rain-deploy-0.1.45/src/lib/LibRainDeployDeclaration.sol";
 import {ChainBeacon} from "../../../src/lib/LibRainDeployBeacon.sol";
 import {LibRainDeployBeaconResolution} from "../../../src/lib/LibRainDeployBeaconResolution.sol";
 import {CLONE_ARTIFACT_PATH, CloneNetworks, LibRainDeployClone} from "../../../src/lib/LibRainDeployClone.sol";
@@ -124,7 +124,7 @@ contract LibRainDeployBeaconResolutionChainGatedPerNetworkCloneTest is BeaconVer
         assertEq(derived.deployedAddresses.length, 2);
         assertEq(derived.deployedAddresses[0], arbitrumClone);
         assertEq(derived.deployedAddresses[1], baseClone);
-        assertEq(derived.bytecodeHash, keccak256(suite.storedRuntimeCode));
+        assertEq(derived.bytecodeHashes[0], keccak256(suite.storedRuntimeCode));
         assertEq(block.chainid, chainId);
         assertEq(arbitrumClone.code.length, 0);
         assertEq(baseClone.code.length, 0);
@@ -164,7 +164,7 @@ contract LibRainDeployBeaconResolutionChainGatedPerNetworkCloneTest is BeaconVer
         assertEq(derived.deployedAddresses.length, 2);
         assertEq(derived.deployedAddresses[0], address(0));
         assertEq(derived.deployedAddresses[1], baseClone);
-        assertEq(derived.bytecodeHash, keccak256(suite.storedRuntimeCode));
+        assertEq(derived.bytecodeHashes[1], keccak256(suite.storedRuntimeCode));
     }
 
     function testDerivationRecordingNoCloneOnAnyOfItsNetworksIsRefused() external {

@@ -10,7 +10,7 @@ import {ICloneableFactoryV6} from "../interface/deprecated/ICloneableFactoryV6.s
 import {BEACON_PROXY_CREATION_CODE} from "../generated/BeaconProxy.sol";
 import {LibICloneableFactoryV5} from "./LibICloneableFactoryV5.sol";
 
-import {DeployDependency} from "rain-deploy-0.1.43/src/lib/LibRainDeploy.sol";
+import {DeployDependency} from "rain-deploy-0.1.45/src/lib/LibRainDeploy.sol";
 import {CloneParams} from "./LibRainDeployClone.sol";
 
 /// @dev The artifact path a beacon proxy suite carries. It names no compiled source here: see
@@ -175,5 +175,12 @@ library LibRainDeployBeaconProxy {
             revert BeaconProxySeatsDeployKey(network, proxy);
         }
         return proxy;
+    }
+
+    /// `beaconProxyDeployStep` without the broadcast.
+    function beaconProxyDeployStepLocally(Vm, address, bytes memory paramsData) internal returns (address) {
+        CloneParams memory params = abi.decode(paramsData, (CloneParams));
+        return ICloneableFactoryV6(params.factory)
+            .beaconProxyDeterministicOpenSalt(params.implementation, params.data, params.salt);
     }
 }

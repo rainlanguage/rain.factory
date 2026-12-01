@@ -7,7 +7,7 @@ import {console2} from "forge-std-1.17.0/src/console2.sol";
 import {ICloneableFactoryV6} from "../interface/deprecated/ICloneableFactoryV6.sol";
 import {LibICloneableFactoryV5} from "./LibICloneableFactoryV5.sol";
 
-import {DeployDependency} from "rain-deploy-0.1.43/src/lib/LibRainDeploy.sol";
+import {DeployDependency} from "rain-deploy-0.1.45/src/lib/LibRainDeploy.sol";
 import {ChainDeploy} from "./LibRainDeployExtendedNetworks.sol";
 
 uint256 constant EIP1167_CREATION_CODE_PREFIX_LENGTH = 10;
@@ -260,5 +260,13 @@ library LibRainDeployClone {
             .cloneDeterministicOpenSalt(params.implementation, params.data, params.salt);
         vm.stopBroadcast();
         return cloneDeployedAddr;
+    }
+
+    /// `cloneDeployStep` without the broadcast.
+    function cloneDeployStepLocally(Vm, address, bytes memory paramsData) internal returns (address) {
+        CloneParams memory params = abi.decode(paramsData, (CloneParams));
+        return
+            ICloneableFactoryV6(params.factory)
+                .cloneDeterministicOpenSalt(params.implementation, params.data, params.salt);
     }
 }

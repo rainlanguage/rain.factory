@@ -5,9 +5,9 @@ pragma solidity ^0.8.25;
 import {IBeacon} from "@openzeppelin-contracts-5.7.0/proxy/beacon/IBeacon.sol";
 import {IERC5313} from "@openzeppelin-contracts-5.7.0/interfaces/IERC5313.sol";
 import {Ownable2Step} from "@openzeppelin-contracts-5.7.0/access/Ownable2Step.sol";
-import {MIGRATION_HEAD_GENESIS, Prerequisite} from "rain-deploy-0.1.43/src/interface/IMigrationRegistryV5.sol";
-import {LibMigrationRegistry} from "rain-deploy-0.1.43/src/lib/LibMigrationRegistry.sol";
-import {LibRainDeploy} from "rain-deploy-0.1.43/src/lib/LibRainDeploy.sol";
+import {MIGRATION_HEAD_GENESIS, Prerequisite} from "rain-deploy-0.1.45/src/interface/IMigrationRegistryV5.sol";
+import {LibMigrationRegistry} from "rain-deploy-0.1.45/src/lib/LibMigrationRegistry.sol";
+import {LibRainDeploy} from "rain-deploy-0.1.45/src/lib/LibRainDeploy.sol";
 
 /// The declared suite a beacon points at, by key, and its owner.
 /// @param implementation The key of the released suite `implementation()` MUST return the address of.
@@ -111,10 +111,15 @@ library LibRainDeployBeacon {
     /// `LibMigrationRegistry.UnexpectedMigrationRegistryCodeHash` when a transition is declared and the registry is
     /// not deployed, and `BeaconTransitionsOutOfOrder`.
     /// @param network The network's name, for the refusal.
+    /// @param chainId The beacon's network's chain id, for `checkTransitionMigrations`' refusals.
     /// @param beacon The beacon, resolved: `beacon` set, as `RainDeployVerifyBase.resolveBeacon` sets it.
     /// @return The state index, as `stateAt` takes it.
-    function appliedState(string memory network, DeployBeacon memory beacon) internal view returns (uint256) {
-        checkTransitionMigrations(block.chainid, beacon);
+    function appliedState(string memory network, uint256 chainId, DeployBeacon memory beacon)
+        internal
+        view
+        returns (uint256)
+    {
+        checkTransitionMigrations(chainId, beacon);
         uint256 state = 0;
         for (uint256 i = 0; i < beacon.transitions.length; i++) {
             Prerequisite memory migration = beacon.transitions[i].migration;

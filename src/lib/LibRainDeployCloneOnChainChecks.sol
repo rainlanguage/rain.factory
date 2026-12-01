@@ -10,9 +10,9 @@ import {
     DeployDeclaration,
     DeployMechanismHandler,
     DeploySuite
-} from "rain-deploy-0.1.43/src/abstract/RainDeploySuitesBase.sol";
-import {DeploySuiteIndex, LibRainDeployDeclaration} from "rain-deploy-0.1.43/src/lib/LibRainDeployDeclaration.sol";
-import {LibRainDeploy} from "rain-deploy-0.1.43/src/lib/LibRainDeploy.sol";
+} from "rain-deploy-0.1.45/src/abstract/RainDeploySuitesBase.sol";
+import {DeploySuiteIndex, LibRainDeployDeclaration} from "rain-deploy-0.1.45/src/lib/LibRainDeployDeclaration.sol";
+import {LibRainDeploy} from "rain-deploy-0.1.45/src/lib/LibRainDeploy.sol";
 import {ChainBeacon, LibRainDeployBeacon} from "./LibRainDeployBeacon.sol";
 import {
     BEACON_PROXY_MECHANISM,
@@ -155,7 +155,7 @@ library LibRainDeployCloneOnChainChecks {
         bytes32 id = LibRainDeployDeclaration.mechanismIdOf(suite);
         if (id == REGISTRY_BEACON_PROXY_MECHANISM) {
             LibRainDeployRegistryBeaconProxy.checkBeacon(
-                network, LibRainDeployCloneMechanism.registryBeaconProxyParams(suite)
+                network, chainId, LibRainDeployCloneMechanism.registryBeaconProxyParams(suite)
             );
             return;
         }
@@ -192,7 +192,11 @@ library LibRainDeployCloneOnChainChecks {
     {
         bytes32 id = LibRainDeployDeclaration.mechanismIdOf(suite);
         if (id == REGISTRY_BEACON_PROXY_MECHANISM) {
-            address beacon = LibRainDeployCloneMechanism.registryBeaconProxyParams(suite).beacon;
+            address beacon =
+                LibRainDeployRegistryBeaconProxy.beaconOnNetwork(
+                LibRainDeployCloneMechanism.registryBeaconProxyParams(suite), chainId
+            )
+            .beacon;
             if (IERC5313(beacon).owner() == deployer) {
                 revert RegistryBeaconOwnedByDeployKey(chainId, beacon);
             }
