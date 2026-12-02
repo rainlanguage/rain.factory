@@ -3,7 +3,7 @@
 pragma solidity =0.8.25;
 
 import {Test} from "forge-std-1.17.0/src/Test.sol";
-import {DeployCandidate, DeploySuite} from "rain-deploy-0.1.45/src/abstract/RainDeploySuitesBase.sol";
+import {DeployCandidate, DeploySuite} from "rain-deploy-0.1.46/src/abstract/RainDeploySuitesBase.sol";
 import {LibRainDeployCloneMechanism} from "../../../src/lib/LibRainDeployCloneMechanism.sol";
 import {
     LibRainDeployRegistryBeaconProxy,

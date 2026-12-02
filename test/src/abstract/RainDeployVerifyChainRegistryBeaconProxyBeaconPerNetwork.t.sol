@@ -9,10 +9,10 @@ import {
     DeployDeclaration,
     DeployDependency,
     DeploySuite
-} from "rain-deploy-0.1.45/src/abstract/RainDeploySuitesBase.sol";
-import {RainDeployVerifyChain} from "rain-deploy-0.1.45/src/abstract/RainDeployVerifyChain.sol";
-import {LibRainDeploy, SupportedNetwork} from "rain-deploy-0.1.45/src/lib/LibRainDeploy.sol";
-import {LibRainDeployDeclaration} from "rain-deploy-0.1.45/src/lib/LibRainDeployDeclaration.sol";
+} from "rain-deploy-0.1.46/src/abstract/RainDeploySuitesBase.sol";
+import {RainDeployVerifyChain} from "rain-deploy-0.1.46/src/abstract/RainDeployVerifyChain.sol";
+import {LibRainDeploy, SupportedNetwork} from "rain-deploy-0.1.46/src/lib/LibRainDeploy.sol";
+import {LibRainDeployDeclaration} from "rain-deploy-0.1.46/src/lib/LibRainDeployDeclaration.sol";
 import {ICloneableFactoryV7} from "../../../src/interface/ICloneableFactoryV7.sol";
 import {
     LibRainDeployCloneMechanism,
