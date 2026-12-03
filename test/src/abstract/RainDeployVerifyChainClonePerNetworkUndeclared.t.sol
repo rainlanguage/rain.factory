@@ -19,10 +19,16 @@ import {
     perNetworkCloneLayers,
     perNetworkCloneReleased
 } from "../../abstract/PerNetworkCloneDeploys.sol";
+import {LocalForkBroadcast} from "../../abstract/LocalForkBroadcast.sol";
+import {LocalForkVm} from "../../concrete/LocalForkVm.sol";
 
 /// @title RainDeployVerifyChainClonePerNetworkUndeclaredTest
 /// @notice A repo verified on a network its per-network clone's `initData` has no init data for.
-contract RainDeployVerifyChainClonePerNetworkUndeclaredTest is PerNetworkCloneDeploys, RainDeployVerifyChain {
+contract RainDeployVerifyChainClonePerNetworkUndeclaredTest is
+    PerNetworkCloneDeploys,
+    RainDeployVerifyChain,
+    LocalForkBroadcast
+{
     /// Base's chain id, as a fact of the world.
     uint256 constant BASE_CHAIN_ID = 8453;
 
@@ -55,14 +61,17 @@ contract RainDeployVerifyChainClonePerNetworkUndeclaredTest is PerNetworkCloneDe
         return d;
     }
 
-    /// The matrix refuses the network with the declaration's refusal of its chain id, and has
+    /// The broadcast refuses the network with the declaration's refusal of its chain id, and has
     /// forked nothing when it does.
     function testUndeclaredNetworkIsRefusedBeforeAnyFork() external {
+        DeploySuite memory release = declaration().released[0];
+        string[] memory networks = new string[](3);
+        networks[0] = LibRainDeploy.ARBITRUM_ONE;
+        networks[1] = LibRainDeploy.POLYGON;
+        networks[2] = LibRainDeploy.BASE;
         sIncludeBase = true;
+        vm.expectCall(address(sForkVm), abi.encodeWithSelector(LocalForkVm.createFork.selector), 0);
         vm.expectRevert(abi.encodeWithSelector(NoPerNetworkCloneAdmin.selector, BASE_CHAIN_ID));
-        this.testSuitesLiveOnEverySupportedNetwork();
-
-        (bool forked,) = address(vm).call(abi.encodeWithSignature("selectFork(uint256)", uint256(0)));
-        assertFalse(forked, "the matrix forked a network before refusing the undeclared one");
+        this.externalBroadcastLocally(release, networks);
     }
 }

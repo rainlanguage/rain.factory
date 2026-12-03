@@ -21,6 +21,7 @@ import {
     upgradedPerNetworkClone,
     upgradedPerNetworkCloneAddress
 } from "../../abstract/UpgradedPerNetworkCloneDeploys.sol";
+import {LocalForkBroadcast} from "../../abstract/LocalForkBroadcast.sol";
 
 /// @title RainDeployVerifyChainClonePerNetworkUnrecordedUpgradedTest
 /// @notice The chain matrix over a per-network clone release cut when the repo supported Arbitrum
@@ -28,7 +29,8 @@ import {
 /// another factory, implementation and salt.
 contract RainDeployVerifyChainClonePerNetworkUnrecordedUpgradedTest is
     UpgradedPerNetworkCloneDeploys,
-    RainDeployVerifyChain
+    RainDeployVerifyChain,
+    LocalForkBroadcast
 {
     /// Puts the release's dependencies, and its clone at the release's address for each network, on
     /// every fork.
@@ -36,10 +38,10 @@ contract RainDeployVerifyChainClonePerNetworkUnrecordedUpgradedTest is
         etchPerNetworkCloneRelease(vm, declaration().released[0], perNetworkCloneReleaseAddresses());
     }
 
-    /// External wrapper for `checkDeployedOnSupportedNetworks`.
-    /// @param suites The suites to check.
+    /// Broadcasts the first of `suites` to every declared network on local forks.
+    /// @param suites The suites.
     function externalCheckDeployedOnSupportedNetworks(DeploySuite[] memory suites) external {
-        checkDeployedOnSupportedNetworks(declaration(), suites);
+        this.externalBroadcastLocally(suites[0], declaration().networks);
     }
 
     /// The release takes Polygon at the candidate's init data under its own implementation.

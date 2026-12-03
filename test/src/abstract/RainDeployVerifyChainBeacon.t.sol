@@ -66,7 +66,7 @@ contract RainDeployVerifyChainBeaconTest is BeaconVerifyFixture, RainDeployVerif
         vm.stopPrank();
     }
 
-    /// Broadcasts `beacon-upgrade@0_0_1`, which no beacon check depends on, to `networks` on local forks.
+    /// Broadcasts the second released suite, which no beacon check depends on, to `networks` on local forks.
     function externalBroadcastOn(SupportedNetwork[] memory networks) external {
         DeploySuite memory carrier = releasedSuites()[1];
         carrier.networks = LibRainDeploy.networkNames(networks);
