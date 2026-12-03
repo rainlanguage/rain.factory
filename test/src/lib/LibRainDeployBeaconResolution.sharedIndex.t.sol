@@ -3,13 +3,13 @@
 pragma solidity =0.8.25;
 
 import {Vm} from "forge-std-1.17.0/src/Vm.sol";
-import {DeployDeclaration, DeploySuite} from "rain-deploy-0.1.46/src/abstract/RainDeploySuitesBase.sol";
-import {LibRainDeploy} from "rain-deploy-0.1.46/src/lib/LibRainDeploy.sol";
-import {DeploySuiteIndex} from "rain-deploy-0.1.46/src/lib/LibRainDeployDeclaration.sol";
+import {DeployDeclaration, DeploySuite} from "rain-deploy-0.1.47/src/abstract/RainDeploySuitesBase.sol";
+import {LibRainDeploy} from "rain-deploy-0.1.47/src/lib/LibRainDeploy.sol";
+import {DeploySuiteIndex} from "rain-deploy-0.1.47/src/lib/LibRainDeployDeclaration.sol";
 import {
     LibRainDeployZoltuMechanism,
     ZOLTU_MECHANISM_ID
-} from "rain-deploy-0.1.46/src/lib/LibRainDeployZoltuMechanism.sol";
+} from "rain-deploy-0.1.47/src/lib/LibRainDeployZoltuMechanism.sol";
 import {ChainBeacon} from "../../../src/lib/LibRainDeployBeacon.sol";
 import {LibRainDeployBeaconResolution, ResolvedBeacon} from "../../../src/lib/LibRainDeployBeaconResolution.sol";
 import {LibBeaconDeclarations} from "../../lib/LibBeaconDeclarations.sol";
