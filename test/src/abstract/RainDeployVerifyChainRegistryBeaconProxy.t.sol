@@ -2,10 +2,9 @@
 // SPDX-FileCopyrightText: Copyright (c) 2020 Rain Open Source Software Ltd
 pragma solidity =0.8.25;
 
-import {Vm} from "forge-std-1.17.0/src/Vm.sol";
 import {UpgradeableBeacon} from "@openzeppelin-contracts-5.7.0/proxy/beacon/UpgradeableBeacon.sol";
-import {DeployDeclaration, DeploySuite} from "rain-deploy-0.1.45/src/abstract/RainDeploySuitesBase.sol";
-import {LibRainDeploy} from "rain-deploy-0.1.45/src/lib/LibRainDeploy.sol";
+import {DeploySuite} from "rain-deploy-0.1.47/src/abstract/RainDeploySuitesBase.sol";
+import {LibRainDeploy} from "rain-deploy-0.1.47/src/lib/LibRainDeploy.sol";
 import {LibRainDeployCloneMechanism} from "../../../src/lib/LibRainDeployCloneMechanism.sol";
 import {
     LibRainDeployRegistryBeaconProxy,
@@ -18,7 +17,6 @@ import {
     perNetworkCloneReleaseAddress
 } from "../../abstract/PerNetworkCloneDeploys.sol";
 import {PerNetworkCloneBeaconVerifyChain} from "../../abstract/PerNetworkCloneBeaconVerifyChain.sol";
-import {LocalForkVm} from "../../concrete/LocalForkVm.sol";
 import {MockCloneFactory} from "../../concrete/MockCloneFactory.sol";
 import {LibRegistryBeaconProxyTest} from "../../lib/LibRegistryBeaconProxyTest.sol";
 import {LibExternalDeployments} from "../../lib/LibExternalDeployments.sol";
@@ -76,28 +74,18 @@ contract RainDeployVerifyChainRegistryBeaconProxyTest is PerNetworkCloneBeaconVe
         return suite;
     }
 
-    /// The matrix on local forks over `suite` alone, required on Polygon.
+    /// Broadcasts `suite` to Polygon alone on local forks.
     function externalCheckOnLocalForks(DeploySuite memory suite) external {
-        DeploySuite[] memory suites = new DeploySuite[](1);
-        suites[0] = suite;
         string[] memory polygon = new string[](1);
         polygon[0] = LibRainDeploy.POLYGON;
-        suites[0].networks = polygon;
-        DeployDeclaration memory d = declaration();
-        checkDeployedOnNetworks(
-            d, Vm(address(new LocalForkVm())), LibRainDeploy.declaredNetworkConfigs(d.networks), suites
-        );
+        suite.networks = polygon;
+        this.externalBroadcastLocally(suite, polygon);
     }
 
-    /// The matrix on local forks over `suite` alone, required on Arbitrum One and Polygon.
+    /// Broadcasts `suite` to every declared network on local forks.
     function externalCheckOnEveryLocalFork(DeploySuite memory suite) external {
-        DeploySuite[] memory suites = new DeploySuite[](1);
-        suites[0] = suite;
-        DeployDeclaration memory d = declaration();
-        suites[0].networks = d.networks;
-        checkDeployedOnNetworks(
-            d, Vm(address(new LocalForkVm())), LibRainDeploy.declaredNetworkConfigs(d.networks), suites
-        );
+        suite.networks = declaration().networks;
+        this.externalBroadcastLocally(suite, suite.networks);
     }
 
     function testRegistryBeaconProxyWhoseBindingResolvesToItsDeclaredBeaconPasses() external {
@@ -155,17 +143,6 @@ contract RainDeployVerifyChainRegistryBeaconProxyTest is PerNetworkCloneBeaconVe
                 factory,
                 declared,
                 keccak256(type(MockCloneFactory).runtimeCode)
-            )
-        );
-        this.externalCheckOnLocalForks(suite);
-    }
-
-    function testRegistryBeaconProxyNotLiveIsRefused() external {
-        DeploySuite memory suite = liveProxySuite();
-        vm.etch(suite.storedDeployedAddress, hex"");
-        vm.expectRevert(
-            abi.encodeWithSelector(
-                LibRainDeploy.NotDeployedOnNetwork.selector, LibRainDeploy.POLYGON, suite.storedDeployedAddress
             )
         );
         this.externalCheckOnLocalForks(suite);

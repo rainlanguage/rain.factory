@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: Copyright (c) 2020 Rain Open Source Software Ltd
 pragma solidity =0.8.25;
 
-import {DeployDependency, LibRainDeploy} from "rain-deploy-0.1.45/src/lib/LibRainDeploy.sol";
+import {DeployDependency, LibRainDeploy} from "rain-deploy-0.1.47/src/lib/LibRainDeploy.sol";
 import {
     CLONE_ARTIFACT_PATH,
     CloneNetworks,
@@ -21,12 +21,13 @@ import {
     DeploySuite,
     UnexpectedMechanismData,
     UnrecordedOnNetwork
-} from "rain-deploy-0.1.45/src/abstract/RainDeploySuitesBase.sol";
+} from "rain-deploy-0.1.47/src/abstract/RainDeploySuitesBase.sol";
 import {
     LibRainDeployZoltuMechanism,
     ZOLTU_MECHANISM_ID
-} from "rain-deploy-0.1.45/src/lib/LibRainDeployZoltuMechanism.sol";
+} from "rain-deploy-0.1.47/src/lib/LibRainDeployZoltuMechanism.sol";
 import {LibRainDeployBeaconProxy} from "../../../src/lib/LibRainDeployBeaconProxy.sol";
+import {BeaconState, BeaconTransition, ChainBeacon, DeployBeacon} from "../../../src/lib/LibRainDeployBeacon.sol";
 import {UpgradeableBeacon} from "@openzeppelin-contracts-5.7.0/proxy/beacon/UpgradeableBeacon.sol";
 import {MockBeaconProxyFactory} from "../../concrete/MockBeaconProxyFactory.sol";
 import {MockOriginOwnedCloneable} from "../../concrete/MockOriginOwnedCloneable.sol";
@@ -167,10 +168,49 @@ contract LibRainDeployCloneMechanismBroadcastTest is ZoltuDeployOrAdopt {
 
     /// A beacon proxy suite over a fresh factory and a beacon of `MockOriginOwnedCloneable`, seating `owner`, on
     /// Arbitrum One and Polygon, the factory and beacon declared external deployments of `sDeploy`.
+    /// A beacon at a Zoltu-deployed `MockOriginOwnedCloneable` owned by this contract, declared on Arbitrum One and
+    /// Polygon with its implementation as a release, so the broadcast's beacon checks pass.
+    /// @return The beacon.
+    function declaredOwnedBeacon() internal returns (address) {
+        bytes memory creationCode = type(MockOriginOwnedCloneable).creationCode;
+        address implementation = LibRainDeploy.etchAndDeployZoltu(vm, creationCode);
+        address beacon = address(new UpgradeableBeacon(implementation, address(this)));
+        vm.makePersistent(implementation, beacon);
+        DeploySuite[] memory released = new DeploySuite[](1);
+        released[0] = DeploySuite({
+            suite: "owned-implementation@0_0_1",
+            creationCode: creationCode,
+            storedDeployedAddress: implementation,
+            storedBytecodeHash: implementation.codehash,
+            storedRuntimeCode: implementation.code,
+            artifactPath: "test/concrete/MockOriginOwnedCloneable.sol:MockOriginOwnedCloneable",
+            dependencies: new DeployDependency[](0),
+            mechanismData: LibRainDeployZoltuMechanism.mechanismData(),
+            networks: arbitrumAndPolygon(),
+            describedByMeta: ""
+        });
+        uint256[] memory chainIds = perNetworkCloneChainIds();
+        ChainBeacon[] memory beacons = new ChainBeacon[](chainIds.length);
+        for (uint256 i = 0; i < chainIds.length; i++) {
+            beacons[i] = ChainBeacon({
+                chainId: chainIds[i],
+                beacon: DeployBeacon({
+                    beaconSuite: "",
+                    beacon: beacon,
+                    beaconCodeHash: beacon.codehash,
+                    initial: BeaconState({implementation: "owned-implementation@0_0_1", owner: address(this)}),
+                    transitions: new BeaconTransition[](0)
+                })
+            });
+        }
+        sDeploy.declareBeacons(released, beacons);
+        return beacon;
+    }
+
     /// @param owner The owner the proxy's init data names.
     /// @return The suite.
     function ownedBeaconProxySuite(address owner) internal returns (DeploySuite memory) {
-        address beacon = address(new UpgradeableBeacon(address(new MockOriginOwnedCloneable()), address(this)));
+        address beacon = declaredOwnedBeacon();
         sDeploy.addExternalDeployment(LibExternalDeployments.deployedNow(beacon));
         address factory = address(new MockBeaconProxyFactory());
         sDeploy.addExternalDeployment(LibExternalDeployments.deployedNow(factory));

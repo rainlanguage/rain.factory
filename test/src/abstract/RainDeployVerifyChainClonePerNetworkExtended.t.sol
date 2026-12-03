@@ -2,16 +2,15 @@
 // SPDX-FileCopyrightText: Copyright (c) 2020 Rain Open Source Software Ltd
 pragma solidity =0.8.25;
 
-import {Vm} from "forge-std-1.17.0/src/Vm.sol";
 import {
     DeployDeclaration,
     DeploySuite,
     RainDeploySuitesBase
-} from "rain-deploy-0.1.45/src/abstract/RainDeploySuitesBase.sol";
-import {RainDeployVerifyChain} from "rain-deploy-0.1.45/src/abstract/RainDeployVerifyChain.sol";
-import {LibRainDeploy} from "rain-deploy-0.1.45/src/lib/LibRainDeploy.sol";
-import {LibRainDeployDeclaration} from "rain-deploy-0.1.45/src/lib/LibRainDeployDeclaration.sol";
-import {LibRainDeployZoltuMechanism} from "rain-deploy-0.1.45/src/lib/LibRainDeployZoltuMechanism.sol";
+} from "rain-deploy-0.1.47/src/abstract/RainDeploySuitesBase.sol";
+import {RainDeployVerifyChain} from "rain-deploy-0.1.47/src/abstract/RainDeployVerifyChain.sol";
+import {LibRainDeploy} from "rain-deploy-0.1.47/src/lib/LibRainDeploy.sol";
+import {LibRainDeployDeclaration} from "rain-deploy-0.1.47/src/lib/LibRainDeployDeclaration.sol";
+import {LibRainDeployZoltuMechanism} from "rain-deploy-0.1.47/src/lib/LibRainDeployZoltuMechanism.sol";
 import {CloneDeploy} from "../../../src/lib/LibRainDeployClone.sol";
 import {ChainDeploy, LibRainDeployExtendedNetworks} from "../../../src/lib/LibRainDeployExtendedNetworks.sol";
 import {
@@ -33,6 +32,7 @@ import {
     perNetworkCloneReleased
 } from "../../abstract/PerNetworkCloneDeploys.sol";
 import {LibCloneCandidates} from "../../../src/lib/LibCloneCandidates.sol";
+import {LocalForkBroadcast} from "../../abstract/LocalForkBroadcast.sol";
 import {LocalForkVm} from "../../concrete/LocalForkVm.sol";
 import {LibExtendedNetworksFixture} from "../../lib/LibExtendedNetworksFixture.sol";
 import {LibExternalDeployments} from "../../lib/LibExternalDeployments.sol";
@@ -60,15 +60,16 @@ function movedReleaseAddress() pure returns (address) {
 /// @title RainDeployVerifyChainClonePerNetworkExtendedTest
 /// @notice The chain matrix, on local forks, over a per-network release recording Arbitrum One alone that was
 /// broadcast to Polygon after its cut, in a repo whose candidate has since moved Polygon's init data.
-contract RainDeployVerifyChainClonePerNetworkExtendedTest is PerNetworkCloneDeploys, RainDeployVerifyChain {
+contract RainDeployVerifyChainClonePerNetworkExtendedTest is
+    PerNetworkCloneDeploys,
+    RainDeployVerifyChain,
+    LocalForkBroadcast
+{
     /// Whether `extendedNetworks` declares Polygon.
     bool internal sFrozen;
 
     /// The address `extendedNetworks` declares for Polygon.
     address internal sFrozenAddress;
-
-    /// The fork cheatcodes the matrix runs against.
-    LocalForkVm internal sForkVm;
 
     /// The record root the extended networks record is read from: one nothing writes to until `record` names
     /// another.
@@ -135,13 +136,13 @@ contract RainDeployVerifyChainClonePerNetworkExtendedTest is PerNetworkCloneDepl
     function setUp() external {
         etchPerNetworkCloneRelease(vm, declaration().released[0], perNetworkCloneReleaseAddresses());
         sFrozenAddress = perNetworkCloneReleaseAddress(PER_NETWORK_CLONE_POLYGON_CHAIN_ID);
-        sForkVm = new LocalForkVm();
     }
 
-    /// The matrix on local forks, over the declared release.
-    function externalCheckOnLocalForks() external {
+    /// Broadcasts the declared release to every declared network on local forks.
+    /// @return Where it is on each network.
+    function externalCheckOnLocalForks() external returns (address[] memory) {
         DeployDeclaration memory d = declaration();
-        checkDeployedOnNetworks(d, Vm(address(sForkVm)), LibRainDeploy.declaredNetworkConfigs(d.networks), d.released);
+        return this.externalBroadcastLocally(d.released[0], d.networks);
     }
 
     /// Unfrozen, Polygon takes the candidate's moved init data and is refused as unfrozen, naming the address, whether
@@ -167,12 +168,11 @@ contract RainDeployVerifyChainClonePerNetworkExtendedTest is PerNetworkCloneDepl
         this.externalCheckOnLocalForks();
     }
 
-    /// The matrix on local forks over Polygon alone, over the declared release.
+    /// Broadcasts the declared release to Polygon alone on local forks.
     function externalCheckPolygonOnLocalForks() external {
-        DeployDeclaration memory d = declaration();
         string[] memory networks = new string[](1);
         networks[0] = LibRainDeploy.POLYGON;
-        checkDeployedOnNetworks(d, Vm(address(sForkVm)), LibRainDeploy.declaredNetworkConfigs(networks), d.released);
+        this.externalBroadcastLocally(declaration().released[0], networks);
     }
 
     /// Unfrozen, Polygon is refused as unfrozen even when a dependency is missing there: what the network lacks is a
@@ -198,14 +198,8 @@ contract RainDeployVerifyChainClonePerNetworkExtendedTest is PerNetworkCloneDepl
         sFirstNetworkOnly = true;
         sFrozen = true;
         record("verify-extended-frozen");
-        this.externalCheckOnLocalForks();
-
-        vm.etch(sFrozenAddress, hex"");
-        vm.etch(movedReleaseAddress(), declaration().released[0].storedRuntimeCode);
-        vm.expectRevert(
-            abi.encodeWithSelector(LibRainDeploy.NotDeployedOnNetwork.selector, LibRainDeploy.POLYGON, sFrozenAddress)
-        );
-        this.externalCheckOnLocalForks();
+        address[] memory deployed = this.externalCheckOnLocalForks();
+        assertEq(deployed[1], sFrozenAddress);
     }
 
     /// A declared network the release's extended networks record does not hold is, to the matrix, unfrozen: the

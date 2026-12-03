@@ -2,17 +2,16 @@
 // SPDX-FileCopyrightText: Copyright (c) 2020 Rain Open Source Software Ltd
 pragma solidity =0.8.25;
 
-import {Vm} from "forge-std-1.17.0/src/Vm.sol";
 import {UpgradeableBeacon} from "@openzeppelin-contracts-5.7.0/proxy/beacon/UpgradeableBeacon.sol";
 import {
     DeployCandidate,
     DeployDeclaration,
     DeployDependency,
     DeploySuite
-} from "rain-deploy-0.1.45/src/abstract/RainDeploySuitesBase.sol";
-import {RainDeployVerifyChain} from "rain-deploy-0.1.45/src/abstract/RainDeployVerifyChain.sol";
-import {LibRainDeploy, SupportedNetwork} from "rain-deploy-0.1.45/src/lib/LibRainDeploy.sol";
-import {LibRainDeployDeclaration} from "rain-deploy-0.1.45/src/lib/LibRainDeployDeclaration.sol";
+} from "rain-deploy-0.1.47/src/abstract/RainDeploySuitesBase.sol";
+import {RainDeployVerifyChain} from "rain-deploy-0.1.47/src/abstract/RainDeployVerifyChain.sol";
+import {LibRainDeploy, SupportedNetwork} from "rain-deploy-0.1.47/src/lib/LibRainDeploy.sol";
+import {LibRainDeployDeclaration} from "rain-deploy-0.1.47/src/lib/LibRainDeployDeclaration.sol";
 import {ICloneableFactoryV7} from "../../../src/interface/ICloneableFactoryV7.sol";
 import {
     LibRainDeployCloneMechanism,
@@ -23,7 +22,7 @@ import {
     RegistryBeaconOnNetwork,
     RegistryBeaconProxyParams
 } from "../../../src/lib/LibRainDeployRegistryBeaconProxy.sol";
-import {LocalForkVm} from "../../concrete/LocalForkVm.sol";
+import {LocalForkBroadcast} from "../../abstract/LocalForkBroadcast.sol";
 import {MockCloneableV2} from "../../concrete/MockCloneableV2.sol";
 import {MockOwnable2StepBeacon} from "../../concrete/MockOwnable2StepBeacon.sol";
 import {LibRegistryBeaconProxyTest} from "../../lib/LibRegistryBeaconProxyTest.sol";
@@ -32,7 +31,7 @@ import {LibExternalDeployments} from "../../lib/LibExternalDeployments.sol";
 /// @title RainDeployVerifyChainRegistryBeaconProxyBeaconPerNetworkTest
 /// @notice The chain matrix, on local forks, over one registry beacon proxy suite on Arbitrum One, Base and Polygon,
 /// each chain binding the name to its own beacon.
-contract RainDeployVerifyChainRegistryBeaconProxyBeaconPerNetworkTest is RainDeployVerifyChain {
+contract RainDeployVerifyChainRegistryBeaconProxyBeaconPerNetworkTest is RainDeployVerifyChain, LocalForkBroadcast {
     string constant PROXY_SUITE = "registry-beacon-proxy@0_0_1";
     string constant PROXY_CANDIDATE = "registry-beacon-proxy";
 
@@ -121,17 +120,12 @@ contract RainDeployVerifyChainRegistryBeaconProxyBeaconPerNetworkTest is RainDep
         LibRegistryBeaconProxyTest.bind(vm, params.registry, beacon);
     }
 
-    /// The matrix on local forks over `suite` alone, required on `network`.
+    /// Broadcasts `suite` to `network` alone on local forks.
     function externalCheckOnLocalForks(DeploySuite memory suite, string memory network) external {
-        DeploySuite[] memory suites = new DeploySuite[](1);
-        suites[0] = suite;
-        string[] memory required = new string[](1);
-        required[0] = network;
-        suites[0].networks = required;
-        DeployDeclaration memory d = declaration();
-        checkDeployedOnNetworks(
-            d, Vm(address(new LocalForkVm())), LibRainDeploy.declaredNetworkConfigs(d.networks), suites
-        );
+        string[] memory target = new string[](1);
+        target[0] = network;
+        suite.networks = target;
+        this.externalBroadcastLocally(suite, target);
     }
 
     /// On each chain, from the same state: the name bound to that chain's beacon, the proxy simulated locally on that

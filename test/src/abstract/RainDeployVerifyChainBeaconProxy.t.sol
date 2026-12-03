@@ -6,11 +6,10 @@ import {
     BEACON_PROXY_PER_NETWORK_MECHANISM,
     LibRainDeployCloneMechanism
 } from "../../../src/lib/LibRainDeployCloneMechanism.sol";
-import {Vm} from "forge-std-1.17.0/src/Vm.sol";
 import {UpgradeableBeacon} from "@openzeppelin-contracts-5.7.0/proxy/beacon/UpgradeableBeacon.sol";
-import {DeployDeclaration, DeploySuite} from "rain-deploy-0.1.45/src/abstract/RainDeploySuitesBase.sol";
+import {DeploySuite} from "rain-deploy-0.1.47/src/abstract/RainDeploySuitesBase.sol";
 import {BeaconProxyBeaconUndeclared} from "../../../src/lib/LibRainDeployCloneOnChainChecks.sol";
-import {LibRainDeploy} from "rain-deploy-0.1.45/src/lib/LibRainDeploy.sol";
+import {LibRainDeploy} from "rain-deploy-0.1.47/src/lib/LibRainDeploy.sol";
 import {
     PER_NETWORK_CLONE_ARBITRUM_ONE_CHAIN_ID,
     PER_NETWORK_CLONE_POLYGON_CHAIN_ID,
@@ -19,13 +18,12 @@ import {
     perNetworkCloneReleaseAddress
 } from "../../abstract/PerNetworkCloneDeploys.sol";
 import {PerNetworkCloneBeaconVerifyChain} from "../../abstract/PerNetworkCloneBeaconVerifyChain.sol";
-import {LocalForkVm} from "../../concrete/LocalForkVm.sol";
 import {MockBeaconProxyFactory} from "../../concrete/MockBeaconProxyFactory.sol";
 import {LibBeaconProxyTest} from "../../lib/LibBeaconProxyTest.sol";
 import {LibExternalDeployments} from "../../lib/LibExternalDeployments.sol";
 
 /// @title RainDeployVerifyChainBeaconProxyTest
-/// @notice The chain matrix, on local forks, over a beacon proxy suite whose beacon is the one declared on Polygon.
+/// @notice The broadcast, on local forks, of a beacon proxy suite whose beacon is the one declared on Polygon.
 contract RainDeployVerifyChainBeaconProxyTest is PerNetworkCloneBeaconVerifyChain {
     /// The beacon proxy suite's key.
     string constant PROXY_SUITE = "beacon-proxy@0_0_1";
@@ -94,22 +92,17 @@ contract RainDeployVerifyChainBeaconProxyTest is PerNetworkCloneBeaconVerifyChai
         return suite;
     }
 
-    /// The matrix on local forks over `suite` alone, required on Polygon alone unless `sRequiredEverywhere` is set.
+    /// Broadcasts `suite` on local forks to Polygon alone unless `sRequiredEverywhere` is set.
     /// @param suite The suite.
     function externalCheckOnLocalForks(DeploySuite memory suite) external {
-        DeploySuite[] memory suites = new DeploySuite[](1);
-        suites[0] = suite;
         if (sRequiredEverywhere) {
-            suites[0].networks = perNetworkCloneNetworks();
+            suite.networks = perNetworkCloneNetworks();
         } else {
             string[] memory polygon = new string[](1);
             polygon[0] = LibRainDeploy.POLYGON;
-            suites[0].networks = polygon;
+            suite.networks = polygon;
         }
-        DeployDeclaration memory d = declaration();
-        checkDeployedOnNetworks(
-            d, Vm(address(new LocalForkVm())), LibRainDeploy.declaredNetworkConfigs(d.networks), suites
-        );
+        this.externalBroadcastLocally(suite, suite.networks);
     }
 
     /// A proxy over the beacon declared on Polygon passes on Polygon, with the beacon's own checks run on the beacon
@@ -156,18 +149,6 @@ contract RainDeployVerifyChainBeaconProxyTest is PerNetworkCloneBeaconVerifyChai
         vm.expectRevert(
             abi.encodeWithSelector(
                 LibRainDeploy.UnexpectedResolvedAddress.selector, LibRainDeploy.POLYGON, sBeacon, 1, OWNER, moved
-            )
-        );
-        this.externalCheckOnLocalForks(suite);
-    }
-
-    /// A proxy that is not live at its derived address on Polygon is refused there.
-    function testProxyNotLiveIsRefused() external {
-        DeploySuite memory suite = liveProxySuite(sBeacon);
-        vm.etch(suite.storedDeployedAddress, hex"");
-        vm.expectRevert(
-            abi.encodeWithSelector(
-                LibRainDeploy.NotDeployedOnNetwork.selector, LibRainDeploy.POLYGON, suite.storedDeployedAddress
             )
         );
         this.externalCheckOnLocalForks(suite);

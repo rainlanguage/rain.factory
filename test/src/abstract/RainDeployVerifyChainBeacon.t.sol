@@ -3,12 +3,11 @@
 pragma solidity =0.8.25;
 
 import {UpgradeableBeacon} from "@openzeppelin-contracts-5.7.0/proxy/beacon/UpgradeableBeacon.sol";
-import {Vm} from "forge-std-1.17.0/src/Vm.sol";
-import {DeployDeclaration, DeploySuite} from "rain-deploy-0.1.45/src/abstract/RainDeploySuitesBase.sol";
-import {RainDeployVerifyChain} from "rain-deploy-0.1.45/src/abstract/RainDeployVerifyChain.sol";
-import {DerivedDeploy, LibRainDeploy, SupportedNetwork} from "rain-deploy-0.1.45/src/lib/LibRainDeploy.sol";
-import {LibRainDeployDeclaration} from "rain-deploy-0.1.45/src/lib/LibRainDeployDeclaration.sol";
-import {MIGRATION_HEAD_GENESIS, Prerequisite} from "rain-deploy-0.1.45/src/interface/IMigrationRegistryV5.sol";
+import {DeployDeclaration, DeploySuite} from "rain-deploy-0.1.47/src/abstract/RainDeploySuitesBase.sol";
+import {RainDeployVerifyChain} from "rain-deploy-0.1.47/src/abstract/RainDeployVerifyChain.sol";
+import {DerivedDeploy, LibRainDeploy, SupportedNetwork} from "rain-deploy-0.1.47/src/lib/LibRainDeploy.sol";
+import {LibRainDeployDeclaration} from "rain-deploy-0.1.47/src/lib/LibRainDeployDeclaration.sol";
+import {MIGRATION_HEAD_GENESIS, Prerequisite} from "rain-deploy-0.1.47/src/interface/IMigrationRegistryV5.sol";
 import {
     BeaconState,
     BeaconTransition,
@@ -30,10 +29,12 @@ import {LocalForkVm} from "../../concrete/LocalForkVm.sol";
 import {LibBeaconDeclarations} from "../../lib/LibBeaconDeclarations.sol";
 import {LibBeaconTest} from "../../lib/LibBeaconTest.sol";
 import {BeaconVerifyFixture} from "../../abstract/BeaconVerifyFixture.sol";
+import {LocalForkBroadcast} from "../../abstract/LocalForkBroadcast.sol";
 
 /// @title RainDeployVerifyChainBeaconTest
-/// @notice The chain group's check of each declared beacon against its network, state and implementation suite.
-contract RainDeployVerifyChainBeaconTest is BeaconVerifyFixture, RainDeployVerifyChain {
+/// @notice The broadcast's check, on local forks, of each declared beacon against its network, state and
+/// implementation suite.
+contract RainDeployVerifyChainBeaconTest is BeaconVerifyFixture, RainDeployVerifyChain, LocalForkBroadcast {
     using LibBeaconDeclarations for ChainBeacon[];
 
     bytes32 constant ROLLBACK = keccak256("rollback");
@@ -65,12 +66,15 @@ contract RainDeployVerifyChainBeaconTest is BeaconVerifyFixture, RainDeployVerif
         vm.stopPrank();
     }
 
-    function externalCheckDeployedOnNetworks(SupportedNetwork[] memory networks) external {
-        checkDeployedOnNetworks(declaration(), networks, new DeploySuite[](0));
+    /// Broadcasts the second released suite, which no beacon check depends on, to `networks` on local forks.
+    function externalBroadcastOn(SupportedNetwork[] memory networks) external {
+        DeploySuite memory carrier = releasedSuites()[1];
+        carrier.networks = LibRainDeploy.networkNames(networks);
+        this.externalBroadcastLocally(carrier, carrier.networks);
     }
 
-    function externalCheckDeployedOnSupportedNetworks() external {
-        checkDeployedOnSupportedNetworks(declaration(), new DeploySuite[](0));
+    function externalBroadcastOnSupportedNetworks() external {
+        this.externalBroadcastOn(LibRainDeploy.declaredNetworkConfigs(declaration().networks));
     }
 
     function expectUnexpected(uint256 index, address expected, address actual) internal {
@@ -88,39 +92,13 @@ contract RainDeployVerifyChainBeaconTest is BeaconVerifyFixture, RainDeployVerif
 
     function testChainGroupPassesABeaconAtItsInitialState() external {
         sBeacons.declare(42161, declared("beacon-implementation@0_0_1", OWNER));
-        this.externalCheckDeployedOnNetworks(arbitrum());
+        this.externalBroadcastOn(arbitrum());
     }
 
     function testChainGroupChecksABeaconOnTheFirstNetworkWithoutSuites() external {
         sBeacons.declare(42161, declared("beacon-implementation@0_0_1", NEW_OWNER));
         expectUnexpected(1, NEW_OWNER, OWNER);
-        this.externalCheckDeployedOnNetworks(networksNamed(LibRainDeploy.ARBITRUM_ONE, LibRainDeploy.BASE));
-    }
-
-    function testChainGroupWithoutSuitesForksOnlyTheBeaconsNetworks() external {
-        sBeacons.declare(42161, declared("beacon-implementation@0_0_1", OWNER));
-        this.externalCheckDeployedOnNetworks(networksNamed(LibRainDeploy.ARBITRUM_ONE, LibRainDeploy.BASE));
-        assertEq(block.chainid, 42161);
-        (bool extraFork,) = address(vm).call(abi.encodeWithSignature("selectFork(uint256)", uint256(1)));
-        assertFalse(extraFork);
-    }
-
-    function testBeaconNetworksKeepsTheBeaconsNetworksInOrder() external {
-        sBeacons.declare(8453, declared("beacon-implementation@0_0_1", OWNER));
-        sBeacons.declare(42161, declared("beacon-implementation@0_0_1", OWNER));
-        // Checked on its fork, so it must be live there.
-        sBeacons.declare(8453, atASecondBeacon(OWNER));
-        string[] memory names = new string[](3);
-        names[0] = LibRainDeploy.ARBITRUM_ONE;
-        names[1] = LibRainDeploy.POLYGON;
-        names[2] = LibRainDeploy.BASE;
-        this.externalCheckDeployedOnNetworks(LibRainDeploy.declaredNetworkConfigs(names));
-        vm.selectFork(0);
-        assertEq(block.chainid, 42161);
-        vm.selectFork(1);
-        assertEq(block.chainid, 8453);
-        (bool extraFork,) = address(vm).call(abi.encodeWithSignature("selectFork(uint256)", uint256(2)));
-        assertFalse(extraFork);
+        this.externalBroadcastOn(networksNamed(LibRainDeploy.ARBITRUM_ONE, LibRainDeploy.BASE));
     }
 
     function testChainGroupChecksEachNetworksOwnBeacons() external {
@@ -131,7 +109,7 @@ contract RainDeployVerifyChainBeaconTest is BeaconVerifyFixture, RainDeployVerif
         vm.expectRevert(
             abi.encodeWithSelector(LibRainDeploy.NotDeployedOnNetwork.selector, LibRainDeploy.BASE, address(0xBEAC0))
         );
-        this.externalCheckDeployedOnNetworks(networksNamed(LibRainDeploy.ARBITRUM_ONE, LibRainDeploy.BASE));
+        this.externalBroadcastOn(networksNamed(LibRainDeploy.ARBITRUM_ONE, LibRainDeploy.BASE));
     }
 
     function atASecondBeacon(address owner) internal returns (DeployBeacon memory) {
@@ -155,14 +133,14 @@ contract RainDeployVerifyChainBeaconTest is BeaconVerifyFixture, RainDeployVerif
                 OWNER
             )
         );
-        this.externalCheckDeployedOnNetworks(arbitrum());
+        this.externalBroadcastOn(arbitrum());
     }
 
     function testABeaconBeforeAValidOneOnItsNetworkIsChecked() external {
         sBeacons.declare(42161, declared("beacon-implementation@0_0_1", NEW_OWNER));
         sBeacons.declare(42161, atASecondBeacon(OWNER));
         expectUnexpected(1, NEW_OWNER, OWNER);
-        this.externalCheckDeployedOnNetworks(arbitrum());
+        this.externalBroadcastOn(arbitrum());
     }
 
     function testEachBeaconOnANetworkIsCheckedAtItsOwnImplementation() external {
@@ -172,31 +150,31 @@ contract RainDeployVerifyChainBeaconTest is BeaconVerifyFixture, RainDeployVerif
         DeployBeacon memory other = declared("beacon-upgrade@0_0_1", OWNER);
         other.beacon = second;
         sBeacons.declare(42161, other);
-        this.externalCheckDeployedOnNetworks(arbitrum());
+        this.externalBroadcastOn(arbitrum());
     }
 
     function testBeaconMustPointAtTheDeclaredSuitesAddress() external {
         sBeacons.declare(42161, declared("beacon-upgrade@0_0_1", OWNER));
         expectUnexpected(0, sUpgrade, sImplementation);
-        this.externalCheckDeployedOnNetworks(arbitrum());
+        this.externalBroadcastOn(arbitrum());
     }
 
     function testUnknownImplementationSuiteIsRefused() external {
         sBeacons.declare(42161, declared("no-such-suite", OWNER));
         vm.expectRevert(abi.encodeWithSelector(BeaconSuiteNotReleased.selector, "no-such-suite"));
-        this.externalCheckDeployedOnNetworks(arbitrum());
+        this.externalBroadcastOn(arbitrum());
     }
 
     function testCandidateImplementationSuiteIsRefused() external {
         sBeacons.declare(42161, declared("beacon-implementation", OWNER));
         vm.expectRevert(abi.encodeWithSelector(BeaconSuiteNotReleased.selector, "beacon-implementation"));
-        this.externalCheckDeployedOnNetworks(arbitrum());
+        this.externalBroadcastOn(arbitrum());
     }
 
     function testCandidateImplementationSuiteInALaterStateIsRefused() external {
         sBeacons.declare(42161, migrating("beacon-implementation", OWNER));
         vm.expectRevert(abi.encodeWithSelector(BeaconSuiteNotReleased.selector, "beacon-implementation"));
-        this.externalCheckDeployedOnNetworks(arbitrum());
+        this.externalBroadcastOn(arbitrum());
     }
 
     function testImplementationSuitesMissingDependencyIsRefused() external {
@@ -205,7 +183,7 @@ contract RainDeployVerifyChainBeaconTest is BeaconVerifyFixture, RainDeployVerif
         vm.expectRevert(
             abi.encodeWithSelector(LibRainDeploy.MissingDependency.selector, LibRainDeploy.ARBITRUM_ONE, DEPENDENCY)
         );
-        this.externalCheckDeployedOnNetworks(arbitrum());
+        this.externalBroadcastOn(arbitrum());
     }
 
     function testImplementationSuitesChangedDependencyIsRefused() external {
@@ -220,7 +198,7 @@ contract RainDeployVerifyChainBeaconTest is BeaconVerifyFixture, RainDeployVerif
                 keccak256(hex"01")
             )
         );
-        this.externalCheckDeployedOnNetworks(arbitrum());
+        this.externalBroadcastOn(arbitrum());
     }
 
     function testAppliedStatesDependencyIsChecked() external {
@@ -232,7 +210,7 @@ contract RainDeployVerifyChainBeaconTest is BeaconVerifyFixture, RainDeployVerif
         vm.expectRevert(
             abi.encodeWithSelector(LibRainDeploy.MissingDependency.selector, LibRainDeploy.ARBITRUM_ONE, DEPENDENCY)
         );
-        this.externalCheckDeployedOnNetworks(arbitrum());
+        this.externalBroadcastOn(arbitrum());
     }
 
     function testEachImplementationIsHeldToItsOwnDependencies() external {
@@ -241,13 +219,13 @@ contract RainDeployVerifyChainBeaconTest is BeaconVerifyFixture, RainDeployVerif
         vm.makePersistent(beacon.beacon);
         sBeacons.declare(42161, beacon);
         vm.etch(DEPENDENCY, hex"");
-        this.externalCheckDeployedOnNetworks(arbitrum());
+        this.externalBroadcastOn(arbitrum());
     }
 
     function testBeaconsSharingAnImplementationPassOnEveryNetwork() external {
         sBeacons.declare(42161, declared("beacon-implementation@0_0_1", OWNER));
         sBeacons.declare(8453, declared("beacon-implementation@0_0_1", OWNER));
-        this.externalCheckDeployedOnNetworks(networksNamed(LibRainDeploy.ARBITRUM_ONE, LibRainDeploy.BASE));
+        this.externalBroadcastOn(networksNamed(LibRainDeploy.ARBITRUM_ONE, LibRainDeploy.BASE));
     }
 
     function testImplementationSuiteWithoutCodeIsNotDeployed() external {
@@ -258,7 +236,7 @@ contract RainDeployVerifyChainBeaconTest is BeaconVerifyFixture, RainDeployVerif
                 LibRainDeploy.NotDeployedOnNetwork.selector, LibRainDeploy.ARBITRUM_ONE, sImplementation
             )
         );
-        this.externalCheckDeployedOnNetworks(arbitrum());
+        this.externalBroadcastOn(arbitrum());
     }
 
     function testImplementationSuiteMustHaveItsDerivedCode() external {
@@ -274,19 +252,19 @@ contract RainDeployVerifyChainBeaconTest is BeaconVerifyFixture, RainDeployVerif
                 sUpgrade.codehash
             )
         );
-        this.externalCheckDeployedOnNetworks(arbitrum());
+        this.externalBroadcastOn(arbitrum());
     }
 
     function testUnappliedMigrationExpectsTheInitialState() external {
         sBeacons.declare(42161, migrating("beacon-upgrade@0_0_1", NEW_OWNER));
-        this.externalCheckDeployedOnNetworks(arbitrum());
+        this.externalBroadcastOn(arbitrum());
     }
 
     function testChainAheadOfTheRegistryIsRefused() external {
         sBeacons.declare(42161, migrating("beacon-upgrade@0_0_1", NEW_OWNER));
         upgradeAndHandOver();
         expectUnexpected(0, sImplementation, sUpgrade);
-        this.externalCheckDeployedOnNetworks(arbitrum());
+        this.externalBroadcastOn(arbitrum());
     }
 
     function testAppliedMigrationExpectsItsTransition() external {
@@ -294,21 +272,21 @@ contract RainDeployVerifyChainBeaconTest is BeaconVerifyFixture, RainDeployVerif
         applyMigration();
         upgradeAndHandOver();
         vm.etch(sImplementation, hex"");
-        this.externalCheckDeployedOnNetworks(arbitrum());
+        this.externalBroadcastOn(arbitrum());
     }
 
     function testAppliedUpgradeMissingFromTheChainIsRefused() external {
         sBeacons.declare(42161, migrating("beacon-upgrade@0_0_1", OWNER));
         applyMigration();
         expectUnexpected(0, sUpgrade, sImplementation);
-        this.externalCheckDeployedOnNetworks(arbitrum());
+        this.externalBroadcastOn(arbitrum());
     }
 
     function testAppliedHandOverMissingFromTheChainIsRefused() external {
         sBeacons.declare(42161, migrating("beacon-implementation@0_0_1", NEW_OWNER));
         applyMigration();
         expectUnexpected(1, NEW_OWNER, OWNER);
-        this.externalCheckDeployedOnNetworks(arbitrum());
+        this.externalBroadcastOn(arbitrum());
     }
 
     function testAppliedUpgradeChecksTheUpgradedSuiteIsLive() external {
@@ -319,7 +297,7 @@ contract RainDeployVerifyChainBeaconTest is BeaconVerifyFixture, RainDeployVerif
         vm.expectRevert(
             abi.encodeWithSelector(LibRainDeploy.NotDeployedOnNetwork.selector, LibRainDeploy.ARBITRUM_ONE, sUpgrade)
         );
-        this.externalCheckDeployedOnNetworks(arbitrum());
+        this.externalBroadcastOn(arbitrum());
     }
 
     function testChainGroupChecksABeaconOnlyOnALaterNetworkWithoutSuites() external {
@@ -329,53 +307,42 @@ contract RainDeployVerifyChainBeaconTest is BeaconVerifyFixture, RainDeployVerif
                 LibRainDeploy.UnexpectedResolvedAddress.selector, LibRainDeploy.BASE, sBeacon, 1, NEW_OWNER, OWNER
             )
         );
-        this.externalCheckDeployedOnNetworks(networksNamed(LibRainDeploy.ARBITRUM_ONE, LibRainDeploy.BASE));
+        this.externalBroadcastOn(networksNamed(LibRainDeploy.ARBITRUM_ONE, LibRainDeploy.BASE));
     }
 
     function testBeaconOnAnUncheckedCatalogueNetworkIsRefused() external {
         supportOnly(LibRainDeploy.ARBITRUM_ONE, "");
         sBeacons.declare(42161, declared("beacon-implementation@0_0_1", OWNER));
         sBeacons.declare(1, declared("beacon-implementation@0_0_1", OWNER));
+        vm.expectCall(address(sForkVm), abi.encodeWithSelector(LocalForkVm.createFork.selector), 0);
         vm.expectRevert(abi.encodeWithSelector(BeaconOnUncheckedNetwork.selector, 1, 1));
-        this.externalCheckDeployedOnSupportedNetworks();
-        LibBeaconTest.assertNoFork(vm, "forked before refusing a beacon on an unchecked network");
+        this.externalBroadcastOnSupportedNetworks();
     }
 
     function testBeaconOnAChainIdOutsideTheCatalogueIsRefused() external {
         sBeacons.declare(42162, declared("beacon-implementation@0_0_1", OWNER));
+        vm.expectCall(address(sForkVm), abi.encodeWithSelector(LocalForkVm.createFork.selector), 0);
         vm.expectRevert(abi.encodeWithSelector(BeaconOnUncheckedNetwork.selector, 42162, 0));
-        this.externalCheckDeployedOnSupportedNetworks();
-        LibBeaconTest.assertNoFork(vm, "forked before refusing a beacon outside the catalogue");
+        this.externalBroadcastOnSupportedNetworks();
     }
 
     function testOneDeclarationSharedByTwoChainsResolvesOnEach() external {
         sBeacons.declare(42161, bySuite("beacon@0_0_1", OWNER));
         sBeacons.declare(8453, bySuite("beacon@0_0_1", NEW_OWNER));
         sShareFirstBeacon = true;
-        this.externalCheckDeployedOnNetworks(networksNamed(LibRainDeploy.ARBITRUM_ONE, LibRainDeploy.BASE));
-    }
-
-    function requiredOn(DeploySuite[] memory suites, SupportedNetwork[] memory networks)
-        internal
-        pure
-        returns (DeploySuite[] memory)
-    {
-        for (uint256 i = 0; i < suites.length; i++) {
-            suites[i].networks = LibRainDeploy.networkNames(networks);
-        }
-        return suites;
+        this.externalBroadcastOn(networksNamed(LibRainDeploy.ARBITRUM_ONE, LibRainDeploy.BASE));
     }
 
     function testBeaconsOnEveryCheckedNetworkAreAccepted() external {
         supportOnly(LibRainDeploy.ARBITRUM_ONE, LibRainDeploy.BASE);
         sBeacons.declare(42161, declared("beacon-implementation@0_0_1", OWNER));
         sBeacons.declare(8453, declared("beacon-implementation@0_0_1", OWNER));
-        this.externalCheckDeployedOnSupportedNetworks();
+        this.externalBroadcastOnSupportedNetworks();
     }
 
     function testBeaconNamedBySuitePassesAtItsDerivedAddress() external {
         sBeacons.declare(42161, bySuite("beacon@0_0_1", OWNER));
-        this.externalCheckDeployedOnNetworks(arbitrum());
+        this.externalBroadcastOn(arbitrum());
     }
 
     function testBeaconNamedBySuiteIsReadAtItsDerivedAddress() external {
@@ -392,14 +359,14 @@ contract RainDeployVerifyChainBeaconTest is BeaconVerifyFixture, RainDeployVerif
                 NEW_OWNER
             )
         );
-        this.externalCheckDeployedOnNetworks(arbitrum());
+        this.externalBroadcastOn(arbitrum());
     }
 
     function testBeaconSuiteSeatingAnotherOwnerIsRefusedBeforeForking() external {
         sBeacons.declare(42161, bySuite("beacon@0_0_1", NEW_OWNER));
+        vm.expectCall(address(sForkVm), abi.encodeWithSelector(LocalForkVm.createFork.selector), 0);
         vm.expectRevert(abi.encodeWithSelector(BeaconSeatedOwner.selector, 42161, 0, abi.encode(OWNER)));
-        this.externalCheckDeployedOnNetworks(arbitrum());
-        LibBeaconTest.assertNoFork(vm, "forked before refusing a beacon suite seating another owner");
+        this.externalBroadcastOn(arbitrum());
     }
 
     function testBeaconSuiteMustHaveItsDerivedCode() external {
@@ -415,7 +382,7 @@ contract RainDeployVerifyChainBeaconTest is BeaconVerifyFixture, RainDeployVerif
                 sUpgrade.codehash
             )
         );
-        this.externalCheckDeployedOnNetworks(arbitrum());
+        this.externalBroadcastOn(arbitrum());
     }
 
     function testBeaconSuitesMissingDependencyIsRefused() external {
@@ -426,13 +393,13 @@ contract RainDeployVerifyChainBeaconTest is BeaconVerifyFixture, RainDeployVerif
                 LibRainDeploy.MissingDependency.selector, LibRainDeploy.ARBITRUM_ONE, BEACON_DEPENDENCY
             )
         );
-        this.externalCheckDeployedOnNetworks(arbitrum());
+        this.externalBroadcastOn(arbitrum());
     }
 
     function testCandidateBeaconSuiteIsRefused() external {
         sBeacons.declare(42161, bySuite("beacon-implementation", OWNER));
         vm.expectRevert(abi.encodeWithSelector(BeaconSuiteNotReleased.selector, "beacon-implementation"));
-        this.externalCheckDeployedOnNetworks(arbitrum());
+        this.externalBroadcastOn(arbitrum());
     }
 
     function testBeaconNamedBySuiteAndAddressIsRefused() external {
@@ -440,7 +407,7 @@ contract RainDeployVerifyChainBeaconTest is BeaconVerifyFixture, RainDeployVerif
         beacon.beacon = sSuiteBeacon;
         sBeacons.declare(42161, beacon);
         vm.expectRevert(abi.encodeWithSelector(BeaconNamedTwice.selector, 42161, 0));
-        this.externalCheckDeployedOnNetworks(arbitrum());
+        this.externalBroadcastOn(arbitrum());
     }
 
     function testBeaconNamedBySuiteAndCodeHashIsRefused() external {
@@ -448,7 +415,7 @@ contract RainDeployVerifyChainBeaconTest is BeaconVerifyFixture, RainDeployVerif
         beacon.beaconCodeHash = sSuiteBeacon.codehash;
         sBeacons.declare(42161, beacon);
         vm.expectRevert(abi.encodeWithSelector(BeaconNamedTwice.selector, 42161, 0));
-        this.externalCheckDeployedOnNetworks(arbitrum());
+        this.externalBroadcastOn(arbitrum());
     }
 
     function testUnnamedBeaconIsRefused() external {
@@ -458,7 +425,7 @@ contract RainDeployVerifyChainBeaconTest is BeaconVerifyFixture, RainDeployVerif
         unnamed.beaconCodeHash = bytes32(0);
         sBeacons.declare(42161, unnamed);
         vm.expectRevert(abi.encodeWithSelector(BeaconUnnamed.selector, 42161, 1));
-        this.externalCheckDeployedOnNetworks(arbitrum());
+        this.externalBroadcastOn(arbitrum());
     }
 
     function testBeaconNamedByAddressAloneIsRefused() external {
@@ -466,7 +433,7 @@ contract RainDeployVerifyChainBeaconTest is BeaconVerifyFixture, RainDeployVerif
         beacon.beaconCodeHash = bytes32(0);
         sBeacons.declare(42161, beacon);
         vm.expectRevert(abi.encodeWithSelector(BeaconUnnamed.selector, 42161, 0));
-        this.externalCheckDeployedOnNetworks(arbitrum());
+        this.externalBroadcastOn(arbitrum());
     }
 
     function testBeaconNamedByCodeHashAloneIsRefused() external {
@@ -474,7 +441,7 @@ contract RainDeployVerifyChainBeaconTest is BeaconVerifyFixture, RainDeployVerif
         beacon.beacon = address(0);
         sBeacons.declare(42161, beacon);
         vm.expectRevert(abi.encodeWithSelector(BeaconUnnamed.selector, 42161, 0));
-        this.externalCheckDeployedOnNetworks(arbitrum());
+        this.externalBroadcastOn(arbitrum());
     }
 
     function testBeaconNamedTwiceBehindAValidBeaconReportsItsIndex() external {
@@ -483,14 +450,14 @@ contract RainDeployVerifyChainBeaconTest is BeaconVerifyFixture, RainDeployVerif
         twice.beacon = sSuiteBeacon;
         sBeacons.declare(42161, twice);
         vm.expectRevert(abi.encodeWithSelector(BeaconNamedTwice.selector, 42161, 1));
-        this.externalCheckDeployedOnNetworks(arbitrum());
+        this.externalBroadcastOn(arbitrum());
     }
 
     function testNarrowedCheckAcceptsABeaconOnAnotherSupportedNetwork() external {
         supportOnly(LibRainDeploy.ARBITRUM_ONE, LibRainDeploy.BASE);
         sBeacons.declare(8453, declared("beacon-implementation@0_0_1", NEW_OWNER));
         sBeacons.declare(42161, declared("beacon-implementation@0_0_1", OWNER));
-        this.externalCheckDeployedOnNetworks(arbitrum());
+        this.externalBroadcastOn(arbitrum());
     }
 
     function testTransitionsAppliedInDeclaredOrderExpectTheLatest() external {
@@ -500,7 +467,7 @@ contract RainDeployVerifyChainBeaconTest is BeaconVerifyFixture, RainDeployVerif
         applyMigration(ROLLBACK, MIGRATION);
         vm.prank(OWNER);
         UpgradeableBeacon(sBeacon).transferOwnership(NEW_OWNER);
-        this.externalCheckDeployedOnNetworks(arbitrum());
+        this.externalBroadcastOn(arbitrum());
     }
 
     function testTransitionsAppliedInDeclaredOrderHoldTheLatestNotTheInitialState() external {
@@ -509,7 +476,7 @@ contract RainDeployVerifyChainBeaconTest is BeaconVerifyFixture, RainDeployVerif
         vm.warp(block.timestamp + 1);
         applyMigration(ROLLBACK, MIGRATION);
         expectUnexpected(1, NEW_OWNER, OWNER);
-        this.externalCheckDeployedOnNetworks(arbitrum());
+        this.externalBroadcastOn(arbitrum());
     }
 
     function testTransitionsAppliedOutOfDeclaredOrderAreRefusedOnTheNetwork() external {
@@ -522,32 +489,26 @@ contract RainDeployVerifyChainBeaconTest is BeaconVerifyFixture, RainDeployVerif
                 LibRainDeployBeacon.BeaconTransitionsOutOfOrder.selector, LibRainDeploy.ARBITRUM_ONE, sBeacon, 1
             )
         );
-        this.externalCheckDeployedOnNetworks(arbitrum());
-    }
-
-    function testNarrowedCheckWithNoBeaconOnItsNetworksForksNothing() external {
-        sBeacons.declare(8453, declared("beacon-implementation@0_0_1", OWNER));
-        this.externalCheckDeployedOnNetworks(arbitrum());
-        LibBeaconTest.assertNoFork(vm, "forked a network with no beacon and no suite to check");
+        this.externalBroadcastOn(arbitrum());
     }
 
     function testMalformedTransitionMigrationIsRefusedBeforeForking() external {
         DeployBeacon memory beacon = migrating("beacon-upgrade@0_0_1", OWNER);
         beacon.transitions[0].migration.writer = address(0);
         sBeacons.declare(42161, beacon);
+        vm.expectCall(address(sForkVm), abi.encodeWithSelector(LocalForkVm.createFork.selector), 0);
         vm.expectRevert(
             abi.encodeWithSelector(LibRainDeployBeacon.BeaconTransitionMigrationUnnamed.selector, 42161, sBeacon, 0)
         );
-        this.externalCheckDeployedOnNetworks(arbitrum());
-        LibBeaconTest.assertNoFork(vm, "forked before refusing an unnamed transition migration");
+        this.externalBroadcastOn(arbitrum());
     }
 
     function testBeaconDeclaredTwiceOnANetworkIsRefusedBeforeForking() external {
         sBeacons.declare(42161, declared("beacon-implementation@0_0_1", OWNER));
         sBeacons.declare(42161, declared("beacon-implementation@0_0_1", NEW_OWNER));
+        vm.expectCall(address(sForkVm), abi.encodeWithSelector(LocalForkVm.createFork.selector), 0);
         vm.expectRevert(abi.encodeWithSelector(BeaconDeclaredTwice.selector, 42161, 1));
-        this.externalCheckDeployedOnNetworks(arbitrum());
-        LibBeaconTest.assertNoFork(vm, "forked before refusing a beacon declared twice");
+        this.externalBroadcastOn(arbitrum());
     }
 
     function testBeaconNamedBySuiteAndAgainByItsAddressIsDeclaredTwice() external {
@@ -557,7 +518,7 @@ contract RainDeployVerifyChainBeaconTest is BeaconVerifyFixture, RainDeployVerif
         again.beaconCodeHash = sSuiteBeacon.codehash;
         sBeacons.declare(42161, again);
         vm.expectRevert(abi.encodeWithSelector(BeaconDeclaredTwice.selector, 42161, 1));
-        this.externalCheckDeployedOnNetworks(arbitrum());
+        this.externalBroadcastOn(arbitrum());
     }
 
     function externalDeriveUnlessResolved(DeploySuite memory candidate, SupportedNetwork[] memory networks)
@@ -715,21 +676,5 @@ contract RainDeployVerifyChainBeaconTest is BeaconVerifyFixture, RainDeployVerif
             )
         );
         this.externalCheckBeaconsOnNetwork(arbitrum(), 0);
-    }
-
-    function externalCheckLocallyOn(SupportedNetwork[] memory networks, DeploySuite[] memory suites) external {
-        checkDeployedOnNetworks(declaration(), Vm(address(new LocalForkVm())), networks, requiredOn(suites, networks));
-    }
-
-    function testLocalChainGroupChecksABeaconsOwnerWithoutSuites() external {
-        sBeacons.declare(42161, declared("beacon-implementation@0_0_1", NEW_OWNER));
-        expectUnexpected(1, NEW_OWNER, OWNER);
-        this.externalCheckLocallyOn(arbitrum(), new DeploySuite[](0));
-    }
-
-    function testLocalChainGroupChecksABeaconsOwnerBesideSuites() external {
-        sBeacons.declare(42161, declared("beacon-implementation@0_0_1", NEW_OWNER));
-        expectUnexpected(1, NEW_OWNER, OWNER);
-        this.externalCheckLocallyOn(arbitrum(), releasedSuites());
     }
 }
