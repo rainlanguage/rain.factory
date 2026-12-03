@@ -15,6 +15,7 @@ import {BeaconState, ChainBeacon} from "../../src/lib/LibRainDeployBeacon.sol";
 import {LibRainDeployCloneMechanism} from "../../src/lib/LibRainDeployCloneMechanism.sol";
 import {LibCloneCandidates} from "../../src/lib/LibCloneCandidates.sol";
 import {LibExternalDeployments} from "../lib/LibExternalDeployments.sol";
+import {LocalForkBroadcast} from "./LocalForkBroadcast.sol";
 import {exampleCloneDependencies} from "./ExampleCloneDeploys.sol";
 import {
     PER_NETWORK_CLONE_POLYGON_CHAIN_ID,
@@ -26,7 +27,7 @@ import {
 /// @title PerNetworkCloneBeaconVerifyChain
 /// @notice The chain group over the per-network clone declaration with a beacon on Polygon at the release's Polygon
 /// clone.
-abstract contract PerNetworkCloneBeaconVerifyChain is RainDeployVerifyChain {
+abstract contract PerNetworkCloneBeaconVerifyChain is RainDeployVerifyChain, LocalForkBroadcast {
     /// The beacon's owner.
     address constant OWNER = address(0xB0B);
 
