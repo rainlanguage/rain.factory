@@ -226,8 +226,10 @@ contract LibRainDeployCloneSnapshotRegistryBeaconProxyTest is Test, RainDeploySu
         );
         params.beaconPerNetwork =
             LibRegistryBeaconProxyTest.alsoOn(vm, params, perNetworkCloneChainIds(), params.beaconPerNetwork[0].beacon);
-        sExternalDeployments.push(LibExternalDeployments.deployedNow(params.factory));
-        sExternalDeployments.push(LibExternalDeployments.deployedNow(params.registry));
+        DeployDependency[] memory declared = LibRegistryBeaconProxyTest.dependenciesOf(params);
+        for (uint256 i = 0; i < declared.length; i++) {
+            sExternalDeployments.push(declared[i]);
+        }
         DeploySuite memory suite =
         LibRainDeployCloneMechanism.registryBeaconProxyCandidate(
             LibRegistryBeaconProxyTest.declared(

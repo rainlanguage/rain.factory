@@ -69,9 +69,20 @@ library LibRegistryBeaconProxyTest {
         internal
         returns (RegistryBeaconOnNetwork memory)
     {
-        bytes memory proxyRuntimeCode = LibRainDeployRegistryBeaconProxy.registryBeaconProxyRuntimeCode(
-            vm, params, entry.beacon, entry.implementation, entry.implementation.code
-        );
+        return withProxyCode(vm, params, entry, entry.implementation.code);
+    }
+
+    /// `withProxyCode` simulating the entry's implementation with `implementationCode`.
+    function withProxyCode(
+        Vm vm,
+        RegistryBeaconProxyParams memory params,
+        RegistryBeaconOnNetwork memory entry,
+        bytes memory implementationCode
+    ) internal returns (RegistryBeaconOnNetwork memory) {
+        bytes memory proxyRuntimeCode =
+            LibRainDeployRegistryBeaconProxy.registryBeaconProxyRuntimeCode(
+                    vm, params, entry.beacon, entry.implementation, implementationCode
+                );
         return RegistryBeaconOnNetwork({
             chainId: entry.chainId,
             beacon: entry.beacon,

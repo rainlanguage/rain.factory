@@ -145,8 +145,9 @@ contract LibRainDeployRegistryBeaconProxyTest is Test {
         RegistryBeaconProxyParams memory params = unlivedParams();
         params.beaconPerNetwork = threeChains();
         for (uint256 i = 0; i < params.beaconPerNetwork.length; i++) {
-            params.beaconPerNetwork[i] =
-                LibRegistryBeaconProxyTest.withProxyCode(vm, params, params.beaconPerNetwork[i]);
+            params.beaconPerNetwork[i] = LibRegistryBeaconProxyTest.withProxyCode(
+                vm, params, params.beaconPerNetwork[i], type(MockCloneableV2).runtimeCode
+            );
         }
         return params;
     }

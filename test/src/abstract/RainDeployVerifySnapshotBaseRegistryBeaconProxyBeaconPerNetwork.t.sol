@@ -60,10 +60,7 @@ contract RainDeployVerifySnapshotBaseRegistryBeaconProxyBeaconPerNetworkTest is 
         LibRainDeployDeclaration.extend(d);
         LibRainDeployDeclaration.setNetworks(d, networks());
         LibRainDeployCloneMechanism.extend(d);
-        DeployDependency[] memory externals = new DeployDependency[](2);
-        externals[0] = LibExternalDeployments.deployedNow(params.factory);
-        externals[1] = LibExternalDeployments.deployedNow(params.registry);
-        LibExternalDeployments.add(d, externals);
+        LibExternalDeployments.add(d, LibRegistryBeaconProxyTest.dependenciesOf(params));
         DeployCandidate[] memory candidates = new DeployCandidate[](1);
         candidates[0] = abi.decode(sCandidateData, (DeployCandidate));
         LibRainDeployDeclaration.addCandidates(d, candidates);

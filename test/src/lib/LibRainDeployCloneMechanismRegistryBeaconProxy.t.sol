@@ -61,8 +61,10 @@ contract LibRainDeployCloneMechanismRegistryBeaconProxyTest is Test {
             LibRegistryBeaconProxyTest.live(vm, address(new MockCloneableV2()), address(this), TEST_DATA, TEST_SALT);
         params.beaconPerNetwork =
             LibRegistryBeaconProxyTest.alsoOn(vm, params, perNetworkCloneChainIds(), params.beaconPerNetwork[0].beacon);
-        sDeploy.addExternalDeployment(LibExternalDeployments.deployedNow(params.factory));
-        sDeploy.addExternalDeployment(LibExternalDeployments.deployedNow(params.registry));
+        DeployDependency[] memory declared = LibRegistryBeaconProxyTest.dependenciesOf(params);
+        for (uint256 i = 0; i < declared.length; i++) {
+            sDeploy.addExternalDeployment(declared[i]);
+        }
         return params;
     }
 
@@ -360,7 +362,7 @@ contract LibRainDeployCloneMechanismRegistryBeaconProxyTest is Test {
 
         for (uint256 missing = 0; missing < required.length; missing++) {
             DeploySuite memory suite = abi.decode(abi.encode(declared), (DeploySuite));
-            DeployDependency[] memory kept = new DeployDependency[](1);
+            DeployDependency[] memory kept = new DeployDependency[](declared.dependencies.length - 1);
             uint256 k = 0;
             for (uint256 i = 0; i < declared.dependencies.length; i++) {
                 if (declared.dependencies[i].deployedAddress != required[missing]) {
@@ -368,7 +370,7 @@ contract LibRainDeployCloneMechanismRegistryBeaconProxyTest is Test {
                     k++;
                 }
             }
-            assertEq(k, 1);
+            assertEq(k, declared.dependencies.length - 1);
             suite.dependencies = kept;
 
             bytes memory refusal =

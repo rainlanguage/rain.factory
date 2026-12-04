@@ -18,6 +18,7 @@ import {MockOriginOwnedCloneable} from "../../concrete/MockOriginOwnedCloneable.
 import {OriginOwnedCloneDeploy, originOwnedCloneNetworks} from "../../concrete/OriginOwnedCloneDeploy.sol";
 import {LibExternalDeployments} from "../../lib/LibExternalDeployments.sol";
 import {LibRegistryBeaconProxyTest} from "../../lib/LibRegistryBeaconProxyTest.sol";
+import {DeployDependency} from "rain-deploy-0.1.47/src/lib/LibRainDeploy.sol";
 
 /// @title RainDeployBroadcastRegistryBeaconProxyTest
 /// @notice The local step and the seat check over a registry beacon proxy suite on Arbitrum One and Base whose
@@ -57,8 +58,10 @@ contract RainDeployBroadcastRegistryBeaconProxyTest is Test {
         .snapshot;
         suite.networks = originOwnedCloneNetworks();
         sSuiteData = abi.encode(suite);
-        sDeploy.addExternalDeployment(LibExternalDeployments.deployedNow(params.factory));
-        sDeploy.addExternalDeployment(LibExternalDeployments.deployedNow(params.registry));
+        DeployDependency[] memory declared = LibRegistryBeaconProxyTest.dependenciesOf(params);
+        for (uint256 i = 0; i < declared.length; i++) {
+            sDeploy.addExternalDeployment(declared[i]);
+        }
     }
 
     function storedParams() internal view returns (RegistryBeaconProxyParams memory) {
