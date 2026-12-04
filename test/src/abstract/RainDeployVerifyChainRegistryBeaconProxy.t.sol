@@ -4,7 +4,7 @@ pragma solidity =0.8.25;
 
 import {UpgradeableBeacon} from "@openzeppelin-contracts-5.7.0/proxy/beacon/UpgradeableBeacon.sol";
 import {DeploySuite} from "rain-deploy-0.1.47/src/abstract/RainDeploySuitesBase.sol";
-import {LibRainDeploy} from "rain-deploy-0.1.47/src/lib/LibRainDeploy.sol";
+import {DeployDependency, LibRainDeploy} from "rain-deploy-0.1.47/src/lib/LibRainDeploy.sol";
 import {LibRainDeployCloneMechanism} from "../../../src/lib/LibRainDeployCloneMechanism.sol";
 import {
     LibRainDeployRegistryBeaconProxy,
@@ -57,8 +57,10 @@ contract RainDeployVerifyChainRegistryBeaconProxyTest is PerNetworkCloneBeaconVe
         vm.makePersistent(params.factory);
         vm.makePersistent(params.registry);
         vm.makePersistent(sBeacon);
-        sExternalDeployments.push(LibExternalDeployments.deployedNow(params.factory));
-        sExternalDeployments.push(LibExternalDeployments.deployedNow(params.registry));
+        DeployDependency[] memory declared = LibRegistryBeaconProxyTest.dependenciesOf(params);
+        for (uint256 i = 0; i < declared.length; i++) {
+            sExternalDeployments.push(declared[i]);
+        }
         sExternalDeployments.push(LibExternalDeployments.deployedNow(sBeacon));
     }
 

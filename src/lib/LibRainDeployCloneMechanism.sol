@@ -491,7 +491,8 @@ library LibRainDeployCloneMechanism {
     }
 
     /// @param suite A registry beacon proxy suite.
-    /// @return Its factory call, its factory and registry checked among its dependencies.
+    /// @return Its factory call, its factory, registry and every implementation its beacons serve checked among its
+    /// dependencies.
     function registryBeaconProxyParams(DeploySuite memory suite)
         internal
         pure
@@ -500,6 +501,12 @@ library LibRainDeployCloneMechanism {
         RegistryBeaconProxyParams memory params = abi.decode(payload(suite), (RegistryBeaconProxyParams));
         LibRainDeployClone.checkDependencyDeclared(params.factory, suite.dependencies);
         LibRainDeployClone.checkDependencyDeclared(params.registry, suite.dependencies);
+        for (uint256 i = 0; i < params.beaconPerNetwork.length; i++) {
+            // slither-disable-next-line unused-return
+            LibRainDeployRegistryBeaconProxy.implementationRuntimeCode(
+                suite.dependencies, params.beaconPerNetwork[i].implementation
+            );
+        }
         return params;
     }
 

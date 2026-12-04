@@ -65,10 +65,7 @@ contract RainDeployVerifyChainRegistryBeaconProxyBeaconPerNetworkTest is RainDep
         LibRainDeployDeclaration.extend(d);
         LibRainDeployDeclaration.setNetworks(d, networks());
         LibRainDeployCloneMechanism.extend(d);
-        DeployDependency[] memory externals = new DeployDependency[](2);
-        externals[0] = LibExternalDeployments.deployedNow(params.factory);
-        externals[1] = LibExternalDeployments.deployedNow(params.registry);
-        LibExternalDeployments.add(d, externals);
+        LibExternalDeployments.add(d, LibRegistryBeaconProxyTest.dependenciesOf(params));
         DeployCandidate[] memory candidates = new DeployCandidate[](1);
         candidates[0] = abi.decode(sCandidateData, (DeployCandidate));
         LibRainDeployDeclaration.addCandidates(d, candidates);
@@ -139,7 +136,7 @@ contract RainDeployVerifyChainRegistryBeaconProxyBeaconPerNetworkTest is RainDep
             RegistryBeaconOnNetwork memory onNetwork = params.beaconPerNetwork[i];
             bindOn(params, configs[i], onNetwork.beacon);
             bytes memory simulated = LibRainDeployRegistryBeaconProxy.registryBeaconProxyRuntimeCodeOnNetwork(
-                vm, params, configs[i].chainId
+                vm, params, LibRegistryBeaconProxyTest.dependenciesOf(params), configs[i].chainId
             );
             address proxy = ICloneableFactoryV7(params.factory)
                 .registryBeaconProxy(params.registry, params.authority, params.beaconName, params.data, params.salt);

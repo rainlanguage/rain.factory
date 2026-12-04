@@ -47,8 +47,7 @@ contract LibRainDeployRegistryBeaconProxyProxyCodeRecordTest is Test {
                     codeHash: keccak256(abi.encode(chainIds[i])),
                     proxyCodeHash: bytes32(0),
                     proxyRuntimeCode: "",
-                    implementation: implementation,
-                    implementationRuntimeCode: implementation.code
+                    implementation: implementation
                 })
             );
         }
@@ -180,18 +179,69 @@ contract LibRainDeployRegistryBeaconProxyProxyCodeRecordTest is Test {
         );
     }
 
-    function testEmptyImplementationCodeOnOneChainIsRefusedEverywhere(uint8 at) external {
+    /// Entry `k`'s implementation dropped from `goodSuite`'s dependencies, or declared with no code when `empty`.
+    function withoutImplementation(uint256 k, bool empty) internal view returns (DeploySuite memory) {
+        DeploySuite memory suite = goodSuite();
+        address implementation = threeChains().beaconPerNetwork[k].implementation;
+        for (uint256 i = 0; i < suite.dependencies.length; i++) {
+            if (suite.dependencies[i].deployedAddress == implementation) {
+                if (empty) {
+                    suite.dependencies[i].runtimeCode = "";
+                } else {
+                    suite.dependencies[i].deployedAddress = address(0xDEAD);
+                }
+            }
+        }
+        return suite;
+    }
+
+    function testAnImplementationNotAmongTheDependenciesIsRefused(uint8 at, bool empty) external {
         uint256 k = at % 3;
-        RegistryBeaconProxyParams memory spoiled = threeChains();
-        spoiled.beaconPerNetwork[k].implementationRuntimeCode = "";
-        expectRefusedEverywhere(
-            spoiled,
-            k,
+        DeploySuite memory suite = withoutImplementation(k, empty);
+        uint256 chainId = threeChains().beaconPerNetwork[(k + 1) % 3].chainId;
+        bytes memory refusal = abi.encodeWithSelector(
+            LibRainDeployRegistryBeaconProxy.RegistryBeaconProxyImplementationUndeclared.selector,
+            threeChains().beaconPerNetwork[k].implementation
+        );
+        vm.expectRevert(refusal);
+        this.externalExpectedBytecodeHash(suite, chainId);
+        vm.expectRevert(refusal);
+        this.externalDeployParams(suite, chainId, suite.storedDeployedAddress);
+    }
+
+    function testGoodSuiteDeclaresEachImplementationWithItsCode() external view {
+        DeploySuite memory suite = goodSuite();
+        RegistryBeaconProxyParams memory params = threeChains();
+        assertEq(suite.dependencies.length, 5, "dependencies");
+        for (uint256 i = 0; i < 3; i++) {
+            assertEq(suite.dependencies[2 + i].deployedAddress, params.beaconPerNetwork[i].implementation, "address");
+            assertEq(suite.dependencies[2 + i].runtimeCode, type(MockCloneableV2).runtimeCode, "code");
+        }
+    }
+
+    function testDeployStepLocallyRefusesAnImplementationWithNoCode(uint8 at) external {
+        uint256 k = at % 3;
+        RegistryBeaconProxyParams memory params = threeChains();
+        address implementation = params.beaconPerNetwork[k].implementation;
+        vm.chainId(params.beaconPerNetwork[k].chainId);
+        vm.etch(implementation, "");
+        vm.expectRevert(
             abi.encodeWithSelector(
-                LibRainDeployRegistryBeaconProxy.RegistryBeaconProxyImplementationCodeNotDeclared.selector,
-                spoiled.beaconPerNetwork[k].chainId
+                LibRainDeployRegistryBeaconProxy.RegistryBeaconProxyImplementationNotPlaced.selector,
+                params.beaconPerNetwork[k].chainId,
+                implementation
             )
         );
+        this.externalDeployStepLocally(abi.encode(params));
+    }
+
+    function testDeployStepLocallyRunsTheImplementationAlreadyPlaced(uint8 at) external {
+        uint256 k = at % 3;
+        RegistryBeaconProxyParams memory params = threeChains();
+        vm.chainId(params.beaconPerNetwork[k].chainId);
+        address proxy = this.externalDeployStepLocally(abi.encode(params));
+        assertEq(MockCloneableV2(proxy).sInitData(), params.data, "init data");
+        assertEq(params.beaconPerNetwork[k].implementation.code, type(MockCloneableV2).runtimeCode, "implementation");
     }
 
     function testStoredRuntimeCodeThatIsNoChainsProxyCodeIsRefused(bytes memory runtimeCode) external {

@@ -61,8 +61,10 @@ contract LibRainDeployCloneMechanismRegistryBeaconProxyTest is Test {
             LibRegistryBeaconProxyTest.live(vm, address(new MockCloneableV2()), address(this), TEST_DATA, TEST_SALT);
         params.beaconPerNetwork =
             LibRegistryBeaconProxyTest.alsoOn(vm, params, perNetworkCloneChainIds(), params.beaconPerNetwork[0].beacon);
-        sDeploy.addExternalDeployment(LibExternalDeployments.deployedNow(params.factory));
-        sDeploy.addExternalDeployment(LibExternalDeployments.deployedNow(params.registry));
+        DeployDependency[] memory declared = LibRegistryBeaconProxyTest.dependenciesOf(params);
+        for (uint256 i = 0; i < declared.length; i++) {
+            sDeploy.addExternalDeployment(declared[i]);
+        }
         return params;
     }
 
@@ -89,7 +91,7 @@ contract LibRainDeployCloneMechanismRegistryBeaconProxyTest is Test {
     }
 
     /// `proxy` with a coherent per-chain code record: at least one entry, distinct chain ids, each entry's non-empty
-    /// proxy code under its hash and non-empty implementation code, and the stored runtime code entry `pick`'s.
+    /// proxy code under its hash, and the stored runtime code entry `pick`'s.
     function coherent(RegistryBeaconProxyDeploy memory proxy, uint256 pick) internal pure {
         if (proxy.beaconPerNetwork.length == 0) {
             proxy.beaconPerNetwork = new RegistryBeaconOnNetwork[](1);
@@ -101,9 +103,6 @@ contract LibRainDeployCloneMechanismRegistryBeaconProxyTest is Test {
                 entry.proxyRuntimeCode = abi.encodePacked(i);
             }
             entry.proxyCodeHash = keccak256(entry.proxyRuntimeCode);
-            if (entry.implementationRuntimeCode.length == 0) {
-                entry.implementationRuntimeCode = abi.encodePacked(i);
-            }
         }
         proxy.runtimeCode = proxy.beaconPerNetwork[pick % proxy.beaconPerNetwork.length].proxyRuntimeCode;
     }
@@ -363,7 +362,7 @@ contract LibRainDeployCloneMechanismRegistryBeaconProxyTest is Test {
 
         for (uint256 missing = 0; missing < required.length; missing++) {
             DeploySuite memory suite = abi.decode(abi.encode(declared), (DeploySuite));
-            DeployDependency[] memory kept = new DeployDependency[](1);
+            DeployDependency[] memory kept = new DeployDependency[](declared.dependencies.length - 1);
             uint256 k = 0;
             for (uint256 i = 0; i < declared.dependencies.length; i++) {
                 if (declared.dependencies[i].deployedAddress != required[missing]) {
@@ -371,7 +370,7 @@ contract LibRainDeployCloneMechanismRegistryBeaconProxyTest is Test {
                     k++;
                 }
             }
-            assertEq(k, 1);
+            assertEq(k, declared.dependencies.length - 1);
             suite.dependencies = kept;
 
             bytes memory refusal =

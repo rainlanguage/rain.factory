@@ -60,10 +60,7 @@ contract RainDeployVerifySnapshotBaseRegistryBeaconProxyBeaconPerNetworkTest is 
         LibRainDeployDeclaration.extend(d);
         LibRainDeployDeclaration.setNetworks(d, networks());
         LibRainDeployCloneMechanism.extend(d);
-        DeployDependency[] memory externals = new DeployDependency[](2);
-        externals[0] = LibExternalDeployments.deployedNow(params.factory);
-        externals[1] = LibExternalDeployments.deployedNow(params.registry);
-        LibExternalDeployments.add(d, externals);
+        LibExternalDeployments.add(d, LibRegistryBeaconProxyTest.dependenciesOf(params));
         DeployCandidate[] memory candidates = new DeployCandidate[](1);
         candidates[0] = abi.decode(sCandidateData, (DeployCandidate));
         LibRainDeployDeclaration.addCandidates(d, candidates);
@@ -110,7 +107,9 @@ contract RainDeployVerifySnapshotBaseRegistryBeaconProxyBeaconPerNetworkTest is 
 
     /// `params`'s proxy code on `chainId`.
     function codeOn(RegistryBeaconProxyParams memory params, uint256 chainId) internal returns (bytes memory) {
-        return LibRainDeployRegistryBeaconProxy.registryBeaconProxyRuntimeCodeOnNetwork(vm, params, chainId);
+        return LibRainDeployRegistryBeaconProxy.registryBeaconProxyRuntimeCodeOnNetwork(
+            vm, params, LibRegistryBeaconProxyTest.dependenciesOf(params), chainId
+        );
     }
 
     function externalDeriveDeployment(DeploySuite memory suite) external returns (DerivedDeploy memory) {
