@@ -139,7 +139,7 @@ contract RainDeployVerifyChainRegistryBeaconProxyBeaconPerNetworkTest is RainDep
             RegistryBeaconOnNetwork memory onNetwork = params.beaconPerNetwork[i];
             bindOn(params, configs[i], onNetwork.beacon);
             bytes memory simulated = LibRainDeployRegistryBeaconProxy.registryBeaconProxyRuntimeCodeOnNetwork(
-                vm, params, configs[i].chainId
+                vm, params, LibRegistryBeaconProxyTest.dependenciesOf(params), configs[i].chainId
             );
             address proxy = ICloneableFactoryV7(params.factory)
                 .registryBeaconProxy(params.registry, params.authority, params.beaconName, params.data, params.salt);

@@ -89,7 +89,7 @@ contract LibRainDeployCloneMechanismRegistryBeaconProxyTest is Test {
     }
 
     /// `proxy` with a coherent per-chain code record: at least one entry, distinct chain ids, each entry's non-empty
-    /// proxy code under its hash and non-empty implementation code, and the stored runtime code entry `pick`'s.
+    /// proxy code under its hash, and the stored runtime code entry `pick`'s.
     function coherent(RegistryBeaconProxyDeploy memory proxy, uint256 pick) internal pure {
         if (proxy.beaconPerNetwork.length == 0) {
             proxy.beaconPerNetwork = new RegistryBeaconOnNetwork[](1);
@@ -101,9 +101,6 @@ contract LibRainDeployCloneMechanismRegistryBeaconProxyTest is Test {
                 entry.proxyRuntimeCode = abi.encodePacked(i);
             }
             entry.proxyCodeHash = keccak256(entry.proxyRuntimeCode);
-            if (entry.implementationRuntimeCode.length == 0) {
-                entry.implementationRuntimeCode = abi.encodePacked(i);
-            }
         }
         proxy.runtimeCode = proxy.beaconPerNetwork[pick % proxy.beaconPerNetwork.length].proxyRuntimeCode;
     }

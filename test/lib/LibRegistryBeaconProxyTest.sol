@@ -70,7 +70,7 @@ library LibRegistryBeaconProxyTest {
         returns (RegistryBeaconOnNetwork memory)
     {
         bytes memory proxyRuntimeCode = LibRainDeployRegistryBeaconProxy.registryBeaconProxyRuntimeCode(
-            vm, params, entry.beacon, entry.implementation, entry.implementationRuntimeCode
+            vm, params, entry.beacon, entry.implementation, entry.implementation.code
         );
         return RegistryBeaconOnNetwork({
             chainId: entry.chainId,
@@ -78,8 +78,7 @@ library LibRegistryBeaconProxyTest {
             codeHash: entry.codeHash,
             proxyCodeHash: keccak256(proxyRuntimeCode),
             proxyRuntimeCode: proxyRuntimeCode,
-            implementation: entry.implementation,
-            implementationRuntimeCode: entry.implementationRuntimeCode
+            implementation: entry.implementation
         });
     }
 
@@ -106,8 +105,7 @@ library LibRegistryBeaconProxyTest {
                 codeHash: beacon.codehash,
                 proxyCodeHash: bytes32(0),
                 proxyRuntimeCode: "",
-                implementation: implementation,
-                implementationRuntimeCode: implementation.code
+                implementation: implementation
             })
         );
     }
@@ -174,7 +172,32 @@ library LibRegistryBeaconProxyTest {
         return beaconPerNetwork;
     }
 
-    /// `params` declared, its factory and registry its dependencies with the code they hold now.
+    /// `params`'s factory, registry and each distinct implementation its beacons serve, with the code they hold now.
+    /// @param params The factory call.
+    /// @return The dependencies.
+    function dependenciesOf(RegistryBeaconProxyParams memory params) internal view returns (DeployDependency[] memory) {
+        DeployDependency[] memory dependencies = new DeployDependency[](2 + params.beaconPerNetwork.length);
+        dependencies[0] = DeployDependency({deployedAddress: params.factory, runtimeCode: params.factory.code});
+        dependencies[1] = DeployDependency({deployedAddress: params.registry, runtimeCode: params.registry.code});
+        uint256 count = 2;
+        for (uint256 i = 0; i < params.beaconPerNetwork.length; i++) {
+            address implementation = params.beaconPerNetwork[i].implementation;
+            bool seen = false;
+            for (uint256 j = 2; j < count; j++) {
+                seen = seen || dependencies[j].deployedAddress == implementation;
+            }
+            if (!seen) {
+                dependencies[count++] =
+                    DeployDependency({deployedAddress: implementation, runtimeCode: implementation.code});
+            }
+        }
+        assembly ("memory-safe") {
+            mstore(dependencies, count)
+        }
+        return dependencies;
+    }
+
+    /// `params` declared, its `dependenciesOf` its dependencies.
     /// @param suite The suite key.
     /// @param params The factory call.
     /// @param runtimeCode The proxy's declared runtime code.
@@ -184,9 +207,7 @@ library LibRegistryBeaconProxyTest {
         view
         returns (RegistryBeaconProxyDeploy memory)
     {
-        DeployDependency[] memory dependencies = new DeployDependency[](2);
-        dependencies[0] = DeployDependency({deployedAddress: params.factory, runtimeCode: params.factory.code});
-        dependencies[1] = DeployDependency({deployedAddress: params.registry, runtimeCode: params.registry.code});
+        DeployDependency[] memory dependencies = dependenciesOf(params);
         return RegistryBeaconProxyDeploy({
             suite: suite,
             factory: params.factory,
@@ -207,7 +228,7 @@ library LibRegistryBeaconProxyTest {
     /// @return The proxy's runtime code.
     function runtimeOf(Vm vm, RegistryBeaconProxyParams memory params) internal returns (bytes memory) {
         return LibRainDeployRegistryBeaconProxy.registryBeaconProxyRuntimeCodeOnNetwork(
-            vm, params, params.beaconPerNetwork[0].chainId
+            vm, params, dependenciesOf(params), params.beaconPerNetwork[0].chainId
         );
     }
 }
