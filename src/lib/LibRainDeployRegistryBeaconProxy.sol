@@ -257,9 +257,14 @@ library LibRainDeployRegistryBeaconProxy {
             }
         } catch {}
         vm.warp(moment + 1);
-        vm.prank(params.authority);
+        (VmSafe.CallerMode mode, address sender, address origin) = vm.readCallers();
+        vm.startPrank(params.authority, origin);
         IConfigRegistryV5(params.registry)
             .registerV5(params.authority, params.beaconName, "address", abi.encode(beacon), "");
+        vm.stopPrank();
+        if (mode == VmSafe.CallerMode.RecurrentPrank) {
+            vm.startPrank(sender, origin);
+        }
     }
 
     /// Refuses `RegistryBeaconProxyBeaconMismatch` unless the binding on the current network resolves to the
