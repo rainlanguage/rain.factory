@@ -2,6 +2,7 @@
 // SPDX-FileCopyrightText: Copyright (c) 2020 Rain Open Source Software Ltd
 pragma solidity =0.8.25;
 
+import {ERC1967Utils} from "@openzeppelin-contracts-5.7.0/proxy/ERC1967/ERC1967Utils.sol";
 import {Test} from "forge-std-1.17.0/src/Test.sol";
 import {Vm} from "forge-std-1.17.0/src/Vm.sol";
 import {UpgradeableBeacon} from "@openzeppelin-contracts-5.7.0/proxy/beacon/UpgradeableBeacon.sol";
@@ -266,6 +267,11 @@ contract LibRainDeployCloneMechanismRegistryBeaconProxyTest is Test {
         vm.expectCall(params.registry, bytes(""), 0);
         sDeploy.externalDeployLocallyOnChain(vm, suite);
         assertEq(suite.storedDeployedAddress.code, suite.storedRuntimeCode);
+        assertEq(
+            vm.load(suite.storedDeployedAddress, ERC1967Utils.BEACON_SLOT),
+            bytes32(uint256(uint160(LibRainDeployRegistryBeaconProxy.beaconOnNetwork(params, 137).beacon))),
+            "beacon slot"
+        );
     }
 
     function expectCreationCodeRefused(DeploySuite memory suite, bytes memory creationCode) internal {

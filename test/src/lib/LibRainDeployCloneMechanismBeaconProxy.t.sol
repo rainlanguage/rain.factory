@@ -2,6 +2,7 @@
 // SPDX-FileCopyrightText: Copyright (c) 2020 Rain Open Source Software Ltd
 pragma solidity =0.8.25;
 
+import {ERC1967Utils} from "@openzeppelin-contracts-5.7.0/proxy/ERC1967/ERC1967Utils.sol";
 import {Test} from "forge-std-1.17.0/src/Test.sol";
 import {Vm} from "forge-std-1.17.0/src/Vm.sol";
 import {UpgradeableBeacon} from "@openzeppelin-contracts-5.7.0/proxy/beacon/UpgradeableBeacon.sol";
@@ -264,6 +265,7 @@ contract LibRainDeployCloneMechanismBeaconProxyTest is Test {
         assertEq(deployed[0].code, suite.storedRuntimeCode);
         address beacon = abi.decode(LibRainDeployCloneMechanism.payload(suite), (CloneParams)).implementation;
         assertEq(beacon.code, suite.dependencies[1].runtimeCode);
+        assertEq(vm.load(deployed[0], ERC1967Utils.BEACON_SLOT), bytes32(uint256(uint160(beacon))), "beacon slot");
     }
 
     /// A per-network beacon proxy deploys locally to each network's address.

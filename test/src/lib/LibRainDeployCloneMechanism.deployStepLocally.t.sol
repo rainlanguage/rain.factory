@@ -2,6 +2,7 @@
 // SPDX-FileCopyrightText: Copyright (c) 2020 Rain Open Source Software Ltd
 pragma solidity =0.8.25;
 
+import {ERC1967Utils} from "@openzeppelin-contracts-5.7.0/proxy/ERC1967/ERC1967Utils.sol";
 import {Test} from "forge-std-1.17.0/src/Test.sol";
 import {VmSafe} from "forge-std-1.17.0/src/Vm.sol";
 import {IERC5313} from "@openzeppelin-contracts-5.7.0/interfaces/IERC5313.sol";
@@ -139,14 +140,15 @@ contract LibRainDeployCloneMechanismDeployStepLocallyTest is Test {
         .snapshot;
     }
 
-    /// The real step's address, code and owner, its state reverted.
-    function broadcastStep(DeploySuite memory suite) internal returns (address, bytes memory, address) {
+    /// The real step's address, code, owner and ERC-1967 beacon slot, its state reverted.
+    function broadcastStep(DeploySuite memory suite) internal returns (address, bytes memory, address, bytes32) {
         uint256 state = vm.snapshotState();
         address deployed = this.externalDeployStep(suite);
         bytes memory code = deployed.code;
         address seated = IERC5313(deployed).owner();
+        bytes32 beaconSlot = vm.load(deployed, ERC1967Utils.BEACON_SLOT);
         assertTrue(vm.revertToState(state));
-        return (deployed, code, seated);
+        return (deployed, code, seated, beaconSlot);
     }
 
     function localStep(DeploySuite memory suite) internal returns (address) {
@@ -165,11 +167,12 @@ contract LibRainDeployCloneMechanismDeployStepLocallyTest is Test {
 
     function checkLocalStepMatchesBroadcastStep(DeploySuite memory suite, bytes32 id) internal returns (address) {
         assertEq(LibRainDeployCloneMechanism.mechanismTag(suite.mechanismData), id);
-        (address deployed, bytes memory code, address seated) = broadcastStep(suite);
+        (address deployed, bytes memory code, address seated, bytes32 beaconSlot) = broadcastStep(suite);
         address local = localStep(suite);
         assertEq(local, deployed);
         assertEq(local.code, code);
         assertEq(IERC5313(local).owner(), seated);
+        assertEq(vm.load(local, ERC1967Utils.BEACON_SLOT), beaconSlot, "beacon slot");
         return local;
     }
 
@@ -221,6 +224,7 @@ contract LibRainDeployCloneMechanismDeployStepLocallyTest is Test {
             registryBeaconProxySuite(abi.encode(owner)), REGISTRY_BEACON_PROXY_MECHANISM
         );
         assertEq(IERC5313(local).owner(), owner);
+        assertNotEq(vm.load(local, ERC1967Utils.BEACON_SLOT), bytes32(0), "beacon slot written");
     }
 
     function testCloneLocalStepSeatsTheDeployKeyAsTheBroadcastStepDoes() external {

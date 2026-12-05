@@ -6,6 +6,7 @@ import {Vm, VmSafe} from "forge-std-1.17.0/src/Vm.sol";
 import {console2} from "forge-std-1.17.0/src/console2.sol";
 import {IERC5313} from "@openzeppelin-contracts-5.7.0/interfaces/IERC5313.sol";
 import {UpgradeableBeacon} from "@openzeppelin-contracts-5.7.0/proxy/beacon/UpgradeableBeacon.sol";
+import {ERC1967Utils} from "@openzeppelin-contracts-5.7.0/proxy/ERC1967/ERC1967Utils.sol";
 import {ICloneableFactoryV7} from "../interface/ICloneableFactoryV7.sol";
 import {LibICloneableFactoryV7} from "./LibICloneableFactoryV7.sol";
 import {LibICloneableFactoryV5} from "./LibICloneableFactoryV5.sol";
@@ -249,6 +250,17 @@ library LibRainDeployRegistryBeaconProxy {
         return runtimeCode;
     }
 
+    /// Etches `runtimeCode` at `proxy` and writes `beacon` to its ERC-1967 beacon slot, which a beacon proxy's
+    /// constructor writes and its runtime code does not, so the proxy reads as one deployed through its constructor.
+    /// @param vm The Vm instance to etch with.
+    /// @param proxy The proxy's address.
+    /// @param runtimeCode The proxy's runtime code.
+    /// @param beacon The beacon the proxy reads.
+    function placeProxy(Vm vm, address proxy, bytes memory runtimeCode, address beacon) internal {
+        vm.etch(proxy, runtimeCode);
+        vm.store(proxy, ERC1967Utils.BEACON_SLOT, bytes32(uint256(uint160(beacon))));
+    }
+
     /// Refuses `RegistryBeaconProxyBeaconMismatch` unless the binding on the current network resolves to the
     /// beacon declared on `chainId`.
     /// @param network The network.
@@ -400,7 +412,7 @@ library LibRainDeployRegistryBeaconProxy {
             revert RegistryBeaconProxyBeaconConstructionFailed(onNetwork.beacon, onNetwork.implementation);
         }
         vm.etch(onNetwork.beacon, beaconCode);
-        vm.etch(proxy, onNetwork.proxyRuntimeCode);
+        placeProxy(vm, proxy, onNetwork.proxyRuntimeCode, onNetwork.beacon);
         // Foundry rejects a single prank under the caller's active startPrank, so it is overridden then restored.
         (VmSafe.CallerMode mode, address sender, address origin) = vm.readCallers();
         vm.startPrank(params.factory, origin);
