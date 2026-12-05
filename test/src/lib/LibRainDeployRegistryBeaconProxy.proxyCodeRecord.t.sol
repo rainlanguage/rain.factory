@@ -4,6 +4,7 @@ pragma solidity =0.8.25;
 
 import {Test} from "forge-std-1.17.0/src/Test.sol";
 import {DeployCandidate, DeploySuite} from "rain-deploy-0.1.47/src/abstract/RainDeploySuitesBase.sol";
+import {ConfigRegistry} from "rain-deploy-0.1.47/src/concrete/ConfigRegistry.sol";
 import {LibRainDeployCloneMechanism} from "../../../src/lib/LibRainDeployCloneMechanism.sol";
 import {
     LibRainDeployRegistryBeaconProxy,
@@ -19,6 +20,8 @@ import {MockCloneableV2} from "../../concrete/MockCloneableV2.sol";
 /// registry beacon proxy suite is read.
 contract LibRainDeployRegistryBeaconProxyProxyCodeRecordTest is Test {
     string constant SUITE = "registry-beacon-proxy";
+
+    address constant BEACON_OWNER = address(0xB0B);
 
     bytes internal sParamsData;
 
@@ -92,6 +95,14 @@ contract LibRainDeployRegistryBeaconProxyProxyCodeRecordTest is Test {
 
     function externalDeployStepLocally(bytes memory paramsData) external returns (address) {
         return LibRainDeployRegistryBeaconProxy.registryBeaconProxyDeployStepLocally(vm, address(this), paramsData);
+    }
+
+    /// Entry `k`'s registry and beacon placed as their constructors leave them, as declared dependencies would be.
+    function placeDependencies(RegistryBeaconProxyParams memory params, uint256 k) internal {
+        vm.etch(params.registry, address(new ConfigRegistry()).code);
+        LibRegistryBeaconProxyTest.placeBeacon(
+            vm, params.beaconPerNetwork[k].beacon, params.beaconPerNetwork[k].implementation, BEACON_OWNER
+        );
     }
 
     function externalCheckBeacon(string memory network, RegistryBeaconProxyParams memory params) external view {
@@ -224,6 +235,7 @@ contract LibRainDeployRegistryBeaconProxyProxyCodeRecordTest is Test {
         RegistryBeaconProxyParams memory params = threeChains();
         address implementation = params.beaconPerNetwork[k].implementation;
         vm.chainId(params.beaconPerNetwork[k].chainId);
+        placeDependencies(params, k);
         vm.etch(implementation, "");
         vm.expectRevert(
             abi.encodeWithSelector(
@@ -239,6 +251,7 @@ contract LibRainDeployRegistryBeaconProxyProxyCodeRecordTest is Test {
         uint256 k = at % 3;
         RegistryBeaconProxyParams memory params = threeChains();
         vm.chainId(params.beaconPerNetwork[k].chainId);
+        placeDependencies(params, k);
         address proxy = this.externalDeployStepLocally(abi.encode(params));
         assertEq(MockCloneableV2(proxy).sInitData(), params.data, "init data");
         assertEq(params.beaconPerNetwork[k].implementation.code, type(MockCloneableV2).runtimeCode, "implementation");
