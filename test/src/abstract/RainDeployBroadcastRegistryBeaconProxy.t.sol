@@ -5,8 +5,8 @@ pragma solidity =0.8.25;
 import {Test} from "forge-std-1.17.0/src/Test.sol";
 import {IERC5313} from "@openzeppelin-contracts-5.7.0/interfaces/IERC5313.sol";
 import {UpgradeableBeacon} from "@openzeppelin-contracts-5.7.0/proxy/beacon/UpgradeableBeacon.sol";
-import {SuiteSeatsDeployKey} from "rain-deploy-0.1.47/src/abstract/RainDeployBroadcast.sol";
-import {DeploySuite} from "rain-deploy-0.1.47/src/abstract/RainDeploySuitesBase.sol";
+import {SuiteSeatsDeployKey} from "rain-deploy-0.1.50/src/abstract/RainDeployBroadcast.sol";
+import {DeploySuite} from "rain-deploy-0.1.50/src/abstract/RainDeploySuitesBase.sol";
 import {LibRainDeployCloneMechanism} from "../../../src/lib/LibRainDeployCloneMechanism.sol";
 import {
     LibRainDeployRegistryBeaconProxy,
@@ -18,7 +18,7 @@ import {MockOriginOwnedCloneable} from "../../concrete/MockOriginOwnedCloneable.
 import {OriginOwnedCloneDeploy, originOwnedCloneNetworks} from "../../concrete/OriginOwnedCloneDeploy.sol";
 import {LibExternalDeployments} from "../../lib/LibExternalDeployments.sol";
 import {LibRegistryBeaconProxyTest} from "../../lib/LibRegistryBeaconProxyTest.sol";
-import {DeployDependency} from "rain-deploy-0.1.47/src/lib/LibRainDeploy.sol";
+import {DeployDependency} from "rain-deploy-0.1.50/src/lib/LibRainDeploy.sol";
 
 /// @title RainDeployBroadcastRegistryBeaconProxyTest
 /// @notice The local step and the seat check over a registry beacon proxy suite on Arbitrum One and Base whose

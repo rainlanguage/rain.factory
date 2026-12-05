@@ -12,9 +12,9 @@ import {
     DeployDependency,
     DeployMechanismHandler,
     DeploySuite
-} from "rain-deploy-0.1.47/src/abstract/RainDeploySuitesBase.sol";
-import {LibRainDeploy} from "rain-deploy-0.1.47/src/lib/LibRainDeploy.sol";
-import {LibRainDeployDeclaration} from "rain-deploy-0.1.47/src/lib/LibRainDeployDeclaration.sol";
+} from "rain-deploy-0.1.50/src/abstract/RainDeploySuitesBase.sol";
+import {LibRainDeploy} from "rain-deploy-0.1.50/src/lib/LibRainDeploy.sol";
+import {LibRainDeployDeclaration} from "rain-deploy-0.1.50/src/lib/LibRainDeployDeclaration.sol";
 import {TestCloneFactory} from "../../../src/test/TestCloneFactory.sol";
 import {CloneDeploy} from "../../../src/lib/LibRainDeployClone.sol";
 import {BeaconProxyDeploy, LibRainDeployBeaconProxy} from "../../../src/lib/LibRainDeployBeaconProxy.sol";
