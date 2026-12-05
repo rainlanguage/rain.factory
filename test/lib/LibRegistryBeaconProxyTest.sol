@@ -31,6 +31,14 @@ library LibRegistryBeaconProxyTest {
         IConfigRegistryV5(registry).registerV5(AUTHORITY, BEACON_NAME, "address", abi.encode(beacon), "");
     }
 
+    /// Constructs an `UpgradeableBeacon` serving `implementation`, owned by `owner`, at `beacon`.
+    function placeBeacon(Vm vm, address beacon, address implementation, address owner) internal {
+        vm.etch(beacon, bytes.concat(type(UpgradeableBeacon).creationCode, abi.encode(implementation, owner)));
+        (bool constructed, bytes memory beaconCode) = beacon.call("");
+        require(constructed, "beacon construction failed");
+        vm.etch(beacon, beaconCode);
+    }
+
     /// A fresh `TestCloneFactory`, `ConfigRegistry` and `UpgradeableBeacon` serving `implementation`, the beacon
     /// bound in the registry and listed for the current chain.
     /// @param vm The Vm instance to prank with.
