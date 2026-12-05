@@ -4,6 +4,7 @@ pragma solidity =0.8.25;
 
 import {Test} from "forge-std-1.17.0/src/Test.sol";
 import {UpgradeableBeacon} from "@openzeppelin-contracts-5.7.0/proxy/beacon/UpgradeableBeacon.sol";
+import {ERC1967Utils} from "@openzeppelin-contracts-5.7.0/proxy/ERC1967/ERC1967Utils.sol";
 import {ICloneableFactoryV7} from "../../../src/interface/ICloneableFactoryV7.sol";
 import {REGISTRY_BEACON_PROXY_CREATION_CODE} from "../../../src/generated/RegistryBeaconProxy.sol";
 import {DelegatedBeacon, ZeroBeaconCodeSize} from "../../../src/lib/LibICloneableFactoryV5.sol";
@@ -849,5 +850,56 @@ contract LibRainDeployRegistryBeaconProxyTest is Test {
             liveParams(address(new MockLongOwnerCloneable()), abi.encode(trailing));
         expectSeatsDeployKey(params);
         this.externalDeployStep(LibRainDeploy.ARBITRUM_ONE, DEPLOYER, abi.encode(params));
+    }
+
+    function externalDeployStepLocally(bytes memory paramsData) external returns (address) {
+        return LibRainDeployRegistryBeaconProxy.registryBeaconProxyDeployStepLocally(vm, address(this), paramsData);
+    }
+
+    function testRegistryBeaconProxyDeployStepLocallyPointsTheProxyAtTheDeclaredBeaconLeftAsPlaced(address owner)
+        external
+    {
+        vm.assume(owner != address(0));
+        address implementation = address(new MockCloneableV2());
+        RegistryBeaconProxyParams memory params =
+            LibRegistryBeaconProxyTest.live(vm, implementation, owner, TEST_DATA, TEST_SALT);
+        address beacon = params.beaconPerNetwork[0].beacon;
+        bytes32 beaconCodeHash = beacon.codehash;
+        address proxy = this.externalDeployStepLocally(abi.encode(params));
+        assertEq(address(uint160(uint256(vm.load(proxy, ERC1967Utils.BEACON_SLOT)))), beacon, "beacon slot");
+        assertEq(UpgradeableBeacon(beacon).owner(), owner, "beacon owner");
+        assertEq(UpgradeableBeacon(beacon).implementation(), implementation, "beacon implementation");
+        assertEq(beacon.codehash, beaconCodeHash, "beacon code");
+        assertEq(MockCloneableV2(proxy).sInitData(), TEST_DATA, "init data");
+    }
+
+    function testRegistryBeaconProxyDeployStepLocallyRefusesAnUnplacedBeacon() external {
+        RegistryBeaconProxyParams memory params = liveParams(address(new MockCloneableV2()), TEST_DATA);
+        address beacon = params.beaconPerNetwork[0].beacon;
+        vm.etch(beacon, "");
+        vm.expectRevert(
+            abi.encodeWithSelector(
+                LibRainDeployRegistryBeaconProxy.RegistryBeaconProxyBeaconNotPlaced.selector, block.chainid, beacon
+            )
+        );
+        this.externalDeployStepLocally(abi.encode(params));
+    }
+
+    function testRegistryBeaconProxyDeployStepLocallyRefusesAProxyWhoseConstructorFails() external {
+        RegistryBeaconProxyParams memory params = liveParams(address(new MockCloneableV2()), TEST_DATA);
+        vm.mockCall(
+            params.beaconPerNetwork[0].beacon,
+            abi.encodeWithSelector(UpgradeableBeacon.implementation.selector),
+            abi.encode(address(0x1A9E))
+        );
+        vm.expectRevert(
+            abi.encodeWithSelector(
+                LibRainDeployRegistryBeaconProxy.RegistryBeaconProxyLocalDeployFailed.selector,
+                params.registry,
+                params.authority,
+                params.beaconName
+            )
+        );
+        this.externalDeployStepLocally(abi.encode(params));
     }
 }

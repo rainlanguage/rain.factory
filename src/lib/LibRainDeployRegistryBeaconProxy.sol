@@ -107,6 +107,11 @@ library LibRainDeployRegistryBeaconProxy {
     /// @param implementation The implementation.
     error RegistryBeaconProxyImplementationNotPlaced(uint256 chainId, address implementation);
 
+    /// Thrown when a local deploy finds no code at the current chain's beacon.
+    /// @param chainId The chain id.
+    /// @param beacon The beacon.
+    error RegistryBeaconProxyBeaconNotPlaced(uint256 chainId, address beacon);
+
     /// Thrown when a chain's proxy runtime code does not hash to its declared proxy code hash.
     /// @param chainId The chain id.
     /// @param declared The declared proxy code hash.
@@ -222,19 +227,7 @@ library LibRainDeployRegistryBeaconProxy {
             revert RegistryBeaconProxyBeaconConstructionFailed(beacon, implementation);
         }
         vm.etch(beacon, beaconCode);
-        uint256 moment = vm.getBlockTimestamp();
-        // slither-disable-next-line unused-return
-        try IConfigRegistryV5(params.registry).getV5(params.authority, params.beaconName) returns (
-            bytes memory, uint256 registeredAt, bytes32
-        ) {
-            if (registeredAt > moment) {
-                moment = registeredAt;
-            }
-        } catch {}
-        vm.warp(moment + 1);
-        vm.prank(params.authority);
-        IConfigRegistryV5(params.registry)
-            .registerV5(params.authority, params.beaconName, "address", abi.encode(beacon), "");
+        registerBeaconLocally(vm, params, beacon);
         bytes memory creationCode = registryBeaconProxyCreationCode(params);
         address proxy;
         assembly ("memory-safe") {
@@ -248,6 +241,31 @@ library LibRainDeployRegistryBeaconProxy {
             revert RegistryBeaconProxyLocalStateNotReverted(state);
         }
         return runtimeCode;
+    }
+
+    /// Binds `beaconName` under `authority` in `params.registry` to `beacon`, as the registry holds it on chain.
+    /// @param vm The Vm instance to warp and prank with.
+    /// @param params The proxy's factory call.
+    /// @param beacon The beacon the binding resolves to.
+    function registerBeaconLocally(Vm vm, RegistryBeaconProxyParams memory params, address beacon) internal {
+        uint256 moment = vm.getBlockTimestamp();
+        // slither-disable-next-line unused-return
+        try IConfigRegistryV5(params.registry).getV5(params.authority, params.beaconName) returns (
+            bytes memory, uint256 registeredAt, bytes32
+        ) {
+            if (registeredAt > moment) {
+                moment = registeredAt;
+            }
+        } catch {}
+        vm.warp(moment + 1);
+        (VmSafe.CallerMode mode, address sender, address origin) = vm.readCallers();
+        vm.startPrank(params.authority, origin);
+        IConfigRegistryV5(params.registry)
+            .registerV5(params.authority, params.beaconName, "address", abi.encode(beacon), "");
+        vm.stopPrank();
+        if (mode == VmSafe.CallerMode.RecurrentPrank) {
+            vm.startPrank(sender, origin);
+        }
     }
 
     /// Etches `runtimeCode` at `proxy` and writes `beacon` to its ERC-1967 beacon slot, which a beacon proxy's
@@ -391,28 +409,28 @@ library LibRainDeployRegistryBeaconProxy {
         return proxy;
     }
 
-    /// `registryBeaconProxyDeployStep` without the broadcast: places the current chain id's beacon serving that chain's
-    /// implementation and that chain's proxy code, then runs `initialize(data)` as the factory. The implementation is
-    /// a dependency, so its code is already etched; `RegistryBeaconProxyImplementationNotPlaced` refuses an empty one.
+    /// `registryBeaconProxyDeployStep` without the broadcast: binds the current chain id's beacon in the registry,
+    /// constructs the proxy from its creation code, then runs `initialize(data)` as the factory. The beacon and its
+    /// implementation are dependencies, placed as constructed; `RegistryBeaconProxyBeaconNotPlaced` and
+    /// `RegistryBeaconProxyImplementationNotPlaced` refuse an empty one.
     function registryBeaconProxyDeployStepLocally(Vm vm, address, bytes memory paramsData) internal returns (address) {
         RegistryBeaconProxyParams memory params = abi.decode(paramsData, (RegistryBeaconProxyParams));
         RegistryBeaconOnNetwork memory onNetwork = beaconOnNetwork(params, block.chainid);
         address proxy = registryBeaconProxyDeployedAddress(params);
+        if (onNetwork.beacon.code.length == 0) {
+            revert RegistryBeaconProxyBeaconNotPlaced(block.chainid, onNetwork.beacon);
+        }
         if (onNetwork.implementation.code.length == 0) {
             revert RegistryBeaconProxyImplementationNotPlaced(block.chainid, onNetwork.implementation);
         }
-        // slither-disable-next-line too-many-digits
-        vm.etch(
-            onNetwork.beacon,
-            bytes.concat(type(UpgradeableBeacon).creationCode, abi.encode(onNetwork.implementation, onNetwork.beacon))
-        );
+        registerBeaconLocally(vm, params, onNetwork.beacon);
+        vm.etch(proxy, registryBeaconProxyCreationCode(params));
         // slither-disable-next-line low-level-calls
-        (bool constructed, bytes memory beaconCode) = onNetwork.beacon.call("");
-        if (!constructed) {
-            revert RegistryBeaconProxyBeaconConstructionFailed(onNetwork.beacon, onNetwork.implementation);
+        (bool proxyConstructed, bytes memory proxyCode) = proxy.call("");
+        if (!proxyConstructed) {
+            revert RegistryBeaconProxyLocalDeployFailed(params.registry, params.authority, params.beaconName);
         }
-        vm.etch(onNetwork.beacon, beaconCode);
-        placeProxy(vm, proxy, onNetwork.proxyRuntimeCode, onNetwork.beacon);
+        vm.etch(proxy, proxyCode);
         // Foundry rejects a single prank under the caller's active startPrank, so it is overridden then restored.
         (VmSafe.CallerMode mode, address sender, address origin) = vm.readCallers();
         vm.startPrank(params.factory, origin);
