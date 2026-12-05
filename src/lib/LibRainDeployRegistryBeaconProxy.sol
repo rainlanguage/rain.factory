@@ -33,8 +33,6 @@ struct RegistryBeaconOnNetwork {
     /// The implementation the beacon serves on this chain, so a local deploy runs the real `initialize(data)`. MUST
     /// be among the suite's dependencies, which carry its runtime code.
     address implementation;
-    /// The owner the beacon has on this chain, so a local deploy constructs the beacon with its real state.
-    address beaconOwner;
 }
 
 /// One contract a repo deploys as a registry beacon proxy.
@@ -107,6 +105,11 @@ library LibRainDeployRegistryBeaconProxy {
     /// @param chainId The chain id.
     /// @param implementation The implementation.
     error RegistryBeaconProxyImplementationNotPlaced(uint256 chainId, address implementation);
+
+    /// Thrown when a local deploy finds no code at the current chain's beacon.
+    /// @param chainId The chain id.
+    /// @param beacon The beacon.
+    error RegistryBeaconProxyBeaconNotPlaced(uint256 chainId, address beacon);
 
     /// Thrown when a chain's proxy runtime code does not hash to its declared proxy code hash.
     /// @param chainId The chain id.
@@ -389,29 +392,20 @@ library LibRainDeployRegistryBeaconProxy {
         return proxy;
     }
 
-    /// `registryBeaconProxyDeployStep` without the broadcast: constructs the current chain id's beacon with that chain's
-    /// implementation and owner, binds it in the registry, constructs the proxy from its creation code, then runs `initialize(data)` as the factory. The implementation is
-    /// a dependency, so its code is already etched; `RegistryBeaconProxyImplementationNotPlaced` refuses an empty one.
+    /// `registryBeaconProxyDeployStep` without the broadcast: binds the current chain id's beacon in the registry,
+    /// constructs the proxy from its creation code, then runs `initialize(data)` as the factory. The beacon and its
+    /// implementation are dependencies, placed as constructed; `RegistryBeaconProxyBeaconNotPlaced` and
+    /// `RegistryBeaconProxyImplementationNotPlaced` refuse an empty one.
     function registryBeaconProxyDeployStepLocally(Vm vm, address, bytes memory paramsData) internal returns (address) {
         RegistryBeaconProxyParams memory params = abi.decode(paramsData, (RegistryBeaconProxyParams));
         RegistryBeaconOnNetwork memory onNetwork = beaconOnNetwork(params, block.chainid);
         address proxy = registryBeaconProxyDeployedAddress(params);
+        if (onNetwork.beacon.code.length == 0) {
+            revert RegistryBeaconProxyBeaconNotPlaced(block.chainid, onNetwork.beacon);
+        }
         if (onNetwork.implementation.code.length == 0) {
             revert RegistryBeaconProxyImplementationNotPlaced(block.chainid, onNetwork.implementation);
         }
-        // slither-disable-next-line too-many-digits
-        vm.etch(
-            onNetwork.beacon,
-            bytes.concat(
-                type(UpgradeableBeacon).creationCode, abi.encode(onNetwork.implementation, onNetwork.beaconOwner)
-            )
-        );
-        // slither-disable-next-line low-level-calls
-        (bool constructed, bytes memory beaconCode) = onNetwork.beacon.call("");
-        if (!constructed) {
-            revert RegistryBeaconProxyBeaconConstructionFailed(onNetwork.beacon, onNetwork.implementation);
-        }
-        vm.etch(onNetwork.beacon, beaconCode);
         registerBeaconLocally(vm, params, onNetwork.beacon);
         vm.etch(proxy, registryBeaconProxyCreationCode(params));
         // slither-disable-next-line low-level-calls
