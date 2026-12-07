@@ -66,7 +66,7 @@ contract RainDeployVerifyDeclarationCloneTest is RainDeployDeclarationChecks {
     }
 
     function externalCheckDependenciesAreTheEmbeddedDeployments() external view {
-        checkDependenciesAreTheEmbeddedDeployments(declaration());
+        checkEmbeddedDeploymentsAreDependencies(declaration());
     }
 
     function testUndeclaredDependencyInMechanismData() external {
