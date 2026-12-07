@@ -10,8 +10,8 @@ import {REGISTRY_BEACON_PROXY_CREATION_CODE} from "../../../src/generated/Regist
 import {DelegatedBeacon, ZeroBeaconCodeSize} from "../../../src/lib/LibICloneableFactoryV5.sol";
 import {BeaconBindingTypeMismatch} from "../../../src/lib/LibICloneableFactoryV7.sol";
 import {TestCloneFactory} from "../../../src/test/TestCloneFactory.sol";
-import {DeployDependency, LibRainDeploy} from "rain-deploy-0.1.51/src/lib/LibRainDeploy.sol";
-import {IConfigRegistryV5} from "rain-deploy-0.1.51/src/interface/IConfigRegistryV5.sol";
+import {DeployDependency, LibRainDeploy} from "rain-deploy-0.1.53/src/lib/LibRainDeploy.sol";
+import {IConfigRegistryV5} from "rain-deploy-0.1.53/src/interface/IConfigRegistryV5.sol";
 import {
     LibRainDeployRegistryBeaconProxy,
     REGISTRY_BEACON_PROXY_ARTIFACT_PATH,
