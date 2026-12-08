@@ -421,20 +421,21 @@ contract RainDeployBroadcastClonePerNetworkTest is ZoltuDeployOrAdopt {
         deploy.externalBroadcastSuite(forkVm, suite, bothNetworks(), 1);
     }
 
-    /// A release recording Arbitrum One alone, under an implementation the repo no longer uses and with nothing
-    /// declared, is broadcast to its recorded Arbitrum One alone.
+    /// A release declaring and recording Arbitrum One alone, under an implementation the repo no longer uses, is
+    /// broadcast to Arbitrum One under its own implementation.
     function testBroadcastToTheRecordedSubsetUnderAMovedImplementation() external {
         UpgradedPerNetworkCloneDeploy deploy = new UpgradedPerNetworkCloneDeploy();
         vm.makePersistent(address(this));
         vm.makePersistent(address(deploy));
 
+        string[] memory networks = new string[](1);
+        networks[0] = LibRainDeploy.ARBITRUM_ONE;
         DeploySuite memory suite = onlyFirstRecordedNetwork(deploy.externalSuiteByName("per-network-clone@0_0_1"));
+        suite.networks = networks;
         CloneNetworks memory clones = abi.decode(LibRainDeployCloneMechanism.payload(suite), (CloneNetworks));
         assertEq(clones.networks.length, 1);
         assertNotEq(clones.implementation, upgradedPerNetworkClone().implementation);
 
-        string[] memory networks = new string[](1);
-        networks[0] = LibRainDeploy.ARBITRUM_ONE;
         vm.createSelectFork(networks[0]);
         vm.makePersistent(zoltuDeployOrAdopt(type(MockCloneFactory).creationCode, type(MockCloneFactory).runtimeCode));
         vm.makePersistent(zoltuDeployOrAdopt(type(MockCloneable).creationCode, type(MockCloneable).runtimeCode));
