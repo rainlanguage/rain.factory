@@ -20,7 +20,7 @@ import {
     perNetworkCloneNetworks,
     perNetworkCloneReleased
 } from "../abstract/PerNetworkCloneDeploys.sol";
-import {LibCloneCandidates} from "../../src/lib/LibCloneCandidates.sol";
+import {LibCloneReleases} from "../lib/LibCloneReleases.sol";
 import {LibExtendedNetworksFixture} from "../lib/LibExtendedNetworksFixture.sol";
 import {LibExternalDeployments} from "../lib/LibExternalDeployments.sol";
 import {exampleCloneDependencies} from "../abstract/ExampleCloneDeploys.sol";
@@ -54,7 +54,7 @@ contract PerNetworkCloneDeploy is PerNetworkCloneDeploys, ExternalDeployBroadcas
         extendCloneLayer(d);
         LibExternalDeployments.add(d, exampleCloneDependencies());
         LibRainDeployDeclaration.addReleased(d, released());
-        LibCloneCandidates.addClones(d, perNetworkCloneDeploys());
+        LibCloneReleases.addClones(d, perNetworkCloneDeploys());
         return d;
     }
 

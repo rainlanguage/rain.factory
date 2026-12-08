@@ -6,7 +6,6 @@ import {Test} from "forge-std-1.17.0/src/Test.sol";
 import {Vm} from "forge-std-1.17.0/src/Vm.sol";
 import {ICloneableFactoryV4} from "../../../src/interface/deprecated/ICloneableFactoryV4.sol";
 import {
-    DeployCandidate,
     DeployDeclaration,
     DeploySuite,
     MechanismUnclaimed,
@@ -21,7 +20,6 @@ import {
 } from "rain-deploy-0.1.55/src/lib/LibRainDeployZoltuMechanism.sol";
 import {
     CLONE_ARTIFACT_PATH,
-    CLONE_UNANCHORABLE_REASON,
     CloneDeploy,
     CloneNetworks,
     CloneParams,
@@ -158,53 +156,50 @@ contract LibRainDeployCloneMechanismTest is Test {
 
     /// The suite key MUST NOT move the address.
     function testCloneAddressIgnoresTheSuiteKey() external view {
-        DeployCandidate memory named = LibRainDeployCloneMechanism.cloneCandidate(
+        DeploySuite memory named = LibRainDeployCloneMechanism.cloneSuite(
             declaredClone(
                 "local-clone", exampleCloneFactory(), exampleCloneImplementation(), exampleCloneDependencies()
             ),
             new uint256[](0)
         );
-        DeployCandidate memory renamed = LibRainDeployCloneMechanism.cloneCandidate(
+        DeploySuite memory renamed = LibRainDeployCloneMechanism.cloneSuite(
             declaredClone(
                 "renamed-clone", exampleCloneFactory(), exampleCloneImplementation(), exampleCloneDependencies()
             ),
             new uint256[](0)
         );
-        assertEq(renamed.snapshot.storedDeployedAddress, named.snapshot.storedDeployedAddress);
-        assertEq(renamed.snapshot.mechanismData, named.snapshot.mechanismData);
+        assertEq(renamed.storedDeployedAddress, named.storedDeployedAddress);
+        assertEq(renamed.mechanismData, named.mechanismData);
     }
 
-    /// `cloneCandidate` MUST derive every field of the candidate from the clone, tag its mechanism data `CLONE_MECHANISM`
-    /// over the params, and MUST carry the standard unanchorable reason.
-    function testCloneCandidateDerivesEveryField() external view {
+    /// `cloneSuite` MUST derive every field of the suite from the clone, tag its mechanism data `CLONE_MECHANISM`
+    /// over the params, and MUST carry the declared dependencies.
+    function testCloneSuiteDerivesEveryField() external view {
         CloneDeploy memory clone = declaredClone(
             "local-clone", exampleCloneFactory(), exampleCloneImplementation(), exampleCloneDependencies()
         );
         CloneParams memory params = paramsOf(clone);
-        DeployCandidate memory candidate = LibRainDeployCloneMechanism.cloneCandidate(clone, new uint256[](0));
+        DeploySuite memory declaredSuite = LibRainDeployCloneMechanism.cloneSuite(clone, new uint256[](0));
 
-        assertEq(candidate.snapshot.suite, clone.suite);
-        assertEq(candidate.snapshot.creationCode, LibRainDeployClone.cloneCreationCode(clone.implementation));
-        assertEq(candidate.snapshot.storedDeployedAddress, LibRainDeployClone.cloneDeployedAddress(params));
-        assertEq(candidate.snapshot.storedBytecodeHash, LibRainDeployClone.cloneDeployedCodehash(clone.implementation));
-        assertEq(candidate.snapshot.storedRuntimeCode, LibRainDeployClone.cloneRuntimeCode(clone.implementation));
-        assertEq(candidate.snapshot.artifactPath, CLONE_ARTIFACT_PATH);
-        assertEq(LibRainDeployCloneMechanism.mechanismTag(candidate.snapshot.mechanismData), CLONE_MECHANISM);
-        assertEq(candidate.snapshot.mechanismData, abi.encode(CLONE_MECHANISM, abi.encode(params)));
-        assertEq(LibRainDeployCloneMechanism.payload(candidate.snapshot), abi.encode(params));
-        assertEq(candidate.snapshot.dependencies.length, clone.dependencies.length);
+        assertEq(declaredSuite.suite, clone.suite);
+        assertEq(declaredSuite.creationCode, LibRainDeployClone.cloneCreationCode(clone.implementation));
+        assertEq(declaredSuite.storedDeployedAddress, LibRainDeployClone.cloneDeployedAddress(params));
+        assertEq(declaredSuite.storedBytecodeHash, LibRainDeployClone.cloneDeployedCodehash(clone.implementation));
+        assertEq(declaredSuite.storedRuntimeCode, LibRainDeployClone.cloneRuntimeCode(clone.implementation));
+        assertEq(declaredSuite.artifactPath, CLONE_ARTIFACT_PATH);
+        assertEq(LibRainDeployCloneMechanism.mechanismTag(declaredSuite.mechanismData), CLONE_MECHANISM);
+        assertEq(declaredSuite.mechanismData, abi.encode(CLONE_MECHANISM, abi.encode(params)));
+        assertEq(LibRainDeployCloneMechanism.payload(declaredSuite), abi.encode(params));
+        assertEq(declaredSuite.dependencies.length, clone.dependencies.length);
         for (uint256 i = 0; i < clone.dependencies.length; i++) {
-            assertEq(candidate.snapshot.dependencies[i].deployedAddress, clone.dependencies[i].deployedAddress);
-            assertEq(candidate.snapshot.dependencies[i].runtimeCode, clone.dependencies[i].runtimeCode);
+            assertEq(declaredSuite.dependencies[i].deployedAddress, clone.dependencies[i].deployedAddress);
+            assertEq(declaredSuite.dependencies[i].runtimeCode, clone.dependencies[i].runtimeCode);
         }
-        assertEq(candidate.unanchorableReason, CLONE_UNANCHORABLE_REASON);
-
-        assertNotEq(bytes(candidate.unanchorableReason).length, 0);
     }
 
     /// The recorded code hash MUST be the hash of the recorded runtime code, and the recorded
     /// address MUST be where the recorded creation code lands.
-    function testCloneCandidateIsInternallyConsistent() external {
+    function testCloneSuiteIsInternallyConsistent() external {
         MockCloneFactory factory = new MockCloneFactory();
         MockCloneable implementation = new MockCloneable();
         DeployDependency[] memory dependencies = new DeployDependency[](2);
@@ -212,12 +207,12 @@ contract LibRainDeployCloneMechanismTest is Test {
         dependencies[1] =
             DeployDependency({deployedAddress: address(implementation), runtimeCode: address(implementation).code});
         CloneDeploy memory clone = declaredClone("local-clone", address(factory), address(implementation), dependencies);
-        DeployCandidate memory candidate = LibRainDeployCloneMechanism.cloneCandidate(clone, new uint256[](0));
+        DeploySuite memory declaredSuite = LibRainDeployCloneMechanism.cloneSuite(clone, new uint256[](0));
 
-        assertEq(candidate.snapshot.storedBytecodeHash, keccak256(candidate.snapshot.storedRuntimeCode));
+        assertEq(declaredSuite.storedBytecodeHash, keccak256(declaredSuite.storedRuntimeCode));
         address deployed = factory.cloneDeterministicOpenSalt(clone.implementation, clone.data, clone.salt);
-        assertEq(deployed, candidate.snapshot.storedDeployedAddress);
-        assertEq(deployed.codehash, candidate.snapshot.storedBytecodeHash);
+        assertEq(deployed, declaredSuite.storedDeployedAddress);
+        assertEq(deployed.codehash, declaredSuite.storedBytecodeHash);
     }
 
     /// Runs a suite's step through the declaration on a local Arbitrum One fork, as this contract.
@@ -236,12 +231,10 @@ contract LibRainDeployCloneMechanismTest is Test {
     /// The example clone over its declared factory and implementation, as a suite on Arbitrum One and Polygon.
     /// @return The clone suite.
     function exampleCloneSuite() internal view returns (DeploySuite memory) {
-        DeploySuite memory suite =
-        LibRainDeployCloneMechanism.cloneCandidate(
+        DeploySuite memory suite = LibRainDeployCloneMechanism.cloneSuite(
             declaredClone("example", exampleCloneFactory(), exampleCloneImplementation(), exampleCloneDependencies()),
             new uint256[](0)
-        )
-        .snapshot;
+        );
         suite.networks = perNetworkCloneNetworks();
         return suite;
     }
@@ -401,35 +394,35 @@ contract LibRainDeployCloneMechanismTest is Test {
     }
 
     /// The per-network example clone at `TEST_SALT`, with `data` beside its per-network init data,
-    /// as a candidate for `chainIds`.
+    /// as a declaration for `chainIds`.
     /// @param data The one-for-every-network data to declare beside it.
     /// @param chainIds The chain ids to build it for.
-    /// @return The candidate.
-    function externalPerNetworkCloneCandidate(bytes memory data, uint256[] memory chainIds)
+    /// @return The declaration.
+    function externalPerNetworkCloneSuite(bytes memory data, uint256[] memory chainIds)
         external
         view
-        returns (DeployCandidate memory)
+        returns (DeploySuite memory)
     {
         CloneDeploy memory clone = perNetworkClone("per-network", TEST_SALT);
         clone.data = data;
-        return LibRainDeployCloneMechanism.cloneCandidate(clone, chainIds);
+        return LibRainDeployCloneMechanism.cloneSuite(clone, chainIds);
     }
 
-    /// The example one-data clone, with `initDataPerNetwork` set on it, as a candidate for
+    /// The example one-data clone, with `initDataPerNetwork` set on it, as a declaration for
     /// `chainIds`.
     /// @param chainIds The chain ids to build it for.
-    /// @return The candidate.
-    function externalOneDataCloneMarkedPerNetworkCandidate(uint256[] memory chainIds)
+    /// @return The declaration.
+    function externalOneDataCloneMarkedPerNetworkSuite(uint256[] memory chainIds)
         external
         view
-        returns (DeployCandidate memory)
+        returns (DeploySuite memory)
     {
         CloneDeploy memory clone = declaredClone(
             "example", exampleCloneFactory(), exampleCloneImplementation(), exampleCloneDependencies()
         );
         clone.data = "";
         clone.initDataPerNetwork = true;
-        return LibRainDeployCloneMechanism.cloneCandidate(clone, chainIds);
+        return LibRainDeployCloneMechanism.cloneSuite(clone, chainIds);
     }
 
     /// The example per-network clone — Arbitrum One's admin, then Polygon's — as a suite on those networks.
@@ -454,13 +447,13 @@ contract LibRainDeployCloneMechanismTest is Test {
         );
     }
 
-    /// A per-network declaration becomes a `CLONE_PER_NETWORK_MECHANISM` candidate whose `CloneNetworks`
+    /// A per-network declaration becomes a `CLONE_PER_NETWORK_MECHANISM` declaration whose `CloneNetworks`
     /// carries each network's chain id, init data and the address that data derives, with no
     /// `storedDeployedAddress`; on those networks the declaration derives and records each.
-    function testPerNetworkCloneCandidateDerivesEveryField() external view {
+    function testPerNetworkCloneSuiteDerivesEveryField() external view {
         CloneDeploy memory clone = perNetworkClone("per-network", TEST_SALT);
-        DeployCandidate memory candidate = this.externalPerNetworkCloneCandidate("", perNetworkCloneChainIds());
-        DeploySuite memory suite = candidate.snapshot;
+        DeploySuite memory declaredSuite = this.externalPerNetworkCloneSuite("", perNetworkCloneChainIds());
+        DeploySuite memory suite = declaredSuite;
 
         bytes memory arbitrumData = abi.encode(PER_NETWORK_CLONE_ARBITRUM_ONE_ADMIN);
         bytes memory polygonData = abi.encode(PER_NETWORK_CLONE_POLYGON_ADMIN);
@@ -486,7 +479,6 @@ contract LibRainDeployCloneMechanismTest is Test {
         assertEq(suite.storedRuntimeCode, LibRainDeployClone.cloneRuntimeCode(clone.implementation));
         assertEq(suite.artifactPath, CLONE_ARTIFACT_PATH);
         assertEq(abi.encode(suite.dependencies), abi.encode(clone.dependencies));
-        assertEq(candidate.unanchorableReason, CLONE_UNANCHORABLE_REASON);
 
         address[] memory addresses = new address[](2);
         addresses[0] = arbitrumAddress;
@@ -517,12 +509,12 @@ contract LibRainDeployCloneMechanismTest is Test {
 
     /// A declaration with one init data for every network AND init data per network is refused
     /// naming its suite.
-    function testCloneCandidateRefusesDataBesidePerNetworkData() external {
+    function testCloneSuiteRefusesDataBesidePerNetworkData() external {
         vm.expectRevert(abi.encodeWithSelector(CloneDataAmbiguous.selector, "per-network"));
-        this.externalPerNetworkCloneCandidate(TEST_DATA, perNetworkCloneChainIds());
+        this.externalPerNetworkCloneSuite(TEST_DATA, perNetworkCloneChainIds());
 
         vm.expectRevert(abi.encodeWithSelector(CloneDataAmbiguous.selector, "per-network"));
-        this.externalPerNetworkCloneCandidate(hex"00", perNetworkCloneChainIds());
+        this.externalPerNetworkCloneSuite(hex"00", perNetworkCloneChainIds());
     }
 
     /// A per-network suite that also carries a `storedDeployedAddress` is refused by every reader
@@ -659,7 +651,7 @@ contract LibRainDeployCloneMechanismTest is Test {
         chainIds[2] = 137;
         bytes memory shared = sharingInitData(42161);
         bytes memory other = sharingInitData(137);
-        DeploySuite memory suite = LibRainDeployCloneMechanism.cloneCandidate(clone, chainIds).snapshot;
+        DeploySuite memory suite = LibRainDeployCloneMechanism.cloneSuite(clone, chainIds);
         suite.networks = networkNames(chainIds);
         uint256 callerChainId = block.chainid;
 
@@ -676,13 +668,13 @@ contract LibRainDeployCloneMechanismTest is Test {
         assertEq(MockCloneable(deployed[2]).sInitData(), other);
     }
 
-    /// A per-network candidate has exactly one entry per given chain id, in the given order, with
+    /// A per-network declaration has exactly one entry per given chain id, in the given order, with
     /// `initData`'s answer for that chain id.
-    function testPerNetworkCloneCandidateIsBuiltForExactlyTheGivenChainIdsInOrder() external view {
+    function testPerNetworkCloneSuiteIsBuiltForExactlyTheGivenChainIdsInOrder() external view {
         uint256[] memory chainIds = new uint256[](2);
         chainIds[0] = 137;
         chainIds[1] = 42161;
-        CloneNetworks memory clones = networksOf(this.externalPerNetworkCloneCandidate("", chainIds).snapshot);
+        CloneNetworks memory clones = networksOf(this.externalPerNetworkCloneSuite("", chainIds));
         assertEq(clones.networks.length, 2);
         assertEq(clones.networks[0].chainId, 137);
         assertEq(clones.networks[0].data, abi.encode(PER_NETWORK_CLONE_POLYGON_ADMIN));
@@ -695,25 +687,25 @@ contract LibRainDeployCloneMechanismTest is Test {
 
         chainIds = new uint256[](1);
         chainIds[0] = 137;
-        clones = networksOf(this.externalPerNetworkCloneCandidate("", chainIds).snapshot);
+        clones = networksOf(this.externalPerNetworkCloneSuite("", chainIds));
         assertEq(clones.networks.length, 1);
         assertEq(clones.networks[0].chainId, 137);
     }
 
-    /// A chain id `initData` reverts on reverts the candidate with that revert, wherever in the
+    /// A chain id `initData` reverts on reverts the declaration with that revert, wherever in the
     /// list it is.
-    function testPerNetworkCloneCandidateSurfacesAnInitDataRevert() external {
+    function testPerNetworkCloneSuiteSurfacesAnInitDataRevert() external {
         uint256[] memory chainIds = new uint256[](3);
         chainIds[0] = 42161;
         chainIds[1] = 8453;
         chainIds[2] = 137;
         vm.expectRevert(abi.encodeWithSelector(NoPerNetworkCloneAdmin.selector, uint256(8453)));
-        this.externalPerNetworkCloneCandidate("", chainIds);
+        this.externalPerNetworkCloneSuite("", chainIds);
     }
 
-    /// A per-network candidate built for no chain id names no network, and its readers refuse it.
-    function testPerNetworkCloneCandidateForNoChainIdIsRefusedByItsReaders() external {
-        DeploySuite memory suite = this.externalPerNetworkCloneCandidate("", new uint256[](0)).snapshot;
+    /// A per-network declaration built for no chain id names no network, and its readers refuse it.
+    function testPerNetworkCloneSuiteForNoChainIdIsRefusedByItsReaders() external {
+        DeploySuite memory suite = this.externalPerNetworkCloneSuite("", new uint256[](0));
         suite.networks = perNetworkCloneNetworks();
         vm.expectRevert(abi.encodeWithSelector(LibRainDeployClone.NoCloneNetworks.selector));
         sDeploy.externalDeployedAddresses(suite);
@@ -725,14 +717,14 @@ contract LibRainDeployCloneMechanismTest is Test {
             declaredClone("example", exampleCloneFactory(), exampleCloneImplementation(), exampleCloneDependencies());
         uint256[] memory chainIds = new uint256[](1);
         chainIds[0] = 8453;
-        DeployCandidate memory candidate = LibRainDeployCloneMechanism.cloneCandidate(clone, chainIds);
-        assertEq(LibRainDeployCloneMechanism.mechanismTag(candidate.snapshot.mechanismData), CLONE_MECHANISM);
-        assertEq(candidate.snapshot.mechanismData, abi.encode(CLONE_MECHANISM, abi.encode(paramsOf(clone))));
+        DeploySuite memory declaredSuite = LibRainDeployCloneMechanism.cloneSuite(clone, chainIds);
+        assertEq(LibRainDeployCloneMechanism.mechanismTag(declaredSuite.mechanismData), CLONE_MECHANISM);
+        assertEq(declaredSuite.mechanismData, abi.encode(CLONE_MECHANISM, abi.encode(paramsOf(clone))));
 
         clone.initData = perNetworkCloneInitData;
-        candidate = LibRainDeployCloneMechanism.cloneCandidate(clone, chainIds);
-        assertEq(LibRainDeployCloneMechanism.mechanismTag(candidate.snapshot.mechanismData), CLONE_MECHANISM);
-        assertEq(candidate.snapshot.mechanismData, abi.encode(CLONE_MECHANISM, abi.encode(paramsOf(clone))));
+        declaredSuite = LibRainDeployCloneMechanism.cloneSuite(clone, chainIds);
+        assertEq(LibRainDeployCloneMechanism.mechanismTag(declaredSuite.mechanismData), CLONE_MECHANISM);
+        assertEq(declaredSuite.mechanismData, abi.encode(CLONE_MECHANISM, abi.encode(paramsOf(clone))));
     }
 
     /// A one-data clone's `noInitDataPerNetwork`, read because the declaration set
@@ -741,31 +733,31 @@ contract LibRainDeployCloneMechanismTest is Test {
         uint256[] memory chainIds = new uint256[](1);
         chainIds[0] = 42161;
         vm.expectRevert(abi.encodeWithSelector(LibRainDeployClone.NoInitDataPerNetwork.selector, uint256(42161)));
-        this.externalOneDataCloneMarkedPerNetworkCandidate(chainIds);
+        this.externalOneDataCloneMarkedPerNetworkSuite(chainIds);
     }
 
-    /// External wrapper for `LibRainDeployCloneMechanism.withUnrecordedNetworks` over the candidate's chain ids.
+    /// External wrapper for `LibRainDeployCloneMechanism.withUnrecordedNetworks` over the declaration's chain ids.
     /// @param suite The suite.
-    /// @param candidate The candidate.
-    /// @return The suite with the candidate's networks it lacks.
-    function externalWithUnrecordedNetworks(DeploySuite memory suite, DeploySuite memory candidate)
+    /// @param declaredSuite The declaration.
+    /// @return The suite with the declaration's networks it lacks.
+    function externalWithUnrecordedNetworks(DeploySuite memory suite, DeploySuite memory declaredSuite)
         external
         pure
         returns (DeploySuite memory)
     {
         return LibRainDeployCloneMechanism.withUnrecordedNetworks(
-            suite, candidate, LibRainDeployCloneMechanism.addressChainIds(candidate)
+            suite, declaredSuite, LibRainDeployCloneMechanism.addressChainIds(declaredSuite)
         );
     }
 
-    /// The per-network example clone at `salt` as a candidate for `chainIds`, as a suite on Arbitrum One and
+    /// The per-network example clone at `salt` as a declaration for `chainIds`, as a suite on Arbitrum One and
     /// Polygon.
     /// @param salt The salt.
     /// @param chainIds The chain ids to build it for.
-    /// @return The candidate's suite.
+    /// @return The declaration's suite.
     function perNetworkSuiteAt(bytes32 salt, uint256[] memory chainIds) internal view returns (DeploySuite memory) {
         DeploySuite memory suite =
-        LibRainDeployCloneMechanism.cloneCandidate(perNetworkClone("per-network", salt), chainIds).snapshot;
+            LibRainDeployCloneMechanism.cloneSuite(perNetworkClone("per-network", salt), chainIds);
         suite.networks = perNetworkCloneNetworks();
         return suite;
     }
@@ -780,9 +772,9 @@ contract LibRainDeployCloneMechanismTest is Test {
     }
 
     /// A release recorded on Arbitrum One only, with an Arbitrum One admin the declaration no
-    /// longer names, at a salt the candidate does not use, takes Polygon at the candidate's data under its own salt:
+    /// longer names, at a salt the declaration does not use, takes Polygon at the declaration's data under its own salt:
     /// from the library and from the declaration's `addUnrecordedNetworks` alike.
-    function testUnrecordedNetworkTakesTheCandidatesDataUnderTheReleasesSalt() external view {
+    function testUnrecordedNetworkTakesTheDeclaredDataUnderTheReleasesSalt() external view {
         bytes32 releaseSalt = bytes32(uint256(5));
         DeploySuite memory release = perNetworkSuiteAt(releaseSalt, onlyChainId(42161));
         CloneNetworks memory recorded = networksOf(release);
@@ -798,8 +790,8 @@ contract LibRainDeployCloneMechanismTest is Test {
         );
         release = LibRainDeployCloneMechanism.withPayload(release, abi.encode(recorded));
 
-        DeploySuite memory candidate = perNetworkSuiteAt(TEST_SALT, perNetworkCloneChainIds());
-        DeploySuite memory extended = this.externalWithUnrecordedNetworks(release, candidate);
+        DeploySuite memory declaredSuite = perNetworkSuiteAt(TEST_SALT, perNetworkCloneChainIds());
+        DeploySuite memory extended = this.externalWithUnrecordedNetworks(release, declaredSuite);
 
         CloneNetworks memory expected = CloneNetworks({
             factory: exampleCloneFactory(),
@@ -824,8 +816,8 @@ contract LibRainDeployCloneMechanismTest is Test {
         assertEq(extended.mechanismData, abi.encode(CLONE_PER_NETWORK_MECHANISM, abi.encode(expected)));
         assertNotEq(
             expected.networks[1].deployedAddress,
-            networksOf(candidate).networks[1].deployedAddress,
-            "the release's salt must put Polygon somewhere the candidate's does not"
+            networksOf(declaredSuite).networks[1].deployedAddress,
+            "the release's salt must put Polygon somewhere the declaration's does not"
         );
 
         assertEq(extended.suite, release.suite);
@@ -843,7 +835,7 @@ contract LibRainDeployCloneMechanismTest is Test {
         assertEq(
             abi.encode(
                 sDeploy.externalAddUnrecordedNetworks(
-                    release, candidate, LibRainDeployCloneMechanism.addressChainIds(candidate)
+                    release, declaredSuite, LibRainDeployCloneMechanism.addressChainIds(declaredSuite)
                 )
             ),
             abi.encode(extended)
@@ -851,14 +843,13 @@ contract LibRainDeployCloneMechanismTest is Test {
     }
 
     /// Recorded entries keep their order and come first.
-    function testUnrecordedNetworksFollowTheRecordedOnesInTheCandidatesOrder() external view {
+    function testUnrecordedNetworksFollowTheRecordedOnesInTheDeclaredOrder() external view {
         DeploySuite memory release = perNetworkSuiteAt(TEST_SALT, onlyChainId(137));
-        uint256[] memory candidateChainIds = new uint256[](3);
-        candidateChainIds[0] = 8453;
-        candidateChainIds[1] = 137;
-        candidateChainIds[2] = 42161;
-        DeploySuite memory candidate =
-        LibRainDeployCloneMechanism.cloneCandidate(
+        uint256[] memory declaredChainIds = new uint256[](3);
+        declaredChainIds[0] = 8453;
+        declaredChainIds[1] = 137;
+        declaredChainIds[2] = 42161;
+        DeploySuite memory declaredSuite = LibRainDeployCloneMechanism.cloneSuite(
             CloneDeploy({
                 suite: "per-network",
                 factory: exampleCloneFactory(),
@@ -869,11 +860,10 @@ contract LibRainDeployCloneMechanismTest is Test {
                 salt: TEST_SALT,
                 dependencies: exampleCloneDependencies()
             }),
-            candidateChainIds
-        )
-        .snapshot;
+            declaredChainIds
+        );
 
-        CloneNetworks memory extended = networksOf(this.externalWithUnrecordedNetworks(release, candidate));
+        CloneNetworks memory extended = networksOf(this.externalWithUnrecordedNetworks(release, declaredSuite));
         assertEq(extended.networks.length, 3);
         assertEq(extended.networks[0].chainId, 137);
         assertEq(extended.networks[1].chainId, 8453);
@@ -882,15 +872,15 @@ contract LibRainDeployCloneMechanismTest is Test {
         assertEq(extended.networks[2].data, abi.encode(PER_NETWORK_CLONE_ARBITRUM_ONE_ADMIN));
     }
 
-    /// A release recording every network the candidate has comes back with the same mechanism data.
+    /// A release recording every network the declaration has comes back with the same mechanism data.
     function testFullyRecordedReleaseIsUnchanged() external view {
         DeploySuite memory release = perNetworkSuiteAt(bytes32(uint256(5)), perNetworkCloneChainIds());
-        DeploySuite memory candidate = perNetworkSuiteAt(TEST_SALT, perNetworkCloneChainIds());
-        assertEq(this.externalWithUnrecordedNetworks(release, candidate).mechanismData, release.mechanismData);
+        DeploySuite memory declaredSuite = perNetworkSuiteAt(TEST_SALT, perNetworkCloneChainIds());
+        assertEq(this.externalWithUnrecordedNetworks(release, declaredSuite).mechanismData, release.mechanismData);
     }
 
-    /// Nothing is added unless both the suite and the candidate are per network.
-    function testOnlyAPerNetworkSuiteTakesAPerNetworkCandidatesNetworks() external view {
+    /// Nothing is added unless both the suite and the declaration are per network.
+    function testOnlyAPerNetworkSuiteTakesAPerNetworkSuitesNetworks() external view {
         DeploySuite memory release = perNetworkSuiteAt(TEST_SALT, onlyChainId(137));
         DeploySuite memory perNetwork = perNetworkSuiteAt(TEST_SALT, perNetworkCloneChainIds());
         DeploySuite memory oneData = exampleCloneSuite();
@@ -915,47 +905,47 @@ contract LibRainDeployCloneMechanismTest is Test {
         this.externalWithUnrecordedNetworks(release, perNetworkSuiteAt(TEST_SALT, perNetworkCloneChainIds()));
     }
 
-    /// A release under another implementation than its candidate's takes an unrecorded network at the candidate's init
+    /// A release under another implementation than its declaration's takes an unrecorded network at the declaration's init
     /// data under its own implementation.
-    function testUnrecordedNetworkUnderAnotherImplementationTakesTheCandidatesData() external view {
+    function testUnrecordedNetworkUnderAnotherImplementationTakesTheDeclaredData() external view {
         DeploySuite memory release = perNetworkSuiteAt(TEST_SALT, onlyChainId(42161));
-        DeploySuite memory candidate =
-        LibRainDeployCloneMechanism.cloneCandidate(upgradedPerNetworkClone(), perNetworkCloneChainIds()).snapshot;
+        DeploySuite memory declaredSuite =
+            LibRainDeployCloneMechanism.cloneSuite(upgradedPerNetworkClone(), perNetworkCloneChainIds());
 
-        CloneNetworks memory extended = networksOf(this.externalWithUnrecordedNetworks(release, candidate));
+        CloneNetworks memory extended = networksOf(this.externalWithUnrecordedNetworks(release, declaredSuite));
         assertEq(extended.implementation, exampleCloneImplementation());
         assertEq(extended.networks.length, 2);
         assertEq(extended.networks[1].chainId, 137);
         assertEq(extended.networks[1].data, perNetworkCloneInitData(137));
     }
 
-    /// A release under another implementation that records every network its candidate has is unchanged.
+    /// A release under another implementation that records every network its declaration has is unchanged.
     function testFullyRecordedReleaseUnderAnotherImplementationIsUnchanged() external view {
         DeploySuite memory release = perNetworkSuiteAt(TEST_SALT, perNetworkCloneChainIds());
-        DeploySuite memory candidate =
-        LibRainDeployCloneMechanism.cloneCandidate(upgradedPerNetworkClone(), perNetworkCloneChainIds()).snapshot;
-        assertEq(this.externalWithUnrecordedNetworks(release, candidate).mechanismData, release.mechanismData);
+        DeploySuite memory declaredSuite =
+            LibRainDeployCloneMechanism.cloneSuite(upgradedPerNetworkClone(), perNetworkCloneChainIds());
+        assertEq(this.externalWithUnrecordedNetworks(release, declaredSuite).mechanismData, release.mechanismData);
     }
 
     /// External wrapper for `LibRainDeployCloneMechanism.withUnrecordedNetworks` over given chain ids in play.
     /// @param suite The suite.
-    /// @param candidate The candidate.
+    /// @param declaredSuite The declaration.
     /// @param chainIds The chain ids in play.
-    /// @return The suite with the candidate's networks in play it lacks.
+    /// @return The suite with the declaration's networks in play it lacks.
     function externalWithUnrecordedNetworksIn(
         DeploySuite memory suite,
-        DeploySuite memory candidate,
+        DeploySuite memory declaredSuite,
         uint256[] memory chainIds
     ) external pure returns (DeploySuite memory) {
-        return LibRainDeployCloneMechanism.withUnrecordedNetworks(suite, candidate, chainIds);
+        return LibRainDeployCloneMechanism.withUnrecordedNetworks(suite, declaredSuite, chainIds);
     }
 
-    /// A candidate network not in play is not added, so a release under another implementation is not refused for
-    /// it, and one under the candidate's own does not take it.
+    /// A declaration network not in play is not added, so a release under another implementation is not refused for
+    /// it, and one under the declaration's own does not take it.
     function testUnrecordedNetworkNotInPlayIsNotAdded() external view {
         DeploySuite memory release = perNetworkSuiteAt(TEST_SALT, onlyChainId(42161));
         DeploySuite memory upgraded =
-        LibRainDeployCloneMechanism.cloneCandidate(upgradedPerNetworkClone(), perNetworkCloneChainIds()).snapshot;
+            LibRainDeployCloneMechanism.cloneSuite(upgradedPerNetworkClone(), perNetworkCloneChainIds());
         assertEq(
             this.externalWithUnrecordedNetworksIn(release, upgraded, onlyChainId(42161)).mechanismData,
             release.mechanismData
@@ -964,13 +954,13 @@ contract LibRainDeployCloneMechanismTest is Test {
             this.externalWithUnrecordedNetworksIn(release, upgraded, new uint256[](0)).mechanismData,
             release.mechanismData
         );
-        DeploySuite memory candidate = perNetworkSuiteAt(TEST_SALT, perNetworkCloneChainIds());
+        DeploySuite memory declaredSuite = perNetworkSuiteAt(TEST_SALT, perNetworkCloneChainIds());
         assertEq(
-            this.externalWithUnrecordedNetworksIn(release, candidate, onlyChainId(42161)).mechanismData,
+            this.externalWithUnrecordedNetworksIn(release, declaredSuite, onlyChainId(42161)).mechanismData,
             release.mechanismData
         );
         CloneNetworks memory polygon =
-            networksOf(this.externalWithUnrecordedNetworksIn(release, candidate, onlyChainId(137)));
+            networksOf(this.externalWithUnrecordedNetworksIn(release, declaredSuite, onlyChainId(137)));
         assertEq(polygon.networks.length, 2);
         assertEq(polygon.networks[1].chainId, 137);
     }
@@ -1096,16 +1086,16 @@ contract LibRainDeployCloneMechanismTest is Test {
         this.externalWithExtendedNetworks(release, extension);
     }
 
-    /// A release under another implementation than its candidate's, whose extended networks cover every network
-    /// the candidate has, takes nothing from the candidate.
-    function testExtendedReleaseUnderAnotherImplementationTakesNothingFromTheCandidate() external view {
+    /// A release under another implementation than its declaration's, whose extended networks cover every network
+    /// the declaration has, takes nothing from the declaration.
+    function testExtendedReleaseUnderAnotherImplementationTakesNothingFromTheDeclaration() external view {
         DeploySuite memory release = this.externalWithExtendedNetworks(
             perNetworkSuiteAt(TEST_SALT, onlyChainId(42161)), polygonAt(perNetworkCloneInitData(137))
         );
-        DeploySuite memory candidate =
-        LibRainDeployCloneMechanism.cloneCandidate(upgradedPerNetworkClone(), perNetworkCloneChainIds()).snapshot;
-        assertNotEq(networksOf(candidate).implementation, networksOf(release).implementation);
-        assertEq(this.externalWithUnrecordedNetworks(release, candidate).mechanismData, release.mechanismData);
+        DeploySuite memory declaredSuite =
+            LibRainDeployCloneMechanism.cloneSuite(upgradedPerNetworkClone(), perNetworkCloneChainIds());
+        assertNotEq(networksOf(declaredSuite).implementation, networksOf(release).implementation);
+        assertEq(this.externalWithUnrecordedNetworks(release, declaredSuite).mechanismData, release.mechanismData);
     }
 
     /// An extended network the release already records is refused as a duplicate.
@@ -1125,12 +1115,12 @@ contract LibRainDeployCloneMechanismTest is Test {
         this.externalWithExtendedNetworks(release, extension);
     }
 
-    /// An extended network keeps its own init data when the candidate's for that network differs.
-    function testExtendedNetworkIsNotTakenFromTheCandidate() external view {
+    /// An extended network keeps its own init data when the declaration's for that network differs.
+    function testExtendedNetworkIsNotTakenFromTheDeclaration() external view {
         DeploySuite memory release = perNetworkSuiteAt(TEST_SALT, onlyChainId(42161));
-        DeploySuite memory candidate = perNetworkSuiteAt(TEST_SALT, perNetworkCloneChainIds());
+        DeploySuite memory declaredSuite = perNetworkSuiteAt(TEST_SALT, perNetworkCloneChainIds());
         DeploySuite memory extended = this.externalWithExtendedNetworks(release, polygonAt(TEST_DATA));
-        CloneNetworks memory onNetworks = networksOf(this.externalWithUnrecordedNetworks(extended, candidate));
+        CloneNetworks memory onNetworks = networksOf(this.externalWithUnrecordedNetworks(extended, declaredSuite));
         assertEq(onNetworks.networks.length, 2);
         assertEq(onNetworks.networks[1].data, TEST_DATA);
         assertEq(onNetworks.networks[1].deployedAddress, exampleCloneAddress(TEST_DATA));
@@ -1264,7 +1254,7 @@ contract LibRainDeployCloneMechanismTest is Test {
         dependencies[2] = DeployDependency({deployedAddress: source, runtimeCode: source.code});
         CloneDeploy memory clone = declaredClone("storage-clone", factory, address(implementation), dependencies);
         clone.data = abi.encode(source, use);
-        DeploySuite memory suite = LibRainDeployCloneMechanism.cloneCandidate(clone, new uint256[](0)).snapshot;
+        DeploySuite memory suite = LibRainDeployCloneMechanism.cloneSuite(clone, new uint256[](0));
         suite.networks = perNetworkCloneNetworks();
         return suite;
     }

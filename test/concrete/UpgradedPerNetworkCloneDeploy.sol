@@ -24,7 +24,7 @@ import {
     upgradedCloneDependencies,
     upgradedPerNetworkClone
 } from "../abstract/UpgradedPerNetworkCloneDeploys.sol";
-import {LibCloneCandidates} from "../../src/lib/LibCloneCandidates.sol";
+import {LibCloneReleases} from "../lib/LibCloneReleases.sol";
 import {LibExtendedNetworksFixture} from "../lib/LibExtendedNetworksFixture.sol";
 import {LibExternalDeployments} from "../lib/LibExternalDeployments.sol";
 import {exampleCloneDependencies} from "../abstract/ExampleCloneDeploys.sol";
@@ -61,7 +61,7 @@ contract UpgradedPerNetworkCloneDeploy is UpgradedPerNetworkCloneDeploys, Extern
         LibRainDeployDeclaration.addReleased(d, released());
         CloneDeploy[] memory clones = new CloneDeploy[](1);
         clones[0] = upgradedPerNetworkClone();
-        LibCloneCandidates.addClones(d, clones);
+        LibCloneReleases.addClones(d, clones);
         return d;
     }
 

@@ -3,7 +3,7 @@
 pragma solidity =0.8.25;
 
 import {Test} from "forge-std-1.17.0/src/Test.sol";
-import {DeployCandidate, DeploySuite} from "rain-deploy-0.1.55/src/abstract/RainDeploySuitesBase.sol";
+import {DeploySuite} from "rain-deploy-0.1.55/src/abstract/RainDeploySuitesBase.sol";
 import {ConfigRegistry} from "rain-deploy-0.1.55/src/concrete/ConfigRegistry.sol";
 import {LibRainDeployCloneMechanism} from "../../../src/lib/LibRainDeployCloneMechanism.sol";
 import {
@@ -63,10 +63,10 @@ contract LibRainDeployRegistryBeaconProxyProxyCodeRecordTest is Test {
 
     function goodSuite() internal view returns (DeploySuite memory) {
         RegistryBeaconProxyParams memory params = threeChains();
-        return externalCandidate(
-            LibRegistryBeaconProxyTest.declared(SUITE, params, params.beaconPerNetwork[0].proxyRuntimeCode)
-        )
-        .snapshot;
+        return
+            externalSuite(
+                LibRegistryBeaconProxyTest.declared(SUITE, params, params.beaconPerNetwork[0].proxyRuntimeCode)
+            );
     }
 
     function externalBeaconOnNetwork(RegistryBeaconProxyParams memory params, uint256 chainId)
@@ -81,8 +81,8 @@ contract LibRainDeployRegistryBeaconProxyProxyCodeRecordTest is Test {
         LibRainDeployRegistryBeaconProxy.checkProxyCode(params, runtimeCode);
     }
 
-    function externalCandidate(RegistryBeaconProxyDeploy memory proxy) public pure returns (DeployCandidate memory) {
-        return LibRainDeployCloneMechanism.registryBeaconProxyCandidate(proxy);
+    function externalSuite(RegistryBeaconProxyDeploy memory proxy) public pure returns (DeploySuite memory) {
+        return LibRainDeployCloneMechanism.registryBeaconProxySuite(proxy);
     }
 
     function externalExpectedBytecodeHash(DeploySuite memory suite, uint256 chainId) external pure returns (bytes32) {
@@ -125,7 +125,7 @@ contract LibRainDeployRegistryBeaconProxyProxyCodeRecordTest is Test {
         this.externalCheckProxyCode(spoiled, otherCode);
 
         vm.expectRevert(refusal);
-        this.externalCandidate(LibRegistryBeaconProxyTest.declared(SUITE, spoiled, otherCode));
+        this.externalSuite(LibRegistryBeaconProxyTest.declared(SUITE, spoiled, otherCode));
 
         vm.expectRevert(refusal);
         this.externalExpectedBytecodeHash(suite, chainId);
@@ -268,7 +268,7 @@ contract LibRainDeployRegistryBeaconProxyProxyCodeRecordTest is Test {
         vm.expectRevert(refusal);
         this.externalCheckProxyCode(params, runtimeCode);
         vm.expectRevert(refusal);
-        this.externalCandidate(LibRegistryBeaconProxyTest.declared(SUITE, params, runtimeCode));
+        this.externalSuite(LibRegistryBeaconProxyTest.declared(SUITE, params, runtimeCode));
     }
 
     function testStoredRuntimeCodeThatIsAnyChainsProxyCodeIsAccepted() external view {
@@ -277,7 +277,7 @@ contract LibRainDeployRegistryBeaconProxyProxyCodeRecordTest is Test {
             bytes memory runtimeCode = params.beaconPerNetwork[i].proxyRuntimeCode;
             this.externalCheckProxyCode(params, runtimeCode);
             DeploySuite memory suite =
-            this.externalCandidate(LibRegistryBeaconProxyTest.declared(SUITE, params, runtimeCode)).snapshot;
+                this.externalSuite(LibRegistryBeaconProxyTest.declared(SUITE, params, runtimeCode));
             assertEq(suite.storedRuntimeCode, runtimeCode);
         }
     }

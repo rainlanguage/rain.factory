@@ -73,7 +73,7 @@ contract LibRainDeployCloneMechanismConfigRegistryReadTest is Test {
             salt: bytes32(uint256(7)),
             dependencies: dependencies
         });
-        DeploySuite memory suite = LibRainDeployCloneMechanism.cloneCandidate(clone, new uint256[](0)).snapshot;
+        DeploySuite memory suite = LibRainDeployCloneMechanism.cloneSuite(clone, new uint256[](0));
         string[] memory networks = new string[](1);
         networks[0] = LibRainDeploy.ARBITRUM_ONE;
         suite.networks = networks;

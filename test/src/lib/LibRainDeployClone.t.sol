@@ -89,7 +89,7 @@ contract LibRainDeployCloneTest is Test {
 
     /// The implementation address MUST be embedded in the runtime code, because that is what makes
     /// the recorded code hash say WHICH implementation a deployed clone delegates into — the claim
-    /// `cloneCandidate`'s unanchorable reason makes.
+    /// `CLONE_UNANCHORABLE_REASON` makes.
     function testCloneRuntimeCodeEmbedsTheImplementation(address implementation) external pure {
         bytes memory runtimeCode = LibRainDeployClone.cloneRuntimeCode(implementation);
         bytes memory embedded = new bytes(20);
@@ -194,7 +194,7 @@ contract LibRainDeployCloneTest is Test {
         );
     }
 
-    /// `CLONE_ARTIFACT_PATH` MUST be shaped `<path>.sol:<Name>` so `checkedCandidateSuites` admits
+    /// `CLONE_ARTIFACT_PATH` MUST be shaped `<path>.sol:<Name>` so the build admits
     /// it, and MUST resolve to NO artifact so the unanchorable claim is true.
     function testCloneArtifactPathIsQualifiedAndResolvesToNothing() external view {
         bytes memory path = bytes(CLONE_ARTIFACT_PATH);

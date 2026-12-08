@@ -6,11 +6,7 @@ import {ERC1967Utils} from "@openzeppelin-contracts-5.7.0/proxy/ERC1967/ERC1967U
 import {Test} from "forge-std-1.17.0/src/Test.sol";
 import {Vm} from "forge-std-1.17.0/src/Vm.sol";
 import {UpgradeableBeacon} from "@openzeppelin-contracts-5.7.0/proxy/beacon/UpgradeableBeacon.sol";
-import {
-    DeployCandidate,
-    DeployDeclaration,
-    DeploySuite
-} from "rain-deploy-0.1.55/src/abstract/RainDeploySuitesBase.sol";
+import {DeployDeclaration, DeploySuite} from "rain-deploy-0.1.55/src/abstract/RainDeploySuitesBase.sol";
 import {DeployDependency, LibRainDeploy} from "rain-deploy-0.1.55/src/lib/LibRainDeploy.sol";
 import {LibRainDeployDeclaration} from "rain-deploy-0.1.55/src/lib/LibRainDeployDeclaration.sol";
 import {LibRainDeployZoltuMechanism} from "rain-deploy-0.1.55/src/lib/LibRainDeployZoltuMechanism.sol";
@@ -23,7 +19,6 @@ import {
 import {ChainDeploy} from "../../../src/lib/LibRainDeployExtendedNetworks.sol";
 import {
     BEACON_PROXY_ARTIFACT_PATH,
-    BEACON_PROXY_UNANCHORABLE_REASON,
     BeaconProxyDeploy,
     LibRainDeployBeaconProxy
 } from "../../../src/lib/LibRainDeployBeaconProxy.sol";
@@ -53,7 +48,7 @@ import {LibExternalDeployments} from "../../lib/LibExternalDeployments.sol";
 
 /// @title LibRainDeployCloneMechanismBeaconProxyTest
 /// @notice The BEACON_PROXY mechanisms as `LibRainDeployCloneMechanism` reads them, directly and through the
-/// example clone declaration: the candidate, the address and step dispatch, and the local deploy.
+/// example clone declaration: the suite, the address and step dispatch, and the local deploy.
 contract LibRainDeployCloneMechanismBeaconProxyTest is Test {
     bytes32 constant TEST_SALT = 0x1122334455667788990011223344556677889900112233445566778899001122;
 
@@ -101,24 +96,24 @@ contract LibRainDeployCloneMechanismBeaconProxyTest is Test {
 
     /// @param proxy The declaration.
     /// @param chainIds The chain ids to build it for.
-    /// @return The candidate.
-    function candidateOf(BeaconProxyDeploy memory proxy, uint256[] memory chainIds)
+    /// @return The declaration.
+    function declaredSuiteOf(BeaconProxyDeploy memory proxy, uint256[] memory chainIds)
         internal
         view
-        returns (DeployCandidate memory)
+        returns (DeploySuite memory)
     {
-        return LibRainDeployCloneMechanism.beaconProxyCandidate(proxy, chainIds);
+        return LibRainDeployCloneMechanism.beaconProxySuite(proxy, chainIds);
     }
 
     /// @param proxy The declaration.
     /// @param chainIds The chain ids to build it for.
-    /// @return The candidate's suite, on Arbitrum One and Polygon.
+    /// @return The declaration's suite, on Arbitrum One and Polygon.
     function suiteOf(BeaconProxyDeploy memory proxy, uint256[] memory chainIds)
         internal
         view
         returns (DeploySuite memory)
     {
-        DeploySuite memory suite = candidateOf(proxy, chainIds).snapshot;
+        DeploySuite memory suite = declaredSuiteOf(proxy, chainIds);
         suite.networks = perNetworkCloneNetworks();
         return suite;
     }
@@ -130,11 +125,11 @@ contract LibRainDeployCloneMechanismBeaconProxyTest is Test {
     }
 
     /// @param data The one init data for every network, set beside per-network init data.
-    /// @return The candidate over `perNetworkCloneChainIds()`.
-    function externalPerNetworkCandidateWithData(bytes memory data) external returns (DeployCandidate memory) {
+    /// @return The declaration over `perNetworkCloneChainIds()`.
+    function externalPerNetworkSuiteWithData(bytes memory data) external returns (DeploySuite memory) {
         BeaconProxyDeploy memory proxy = declaredBeaconProxy(true);
         proxy.data = data;
-        return candidateOf(proxy, perNetworkCloneChainIds());
+        return declaredSuiteOf(proxy, perNetworkCloneChainIds());
     }
 
     /// Runs a suite's step through the declaration on a local Arbitrum One fork, as this contract.
@@ -150,49 +145,46 @@ contract LibRainDeployCloneMechanismBeaconProxyTest is Test {
         );
     }
 
-    /// Every field of a one-data beacon proxy candidate is the beacon proxy derivation's, its mechanism data tagged
+    /// Every field of a one-data beacon proxy declaration is the beacon proxy derivation's, its mechanism data tagged
     /// `BEACON_PROXY_MECHANISM` over the params.
-    function testBeaconProxyCandidateDerivesEveryField() external {
+    function testBeaconProxySuiteDerivesEveryField() external {
         BeaconProxyDeploy memory proxy = declaredBeaconProxy(false);
         CloneParams memory params =
             CloneParams({factory: proxy.factory, implementation: proxy.beacon, data: proxy.data, salt: proxy.salt});
-        DeployCandidate memory candidate = candidateOf(proxy, perNetworkCloneChainIds());
+        DeploySuite memory declaredSuite = declaredSuiteOf(proxy, perNetworkCloneChainIds());
 
-        assertEq(candidate.snapshot.suite, proxy.suite);
-        assertEq(candidate.snapshot.creationCode, LibRainDeployBeaconProxy.beaconProxyCreationCode(proxy.beacon));
-        assertEq(candidate.snapshot.storedDeployedAddress, LibRainDeployBeaconProxy.beaconProxyDeployedAddress(params));
-        assertEq(candidate.snapshot.storedRuntimeCode, proxy.runtimeCode);
-        assertEq(candidate.snapshot.storedBytecodeHash, keccak256(proxy.runtimeCode));
-        assertEq(candidate.snapshot.artifactPath, BEACON_PROXY_ARTIFACT_PATH);
-        assertEq(LibRainDeployCloneMechanism.mechanismTag(candidate.snapshot.mechanismData), BEACON_PROXY_MECHANISM);
-        assertEq(candidate.snapshot.mechanismData, abi.encode(BEACON_PROXY_MECHANISM, abi.encode(params)));
-        assertEq(LibRainDeployCloneMechanism.payload(candidate.snapshot), abi.encode(params));
-        assertEq(candidate.snapshot.dependencies.length, 2);
-        assertEq(candidate.snapshot.dependencies[0].deployedAddress, proxy.factory);
-        assertEq(candidate.snapshot.dependencies[1].deployedAddress, proxy.beacon);
-        assertEq(candidate.unanchorableReason, BEACON_PROXY_UNANCHORABLE_REASON);
-        assertNotEq(candidate.snapshot.storedDeployedAddress, LibRainDeployClone.cloneDeployedAddress(params));
+        assertEq(declaredSuite.suite, proxy.suite);
+        assertEq(declaredSuite.creationCode, LibRainDeployBeaconProxy.beaconProxyCreationCode(proxy.beacon));
+        assertEq(declaredSuite.storedDeployedAddress, LibRainDeployBeaconProxy.beaconProxyDeployedAddress(params));
+        assertEq(declaredSuite.storedRuntimeCode, proxy.runtimeCode);
+        assertEq(declaredSuite.storedBytecodeHash, keccak256(proxy.runtimeCode));
+        assertEq(declaredSuite.artifactPath, BEACON_PROXY_ARTIFACT_PATH);
+        assertEq(LibRainDeployCloneMechanism.mechanismTag(declaredSuite.mechanismData), BEACON_PROXY_MECHANISM);
+        assertEq(declaredSuite.mechanismData, abi.encode(BEACON_PROXY_MECHANISM, abi.encode(params)));
+        assertEq(LibRainDeployCloneMechanism.payload(declaredSuite), abi.encode(params));
+        assertEq(declaredSuite.dependencies.length, 2);
+        assertEq(declaredSuite.dependencies[0].deployedAddress, proxy.factory);
+        assertEq(declaredSuite.dependencies[1].deployedAddress, proxy.beacon);
+        assertNotEq(declaredSuite.storedDeployedAddress, LibRainDeployClone.cloneDeployedAddress(params));
     }
 
-    /// A per-network beacon proxy candidate carries each network's init data and address, in the
+    /// A per-network beacon proxy declaration carries each network's init data and address, in the
     /// given chain id order, and no stored address.
-    function testPerNetworkBeaconProxyCandidateDerivesEveryField() external {
+    function testPerNetworkBeaconProxySuiteDerivesEveryField() external {
         BeaconProxyDeploy memory proxy = declaredBeaconProxy(true);
         uint256[] memory chainIds = perNetworkCloneChainIds();
-        DeployCandidate memory candidate = candidateOf(proxy, chainIds);
+        DeploySuite memory declaredSuite = declaredSuiteOf(proxy, chainIds);
 
         assertEq(
-            LibRainDeployCloneMechanism.mechanismTag(candidate.snapshot.mechanismData),
-            BEACON_PROXY_PER_NETWORK_MECHANISM
+            LibRainDeployCloneMechanism.mechanismTag(declaredSuite.mechanismData), BEACON_PROXY_PER_NETWORK_MECHANISM
         );
-        assertEq(candidate.snapshot.storedDeployedAddress, address(0));
-        assertEq(candidate.snapshot.creationCode, LibRainDeployBeaconProxy.beaconProxyCreationCode(proxy.beacon));
-        assertEq(candidate.snapshot.storedRuntimeCode, proxy.runtimeCode);
-        assertEq(candidate.snapshot.artifactPath, BEACON_PROXY_ARTIFACT_PATH);
-        assertEq(candidate.unanchorableReason, BEACON_PROXY_UNANCHORABLE_REASON);
+        assertEq(declaredSuite.storedDeployedAddress, address(0));
+        assertEq(declaredSuite.creationCode, LibRainDeployBeaconProxy.beaconProxyCreationCode(proxy.beacon));
+        assertEq(declaredSuite.storedRuntimeCode, proxy.runtimeCode);
+        assertEq(declaredSuite.artifactPath, BEACON_PROXY_ARTIFACT_PATH);
 
-        CloneNetworks memory clones = networksOf(candidate.snapshot);
-        assertEq(candidate.snapshot.mechanismData, abi.encode(BEACON_PROXY_PER_NETWORK_MECHANISM, abi.encode(clones)));
+        CloneNetworks memory clones = networksOf(declaredSuite);
+        assertEq(declaredSuite.mechanismData, abi.encode(BEACON_PROXY_PER_NETWORK_MECHANISM, abi.encode(clones)));
         assertEq(clones.factory, proxy.factory);
         assertEq(clones.implementation, proxy.beacon);
         assertEq(clones.salt, proxy.salt);
@@ -307,10 +299,10 @@ contract LibRainDeployCloneMechanismBeaconProxyTest is Test {
 
     /// A beacon proxy declaration with init data per network AND one init data for every network is
     /// refused naming its suite.
-    function testBeaconProxyCandidateRefusesDataBesidePerNetworkData(bytes memory data) external {
+    function testBeaconProxySuiteRefusesDataBesidePerNetworkData(bytes memory data) external {
         vm.assume(data.length != 0);
         vm.expectRevert(abi.encodeWithSelector(CloneDataAmbiguous.selector, "beacon-proxy"));
-        this.externalPerNetworkCandidateWithData(data);
+        this.externalPerNetworkSuiteWithData(data);
     }
 
     /// A beacon proxy suite whose creation code is not the beacon proxy's over its beacon is
@@ -408,15 +400,16 @@ contract LibRainDeployCloneMechanismBeaconProxyTest is Test {
         }
     }
 
-    /// A per-network beacon proxy recording one network takes its candidate's other network in play at that
-    /// network's beacon proxy address, and takes nothing from a per-network clone candidate.
-    function testPerNetworkBeaconProxyTakesItsCandidatesUnrecordedNetworks() external {
+    /// A per-network beacon proxy recording one network takes its declaration's other network in play at that
+    /// network's beacon proxy address, and takes nothing from a per-network clone declaration.
+    function testPerNetworkBeaconProxyTakesItsDeclaredUnrecordedNetworks() external {
         BeaconProxyDeploy memory proxy = declaredBeaconProxy(true);
         uint256[] memory chainIds = perNetworkCloneChainIds();
-        DeploySuite memory candidate = suiteOf(proxy, chainIds);
-        DeploySuite memory release = firstNetworkOnly(candidate);
+        DeploySuite memory declaredSuite = suiteOf(proxy, chainIds);
+        DeploySuite memory release = firstNetworkOnly(declaredSuite);
 
-        DeploySuite memory onNetworks = LibRainDeployCloneMechanism.withUnrecordedNetworks(release, candidate, chainIds);
+        DeploySuite memory onNetworks =
+            LibRainDeployCloneMechanism.withUnrecordedNetworks(release, declaredSuite, chainIds);
         ChainDeploy[] memory networks = networksOf(onNetworks).networks;
         assertEq(networks.length, 2);
         assertEq(networks[0].chainId, chainIds[0]);
@@ -425,11 +418,11 @@ contract LibRainDeployCloneMechanismBeaconProxyTest is Test {
         assertEq(networks[1].data, perNetworkCloneInitData(chainIds[1]));
         assertEq(networks[1].deployedAddress, beaconProxyAddressOn(proxy, chainIds[1]));
 
-        DeploySuite memory cloneCandidate = suiteOf(proxy, chainIds);
-        cloneCandidate.mechanismData =
-            abi.encode(CLONE_PER_NETWORK_MECHANISM, LibRainDeployCloneMechanism.payload(cloneCandidate));
+        DeploySuite memory cloneDeclaration = suiteOf(proxy, chainIds);
+        cloneDeclaration.mechanismData =
+            abi.encode(CLONE_PER_NETWORK_MECHANISM, LibRainDeployCloneMechanism.payload(cloneDeclaration));
         assertEq(
-            LibRainDeployCloneMechanism.withUnrecordedNetworks(release, cloneCandidate, chainIds).mechanismData,
+            LibRainDeployCloneMechanism.withUnrecordedNetworks(release, cloneDeclaration, chainIds).mechanismData,
             release.mechanismData
         );
     }
@@ -467,8 +460,8 @@ contract LibRainDeployCloneMechanismBeaconProxyTest is Test {
     function testPerNetworkBeaconProxyIsFrozenOnlyOnItsRecordedNetworks() external {
         BeaconProxyDeploy memory proxy = declaredBeaconProxy(true);
         uint256[] memory chainIds = perNetworkCloneChainIds();
-        DeploySuite memory candidate = suiteOf(proxy, chainIds);
-        DeploySuite memory release = firstNetworkOnly(candidate);
+        DeploySuite memory declaredSuite = suiteOf(proxy, chainIds);
+        DeploySuite memory release = firstNetworkOnly(declaredSuite);
         address polygonAddress = beaconProxyAddressOn(proxy, chainIds[1]);
 
         sDeploy.externalCheckNetworkFrozen(release, "net", chainIds[0], address(1));
@@ -478,7 +471,8 @@ contract LibRainDeployCloneMechanismBeaconProxyTest is Test {
         string[] memory networks = new string[](2);
         networks[0] = LibRainDeploy.ARBITRUM_ONE;
         networks[1] = LibRainDeploy.POLYGON;
-        DeploySuite memory onNetworks = LibRainDeployCloneMechanism.withUnrecordedNetworks(release, candidate, chainIds);
+        DeploySuite memory onNetworks =
+            LibRainDeployCloneMechanism.withUnrecordedNetworks(release, declaredSuite, chainIds);
         vm.expectRevert(
             abi.encodeWithSelector(
                 ExtendedNetworkUnfrozen.selector, release.suite, LibRainDeploy.POLYGON, polygonAddress
