@@ -91,7 +91,7 @@ abstract contract ExternalDeployBroadcast is ExternalDeploySuites, RainDeployBro
     /// @param networks The networks to broadcast to.
     /// @param deployerPrivateKey The key to broadcast as.
     /// @param frozen The release with its recorded networks.
-    /// @param candidate The release's candidate.
+    /// @param declared The suite as declared.
     /// @return Where the suite is on each network.
     /// @return The fork each network was deployed on.
     function externalDeployAndBroadcast(
@@ -99,8 +99,8 @@ abstract contract ExternalDeployBroadcast is ExternalDeploySuites, RainDeployBro
         string[] memory networks,
         uint256 deployerPrivateKey,
         DeploySuite memory frozen,
-        DeploySuite memory candidate
+        DeploySuite memory declared
     ) external returns (address[] memory, uint256[] memory) {
-        return deployAndBroadcast(declaration(), forkVm, networks, deployerPrivateKey, frozen, candidate);
+        return deployAndBroadcast(declaration(), forkVm, networks, deployerPrivateKey, frozen, declared);
     }
 }

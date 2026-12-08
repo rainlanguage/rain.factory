@@ -12,7 +12,7 @@ import {RAIN_COPYRIGHT_TEXT, RAIN_SPDX_LICENSE_IDENTIFIER} from "rain-sol-codege
 import {LibRainDeployCloneBuild} from "../../src/lib/LibRainDeployCloneBuild.sol";
 import {ExtendedNetworksDeclaration, LibRainDeployCloneMechanism} from "../../src/lib/LibRainDeployCloneMechanism.sol";
 import {ChainDeploy} from "../../src/lib/LibRainDeployExtendedNetworks.sol";
-import {LibCloneCandidates} from "../../src/lib/LibCloneCandidates.sol";
+import {LibCloneReleases} from "../lib/LibCloneReleases.sol";
 import {LibExternalDeployments} from "../lib/LibExternalDeployments.sol";
 import {exampleCloneDependencies} from "../abstract/ExampleCloneDeploys.sol";
 import {
@@ -69,7 +69,6 @@ contract PerNetworkCloneBuildScriptHarness is BuildScript {
         LibRainDeployCloneMechanism.setExtendedNetworks(d, extended());
         LibExternalDeployments.add(d, exampleCloneDependencies());
         LibRainDeployDeclaration.addReleased(d, released());
-        LibCloneCandidates.addClones(d, perNetworkCloneDeploys());
         return d;
     }
 
@@ -86,13 +85,13 @@ contract PerNetworkCloneBuildScriptHarness is BuildScript {
     /// @inheritdoc BuildScript
     function generatedContracts(DeployDeclaration memory d)
         internal
-        pure
+        view
         override
         returns (GeneratedContract[] memory)
     {
         GeneratedContract[] memory generated = new GeneratedContract[](1);
         generated[0] =
-            GeneratedContract(PER_NETWORK_CLONE_RECORD_CONTRACT, "", declaredCandidate(d, "per-network-clone"));
+            LibCloneReleases.generatedClone(PER_NETWORK_CLONE_RECORD_CONTRACT, perNetworkCloneDeploys()[0], d);
         return generated;
     }
 
@@ -105,7 +104,7 @@ contract PerNetworkCloneBuildScriptHarness is BuildScript {
     function regenerateSnapshots() internal override {
         DeployDeclaration memory d = declaration();
         DeploySuite memory snapshot =
-        LibRainDeployCloneMechanism.cloneCandidate(perNetworkCloneRelease(), perNetworkCloneChainIds()).snapshot;
+            LibRainDeployCloneMechanism.cloneSuite(perNetworkCloneRelease(), perNetworkCloneChainIds());
         snapshot.networks = d.networks;
         writeSuiteSnapshot(
             d,

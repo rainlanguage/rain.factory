@@ -9,7 +9,7 @@ import {LibRainDeployZoltuMechanism} from "rain-deploy-0.1.55/src/lib/LibRainDep
 import {CloneDeploy} from "../../src/lib/LibRainDeployClone.sol";
 import {LibRainDeployCloneMechanism} from "../../src/lib/LibRainDeployCloneMechanism.sol";
 import {ExternalDeployBroadcast} from "../abstract/ExternalDeployBroadcast.sol";
-import {LibCloneCandidates} from "../../src/lib/LibCloneCandidates.sol";
+import {LibCloneReleases} from "../lib/LibCloneReleases.sol";
 import {LibExternalDeployments} from "../lib/LibExternalDeployments.sol";
 import {MockCloneFactory} from "./MockCloneFactory.sol";
 import {MockOriginOwnedCloneable} from "./MockOriginOwnedCloneable.sol";
@@ -28,7 +28,7 @@ function originOwnedCloneSetup() pure returns (address, address, DeployDependenc
     return (factory, implementation, dependencies);
 }
 
-/// The init data of the `origin-owned-clone` candidate: Base's clone seats its initialization's origin, every
+/// The init data of the `origin-owned-clone` release: Base's clone seats its initialization's origin, every
 /// other network's seats `0xB0B`.
 /// @param chainId The network's chain id.
 /// @return The init data on that network.
@@ -44,7 +44,7 @@ function originOwnedCloneNetworks() pure returns (string[] memory) {
     return networks;
 }
 
-/// @return The `origin-owned-clone` declaration a candidate is derived from.
+/// @return The `origin-owned-clone` declaration it is released from.
 function originOwnedCloneDeploys() pure returns (CloneDeploy[] memory) {
     (address factory, address implementation, DeployDependency[] memory dependencies) = originOwnedCloneSetup();
     CloneDeploy[] memory clones = new CloneDeploy[](1);
@@ -62,7 +62,7 @@ function originOwnedCloneDeploys() pure returns (CloneDeploy[] memory) {
 }
 
 /// @title OriginOwnedCloneDeploy
-/// @notice A per-network clone repo on Arbitrum One and Base whose candidate's Base clone seats the deploy key,
+/// @notice A per-network clone repo on Arbitrum One and Base whose release's Base clone seats the deploy key,
 /// with `broadcastSuite` exposed, also declaring each external deployment its caller adds.
 contract OriginOwnedCloneDeploy is ExternalDeployBroadcast {
     DeployDependency[] internal sExternalDeployments;
@@ -81,7 +81,7 @@ contract OriginOwnedCloneDeploy is ExternalDeployBroadcast {
         (,, DeployDependency[] memory dependencies) = originOwnedCloneSetup();
         LibExternalDeployments.add(d, dependencies);
         LibExternalDeployments.add(d, sExternalDeployments);
-        LibCloneCandidates.addClones(d, originOwnedCloneDeploys());
+        LibCloneReleases.addClones(d, originOwnedCloneDeploys());
         return d;
     }
 }
