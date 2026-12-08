@@ -113,7 +113,7 @@ contract LibRainDeployCloneMechanismDependencyClosureTest is Test {
 
     function perNetworkSuite() internal view returns (DeploySuite memory) {
         DeploySuite memory suite =
-        LibRainDeployCloneMechanism.cloneSuite(perNetworkClone("per-network", SALT), perNetworkCloneChainIds());
+            LibRainDeployCloneMechanism.cloneSuite(perNetworkClone("per-network", SALT), perNetworkCloneChainIds());
         suite.networks = perNetworkCloneNetworks();
         return suite;
     }

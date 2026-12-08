@@ -35,8 +35,7 @@ contract LibRainDeployCloneOnChainChecksRegistryBeaconProxyTest is Test {
         RegistryBeaconProxyParams memory params = LibRegistryBeaconProxyTest.live(
             vm, address(new MockCloneableV2()), address(this), hex"deadbeef", bytes32(uint256(5))
         );
-        DeploySuite memory suite =
-        LibRainDeployCloneMechanism.registryBeaconProxySuite(
+        DeploySuite memory suite = LibRainDeployCloneMechanism.registryBeaconProxySuite(
             LibRegistryBeaconProxyTest.declared(
                 "registry-beacon-proxy@0_0_1", params, LibRegistryBeaconProxyTest.runtimeOf(vm, params)
             )

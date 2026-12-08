@@ -214,8 +214,7 @@ contract LibRainDeployCloneMechanismBroadcastTest is ZoltuDeployOrAdopt {
         sDeploy.addExternalDeployment(LibExternalDeployments.deployedNow(beacon));
         address factory = address(new MockBeaconProxyFactory());
         sDeploy.addExternalDeployment(LibExternalDeployments.deployedNow(factory));
-        DeploySuite memory suite =
-        LibRainDeployCloneMechanism.beaconProxySuite(
+        DeploySuite memory suite = LibRainDeployCloneMechanism.beaconProxySuite(
             LibBeaconProxyTest.declared(
                 "owned-beacon-proxy",
                 factory,
@@ -279,37 +278,37 @@ contract LibRainDeployCloneMechanismBroadcastTest is ZoltuDeployOrAdopt {
         assertEq(deployed[1], clones.networks[1].deployedAddress);
     }
 
-    /// A release recording Arbitrum One alone, with Polygon declared at init data other than the candidate's, lands on
-    /// Polygon at the declared address with the declared data, not where the candidate's data derives.
+    /// A release recording Arbitrum One alone, with Polygon declared at init data other than the declaration's, lands on
+    /// Polygon at the declared address with the declared data, not where the declaration's data derives.
     function testBroadcastsAnExtendedNetworkAtItsDeclaredDataOffline() external {
         LibRainDeploy.etchAndDeployZoltu(vm, type(MockCloneFactory).creationCode);
         address implementation = LibRainDeploy.etchAndDeployZoltu(vm, type(MockCloneable).creationCode);
-        CloneNetworks memory candidate = exampleCloneNetworks();
+        CloneNetworks memory declaredNetworks = exampleCloneNetworks();
         CloneNetworks memory recorded = exampleCloneNetworks();
         recorded.networks = new ChainDeploy[](1);
-        recorded.networks[0] = candidate.networks[0];
+        recorded.networks[0] = declaredNetworks.networks[0];
         ChainDeploy[] memory extended = new ChainDeploy[](1);
         extended[0] = ChainDeploy({chainId: 137, data: abi.encode(uint256(0xc4)), deployedAddress: address(0)});
         CloneNetworks memory declaredClones = exampleCloneNetworks();
         declaredClones.networks[1].data = extended[0].data;
         extended[0].deployedAddress =
             LibRainDeployClone.cloneDeployedAddress(LibRainDeployClone.cloneNetworkParams(declaredClones, 1));
-        assertNotEq(extended[0].deployedAddress, candidate.networks[1].deployedAddress);
+        assertNotEq(extended[0].deployedAddress, declaredNetworks.networks[1].deployedAddress);
         DeploySuite memory frozen =
             LibRainDeployCloneMechanism.appendExtendedNetworks(perNetworkSuite(recorded), extended);
         frozen.storedBytecodeHash = LibRainDeployClone.cloneDeployedCodehash(implementation);
 
         (address[] memory deployed,) = sDeploy.externalDeployAndBroadcast(
-            Vm(address(new LocalForkVm())), arbitrumAndPolygon(), 1, frozen, perNetworkSuite(candidate)
+            Vm(address(new LocalForkVm())), arbitrumAndPolygon(), 1, frozen, perNetworkSuite(declaredNetworks)
         );
         assertEq(deployed[1], extended[0].deployedAddress);
         assertEq(MockCloneable(deployed[1]).sInitData(), extended[0].data);
-        assertEq(candidate.networks[1].deployedAddress.code.length, 0);
+        assertEq(declaredNetworks.networks[1].deployedAddress.code.length, 0);
     }
 
-    /// The release passed as its own candidate takes no network it does not record, so it is refused one before any
+    /// The release passed as its own declaration takes no network it does not record, so it is refused one before any
     /// fork rather than broadcast there.
-    function testTheReleaseAsItsOwnCandidateIsRefusedAnUnrecordedNetworkBeforeForking() external {
+    function testTheReleaseAsItsOwnDeclarationIsRefusedAnUnrecordedNetworkBeforeForking() external {
         CloneNetworks memory recorded = exampleCloneNetworks();
         recorded.networks = new ChainDeploy[](1);
         recorded.networks[0] = exampleCloneNetworks().networks[0];

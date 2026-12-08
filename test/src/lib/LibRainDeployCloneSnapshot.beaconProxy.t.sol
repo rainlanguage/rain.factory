@@ -231,17 +231,16 @@ contract LibRainDeployCloneSnapshotBeaconProxyTest is Test, RainDeploySuitesBase
         );
     }
 
-    /// A beacon proxy candidate over a fresh factory and beacon, both declared as its dependencies and as external
+    /// A beacon proxy declaration over a fresh factory and beacon, both declared as its dependencies and as external
     /// deployments.
     /// @param initDataPerNetwork Whether the init data is per network.
-    /// @return The candidate's suite.
+    /// @return The declaration's suite.
     function beaconProxySuite(bool initDataPerNetwork) internal returns (DeploySuite memory) {
         address beacon = address(new UpgradeableBeacon(address(new MockCloneableV2()), address(this)));
         sExternalDeployments.push(LibExternalDeployments.deployedNow(beacon));
         address factory = address(new MockBeaconProxyFactory());
         sExternalDeployments.push(LibExternalDeployments.deployedNow(factory));
-        DeploySuite memory suite =
-        LibRainDeployCloneMechanism.beaconProxySuite(
+        DeploySuite memory suite = LibRainDeployCloneMechanism.beaconProxySuite(
             LibBeaconProxyTest.declared(
                 "beacon-proxy",
                 factory,
@@ -384,8 +383,9 @@ contract LibRainDeployCloneSnapshotBeaconProxyTest is Test, RainDeploySuitesBase
         view
         returns (DeploySuite memory)
     {
-        DeploySuite memory suite =
-        LibRainDeployCloneMechanism.cloneSuite(perNetworkClone("per-network-clone", bytes32(uint256(4))), chainIds);
+        DeploySuite memory suite = LibRainDeployCloneMechanism.cloneSuite(
+            perNetworkClone("per-network-clone", bytes32(uint256(4))), chainIds
+        );
         suite.networks = networks;
         return suite;
     }

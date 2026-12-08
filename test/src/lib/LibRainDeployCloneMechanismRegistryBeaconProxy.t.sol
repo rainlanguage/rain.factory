@@ -107,7 +107,7 @@ contract LibRainDeployCloneMechanismRegistryBeaconProxyTest is Test {
         proxy.runtimeCode = proxy.beaconPerNetwork[pick % proxy.beaconPerNetwork.length].proxyRuntimeCode;
     }
 
-    function testRegistryBeaconProxyCandidateDerivesEveryFieldFromTheDeclaration(
+    function testRegistryBeaconProxySuiteDerivesEveryFieldFromTheDeclaration(
         RegistryBeaconProxyDeploy memory proxy,
         address beacon,
         uint256 pick
@@ -122,8 +122,8 @@ contract LibRainDeployCloneMechanismRegistryBeaconProxyTest is Test {
             data: proxy.data,
             salt: proxy.salt
         });
-        DeploySuite memory candidate = LibRainDeployCloneMechanism.registryBeaconProxySuite(proxy);
-        DeploySuite memory snapshot = candidate;
+        DeploySuite memory declaredSuite = LibRainDeployCloneMechanism.registryBeaconProxySuite(proxy);
+        DeploySuite memory snapshot = declaredSuite;
 
         assertEq(snapshot.suite, proxy.suite);
         assertEq(snapshot.creationCode, LibRainDeployRegistryBeaconProxy.registryBeaconProxyCreationCode(params));
@@ -236,8 +236,7 @@ contract LibRainDeployCloneMechanismRegistryBeaconProxyTest is Test {
             params.beaconPerNetwork[i].proxyRuntimeCode = runtimeCode;
             params.beaconPerNetwork[i].proxyCodeHash = keccak256(runtimeCode);
         }
-        DeploySuite memory suite =
-        LibRainDeployCloneMechanism.registryBeaconProxySuite(
+        DeploySuite memory suite = LibRainDeployCloneMechanism.registryBeaconProxySuite(
             LibRegistryBeaconProxyTest.declared(SUITE, params, runtimeCode)
         );
         suite.networks = perNetworkCloneNetworks();

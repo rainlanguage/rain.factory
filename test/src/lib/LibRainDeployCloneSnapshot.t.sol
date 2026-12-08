@@ -92,7 +92,7 @@ contract LibRainDeployCloneSnapshotTest is Test, RainDeploySuitesBase {
         );
     }
 
-    /// @return The candidate suite of `exampleCloneRelease()`.
+    /// @return The declaration suite of `exampleCloneRelease()`.
     function exampleCloneReleaseSuite() internal view returns (DeploySuite memory) {
         return LibRainDeployCloneMechanism.cloneSuite(exampleCloneRelease(), new uint256[](0));
     }
@@ -143,7 +143,7 @@ contract LibRainDeployCloneSnapshotTest is Test, RainDeploySuitesBase {
     /// addresses the suite's `CloneNetworks` claims.
     function testPerNetworkCloneWriterRecordsTheDeployNotTheSuiteClaims() external {
         DeploySuite memory suite =
-        LibRainDeployCloneMechanism.cloneSuite(perNetworkCloneRelease(), perNetworkCloneChainIds());
+            LibRainDeployCloneMechanism.cloneSuite(perNetworkCloneRelease(), perNetworkCloneChainIds());
         CloneNetworks memory clones = LibRainDeployCloneMechanism.cloneNetworks(suite);
         assertEq(clones.networks.length, 2);
         assertEq(clones.networks[0].chainId, PER_NETWORK_CLONE_ARBITRUM_ONE_CHAIN_ID);
@@ -177,7 +177,7 @@ contract LibRainDeployCloneSnapshotTest is Test, RainDeploySuitesBase {
         DeploySuite memory clone = exampleCloneReleaseSuite();
         clone.networks = d.networks;
         DeploySuite memory perNetwork =
-        LibRainDeployCloneMechanism.cloneSuite(perNetworkCloneRelease(), perNetworkCloneChainIds());
+            LibRainDeployCloneMechanism.cloneSuite(perNetworkCloneRelease(), perNetworkCloneChainIds());
         perNetwork.networks = d.networks;
 
         LibRainDeployCloneSnapshot.writeSuiteSnapshot(
@@ -238,8 +238,8 @@ contract LibRainDeployCloneSnapshotTest is Test, RainDeploySuitesBase {
         return paths;
     }
 
-    /// The candidate the per-network released lib takes its metadata from.
-    /// @return The `per-network-clone` candidate's suite.
+    /// The declaration the per-network released lib takes its metadata from.
+    /// @return The `per-network-clone` declaration's suite.
     function perNetworkTemplate() internal view returns (DeploySuite memory) {
         return LibRainDeployCloneMechanism.cloneSuite(
             perNetworkClone("per-network-clone", bytes32(uint256(4))), perNetworkCloneChainIds()
