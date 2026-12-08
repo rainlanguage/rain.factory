@@ -58,8 +58,7 @@ contract RainDeployBroadcastBeaconSeatTest is Test {
     function testBroadcastOfABeaconProxySuiteSeatingTheDeployKeyReachesTheNetworkRefusal() external {
         BeaconOwnerDeploy deploy = new BeaconOwnerDeploy();
         address beacon = address(new UpgradeableBeacon(address(new MockOriginOwnedCloneable()), address(0xB0B)));
-        DeploySuite memory suite =
-        LibRainDeployCloneMechanism.beaconProxyCandidate(
+        DeploySuite memory suite = LibRainDeployCloneMechanism.beaconProxySuite(
             LibBeaconProxyTest.declared(
                 "origin-owned-beacon-proxy",
                 address(new MockBeaconProxyFactory()),
@@ -70,8 +69,7 @@ contract RainDeployBroadcastBeaconSeatTest is Test {
                 LibBeaconProxyTest.runtimeOf(vm, beacon)
             ),
             perNetworkCloneChainIds()
-        )
-        .snapshot;
+        );
         vm.expectRevert(abi.encodeWithSelector(LibRainDeploy.NoNetworks.selector));
         deploy.externalBroadcastSuite(suite, new string[](0), 1);
     }

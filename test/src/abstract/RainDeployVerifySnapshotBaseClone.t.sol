@@ -34,8 +34,7 @@ contract RainDeployVerifySnapshotBaseCloneTest is ExampleCloneDeploys, RainDeplo
         assertNotEq(release.storedDeployedAddress, LibRainDeploy.zoltuAddress(release.creationCode));
         assertEq(
             release.storedDeployedAddress,
-            LibRainDeployCloneMechanism.cloneCandidate(exampleCloneRelease(), new uint256[](0)).snapshot
-                .storedDeployedAddress
+            LibRainDeployCloneMechanism.cloneSuite(exampleCloneRelease(), new uint256[](0)).storedDeployedAddress
         );
     }
 
@@ -47,21 +46,12 @@ contract RainDeployVerifySnapshotBaseCloneTest is ExampleCloneDeploys, RainDeplo
         checkFrozenSnapshotsReleased(d, paths, d.released);
     }
 
-    /// A frozen clone record that nothing declares is refused, and so is one whose only
-    /// declarations are the candidates.
+    /// A frozen clone record that nothing declares is refused.
     function testFrozenCloneRecordWithoutItsReleaseIsRefused() external {
         string[] memory paths = LibRainDeploySnapshot.frozenSnapshotPaths(vm, EXAMPLE_CLONE_RECORD_ROOT);
         assertEq(paths.length, 1, "the fixture record holds one release");
 
         vm.expectRevert(abi.encodeWithSelector(FrozenSnapshotNotReleased.selector, paths[0]));
         this.externalCheckFrozenSnapshotsReleased(paths, new DeploySuite[](0));
-
-        DeployDeclaration memory d = declaration();
-        DeploySuite[] memory candidates = new DeploySuite[](d.candidates.length);
-        for (uint256 i = 0; i < candidates.length; i++) {
-            candidates[i] = d.candidates[i].snapshot;
-        }
-        vm.expectRevert(abi.encodeWithSelector(FrozenSnapshotNotReleased.selector, paths[0]));
-        this.externalCheckFrozenSnapshotsReleased(paths, candidates);
     }
 }

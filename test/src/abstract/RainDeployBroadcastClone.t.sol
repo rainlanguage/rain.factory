@@ -28,8 +28,7 @@ import {
 } from "../../concrete/OriginOwnedCloneDeploy.sol";
 
 /// @title RainDeployBroadcastCloneTest
-/// @notice `broadcastSuite` and the seat check over clone and per-network clone suites, through a declaration whose
-/// candidate's Base clone seats the deploy key.
+/// @notice `broadcastSuite` and the seat check over clone and per-network clone suites.
 contract RainDeployBroadcastCloneTest is Test {
     OriginOwnedCloneDeploy internal sDeploy;
 
@@ -107,23 +106,6 @@ contract RainDeployBroadcastCloneTest is Test {
         DeploySuite memory suite = originOwnedCloneSuite(address(0xB0B), address(0xCAFE));
         vm.expectRevert(abi.encodeWithSelector(LibRainDeploy.NoNetworks.selector));
         sDeploy.externalBroadcastSuite(suite, new string[](0), 1);
-    }
-
-    /// A release recording Arbitrum One alone takes Base from its candidate, whose Base clone seats the deploy key at
-    /// the address the release's factory, implementation and salt derive for the candidate's data there.
-    function testBroadcastRefusesAReleaseWhoseCandidateAddsANetworkSeatingTheDeployKey() external {
-        DeploySuite memory release = onlyArbitrum(originOwnedCloneSuite(address(0xB0B), address(0xB0B)));
-        CloneNetworks memory clones = abi.decode(LibRainDeployCloneMechanism.payload(release), (CloneNetworks));
-        address seating = LibRainDeployClone.cloneDeployedAddress(
-            CloneParams({
-                factory: clones.factory,
-                implementation: clones.implementation,
-                data: abi.encode(address(0)),
-                salt: clones.salt
-            })
-        );
-        vm.expectRevert(abi.encodeWithSelector(SuiteSeatsDeployKey.selector, release.suite, seating));
-        sDeploy.externalBroadcastSuite(release, new string[](0), 1);
     }
 
     function testSeatCheckReadsAOneNetworkCloneSuiteOnlyUnderItsOwnNetwork() external {

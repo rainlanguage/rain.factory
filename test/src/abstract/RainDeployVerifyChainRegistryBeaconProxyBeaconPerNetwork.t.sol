@@ -4,7 +4,6 @@ pragma solidity =0.8.25;
 
 import {UpgradeableBeacon} from "@openzeppelin-contracts-5.7.0/proxy/beacon/UpgradeableBeacon.sol";
 import {
-    DeployCandidate,
     DeployDeclaration,
     DeployDependency,
     DeploySuite
@@ -33,10 +32,9 @@ import {LibExternalDeployments} from "../../lib/LibExternalDeployments.sol";
 /// each chain binding the name to its own beacon.
 contract RainDeployVerifyChainRegistryBeaconProxyBeaconPerNetworkTest is RainDeployVerifyChain, LocalForkBroadcast {
     string constant PROXY_SUITE = "registry-beacon-proxy@0_0_1";
-    string constant PROXY_CANDIDATE = "registry-beacon-proxy";
 
     bytes internal sParamsData;
-    bytes internal sCandidateData;
+    bytes internal sReleasedData;
 
     function storedParams() internal view returns (RegistryBeaconProxyParams memory) {
         return abi.decode(sParamsData, (RegistryBeaconProxyParams));
@@ -66,9 +64,9 @@ contract RainDeployVerifyChainRegistryBeaconProxyBeaconPerNetworkTest is RainDep
         LibRainDeployDeclaration.setNetworks(d, networks());
         LibRainDeployCloneMechanism.extend(d);
         LibExternalDeployments.add(d, LibRegistryBeaconProxyTest.dependenciesOf(params));
-        DeployCandidate[] memory candidates = new DeployCandidate[](1);
-        candidates[0] = abi.decode(sCandidateData, (DeployCandidate));
-        LibRainDeployDeclaration.addCandidates(d, candidates);
+        DeploySuite[] memory released = new DeploySuite[](1);
+        released[0] = abi.decode(sReleasedData, (DeploySuite));
+        LibRainDeployDeclaration.addReleased(d, released);
         return d;
     }
 
@@ -90,20 +88,19 @@ contract RainDeployVerifyChainRegistryBeaconProxyBeaconPerNetworkTest is RainDep
                 LibRegistryBeaconProxyTest.onNetwork(vm, params, configs[i].chainId, beacons[i]);
         }
         sParamsData = abi.encode(params);
-        sCandidateData = abi.encode(
-            LibRainDeployCloneMechanism.registryBeaconProxyCandidate(
+        sReleasedData = abi.encode(
+            LibRainDeployCloneMechanism.registryBeaconProxySuite(
                 LibRegistryBeaconProxyTest.declared(
-                    PROXY_CANDIDATE, params, LibRegistryBeaconProxyTest.runtimeOf(vm, params)
+                    PROXY_SUITE, params, LibRegistryBeaconProxyTest.runtimeOf(vm, params)
                 )
             )
         );
     }
 
     function proxySuite(RegistryBeaconProxyParams memory params) internal returns (DeploySuite memory) {
-        return LibRainDeployCloneMechanism.registryBeaconProxyCandidate(
+        return LibRainDeployCloneMechanism.registryBeaconProxySuite(
             LibRegistryBeaconProxyTest.declared(PROXY_SUITE, params, LibRegistryBeaconProxyTest.runtimeOf(vm, params))
-        )
-        .snapshot;
+        );
     }
 
     function externalProxySuite(RegistryBeaconProxyParams memory params) external returns (DeploySuite memory) {
