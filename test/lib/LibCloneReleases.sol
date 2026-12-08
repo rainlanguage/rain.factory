@@ -2,10 +2,10 @@
 // SPDX-FileCopyrightText: Copyright (c) 2020 Rain Open Source Software Ltd
 pragma solidity ^0.8.25;
 
-import {GeneratedContract} from "rain-deploy-0.1.55/src/abstract/BuildScript.sol";
-import {DeployDeclaration, DeploySuite} from "rain-deploy-0.1.55/src/abstract/RainDeploySuitesBase.sol";
-import {LibRainDeploy} from "rain-deploy-0.1.55/src/lib/LibRainDeploy.sol";
-import {LibRainDeployDeclaration} from "rain-deploy-0.1.55/src/lib/LibRainDeployDeclaration.sol";
+import {GeneratedContract} from "rain-deploy-0.1.56/src/abstract/BuildScript.sol";
+import {DeployDeclaration, DeploySuite} from "rain-deploy-0.1.56/src/abstract/RainDeploySuitesBase.sol";
+import {LibRainDeploy} from "rain-deploy-0.1.56/src/lib/LibRainDeploy.sol";
+import {LibRainDeployDeclaration} from "rain-deploy-0.1.56/src/lib/LibRainDeployDeclaration.sol";
 import {CLONE_UNANCHORABLE_REASON, CloneDeploy} from "../../src/lib/LibRainDeployClone.sol";
 import {BeaconProxyDeploy} from "../../src/lib/LibRainDeployBeaconProxy.sol";
 import {LibRainDeployCloneMechanism} from "../../src/lib/LibRainDeployCloneMechanism.sol";

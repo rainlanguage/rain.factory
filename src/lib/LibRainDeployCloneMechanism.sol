@@ -10,12 +10,12 @@ import {
     DeployDeclaration,
     DeployMechanismHandler,
     DeploySuite
-} from "rain-deploy-0.1.55/src/abstract/RainDeploySuitesBase.sol";
-import {LibRainDeploy, SupportedNetwork} from "rain-deploy-0.1.55/src/lib/LibRainDeploy.sol";
-import {DeploySuiteIndex, LibRainDeployDeclaration} from "rain-deploy-0.1.55/src/lib/LibRainDeployDeclaration.sol";
+} from "rain-deploy-0.1.56/src/abstract/RainDeploySuitesBase.sol";
+import {LibRainDeploy, SupportedNetwork} from "rain-deploy-0.1.56/src/lib/LibRainDeploy.sol";
+import {DeploySuiteIndex, LibRainDeployDeclaration} from "rain-deploy-0.1.56/src/lib/LibRainDeployDeclaration.sol";
 import {ChainDeploy, LibRainDeployExtendedNetworks} from "./LibRainDeployExtendedNetworks.sol";
 import {ChainBeacon} from "./LibRainDeployBeacon.sol";
-import {LibRainDeploySnapshot} from "rain-deploy-0.1.55/src/lib/LibRainDeploySnapshot.sol";
+import {LibRainDeploySnapshot} from "rain-deploy-0.1.56/src/lib/LibRainDeploySnapshot.sol";
 import {
     CLONE_ARTIFACT_PATH,
     CloneDeploy,
@@ -166,7 +166,6 @@ library LibRainDeployCloneMechanism {
             deployStepLocally: deployStepLocally,
             deployLocally: deployLocally,
             deployLocallyOnChain: deployLocallyOnChain,
-            addUnrecordedNetworks: addUnrecordedNetworks,
             addRecordedNetworks: addRecordedNetworks,
             checkNetworkFrozen: checkNetworkFrozen,
             checkOnChain: LibRainDeployCloneOnChainChecks.checkOnChain,
@@ -404,15 +403,6 @@ library LibRainDeployCloneMechanism {
         deployParams(vm, suite, block.chainid, own[0]);
     }
 
-    function addUnrecordedNetworks(
-        DeployDeclaration memory,
-        DeploySuite memory suite,
-        DeploySuite memory declaration,
-        uint256[] memory chainIds
-    ) internal pure {
-        suite.mechanismData = withUnrecordedNetworks(suite, declaration, chainIds).mechanismData;
-    }
-
     /// Appends a per-network release's extended networks record, read under the root in its own handler's config.
     function addRecordedNetworks(DeployDeclaration memory d, DeploySuite memory suite) internal view {
         if (!isPerNetwork(suite)) {
@@ -621,47 +611,6 @@ library LibRainDeployCloneMechanism {
             : LibRainDeployClone.cloneDeployStepLocally;
     }
 
-    /// A per-network suite with an entry for every network in `chainIds` its declaration has and it lacks, each at the
-    /// address the declaration's init data derives there. Any other suite, or one whose declaration is under another
-    /// mechanism, is returned as it is.
-    /// @param suite A clone or beacon proxy suite.
-    /// @param declaration What it declares.
-    /// @param chainIds The chain ids in play.
-    /// @return The suite with those networks.
-    function withUnrecordedNetworks(DeploySuite memory suite, DeploySuite memory declaration, uint256[] memory chainIds)
-        internal
-        pure
-        returns (DeploySuite memory)
-    {
-        if (!isPerNetwork(suite) || mechanismTag(declaration.mechanismData) != mechanismTag(suite.mechanismData)) {
-            return suite;
-        }
-        CloneNetworks memory clones = cloneNetworks(suite);
-        ChainDeploy[] memory declared = cloneNetworks(declaration).networks;
-        uint256 recorded = clones.networks.length;
-        ChainDeploy[] memory networks = new ChainDeploy[](recorded + declared.length);
-        for (uint256 i = 0; i < recorded; i++) {
-            networks[i] = clones.networks[i];
-        }
-        uint256 count = recorded;
-        for (uint256 i = 0; i < declared.length; i++) {
-            if (!hasChainId(networks, recorded, declared[i].chainId) && containsChainId(chainIds, declared[i].chainId))
-            {
-                networks[count] =
-                    ChainDeploy({chainId: declared[i].chainId, data: declared[i].data, deployedAddress: address(0)});
-                count++;
-            }
-        }
-        clones.networks = new ChainDeploy[](count);
-        for (uint256 i = 0; i < count; i++) {
-            clones.networks[i] = networks[i];
-        }
-        for (uint256 i = recorded; i < count; i++) {
-            clones.networks[i].deployedAddress = paramsAddress(suite, LibRainDeployClone.cloneNetworkParams(clones, i));
-        }
-        return withPayload(suite, abi.encode(clones));
-    }
-
     /// A per-network release with `extended` appended, each checked to derive the address it declares. Refuses
     /// `ExtendedNetworksUnexpected` for any on a suite that is not per network.
     /// @param suite A clone or beacon proxy release.
@@ -727,18 +676,6 @@ library LibRainDeployCloneMechanism {
     /// @return The beacon its factory call names there.
     function beacon(DeploySuite memory suite, uint256 chainId) internal pure returns (address) {
         return cloneParamsOn(suite, chainId).implementation;
-    }
-
-    /// @param chainIds The chain ids.
-    /// @param chainId The chain id sought.
-    /// @return Whether `chainIds` holds `chainId`.
-    function containsChainId(uint256[] memory chainIds, uint256 chainId) internal pure returns (bool) {
-        for (uint256 i = 0; i < chainIds.length; i++) {
-            if (chainIds[i] == chainId) {
-                return true;
-            }
-        }
-        return false;
     }
 
     /// @param networks The networks.
