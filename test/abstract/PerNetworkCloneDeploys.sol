@@ -5,7 +5,7 @@ pragma solidity ^0.8.25;
 import {LibRainDeployCloneMechanism} from "../../src/lib/LibRainDeployCloneMechanism.sol";
 import {LibRainDeployDeclaration} from "rain-deploy-0.1.55/src/lib/LibRainDeployDeclaration.sol";
 import {LibRainDeployZoltuMechanism} from "rain-deploy-0.1.55/src/lib/LibRainDeployZoltuMechanism.sol";
-import {LibCloneCandidates} from "../../src/lib/LibCloneCandidates.sol";
+import {LibCloneReleases} from "../lib/LibCloneReleases.sol";
 import {LibExternalDeployments} from "../lib/LibExternalDeployments.sol";
 import {Vm} from "forge-std-1.17.0/src/Vm.sol";
 import {
@@ -189,7 +189,7 @@ function perNetworkCloneReleased() pure returns (DeploySuite[] memory) {
     return suites;
 }
 
-/// @return The per-network clone a candidate is derived from.
+/// @return The per-network clone released as `per-network-clone`.
 function perNetworkCloneDeploys() pure returns (CloneDeploy[] memory) {
     CloneDeploy[] memory clones = new CloneDeploy[](1);
     clones[0] = perNetworkClone("per-network-clone", bytes32(uint256(4)));
@@ -216,7 +216,7 @@ abstract contract PerNetworkCloneDeploys is RainDeploySuitesBase {
     function declaration() internal view virtual override returns (DeployDeclaration memory) {
         DeployDeclaration memory d = perNetworkCloneLayers();
         LibRainDeployDeclaration.addReleased(d, perNetworkCloneReleased());
-        LibCloneCandidates.addClones(d, perNetworkCloneDeploys());
+        LibCloneReleases.addClones(d, perNetworkCloneDeploys());
         return d;
     }
 }

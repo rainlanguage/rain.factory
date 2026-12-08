@@ -4,12 +4,13 @@ pragma solidity ^0.8.25;
 
 import {Vm} from "forge-std-1.17.0/src/Vm.sol";
 import {RainDeployBroadcast} from "rain-deploy-0.1.55/src/abstract/RainDeployBroadcast.sol";
-import {DeployDeclaration, DeploySuite} from "rain-deploy-0.1.55/src/abstract/RainDeploySuitesBase.sol";
+import {DeploySuite} from "rain-deploy-0.1.55/src/abstract/RainDeploySuitesBase.sol";
+import {LibDeploySuiteCopy} from "rain-deploy-0.1.55/src/lib/LibDeploySuiteCopy.sol";
 import {LocalForkVm} from "../concrete/LocalForkVm.sol";
 
 /// @title LocalForkBroadcast
-/// @notice `deployAndBroadcast` over the inheriting declaration on `LocalForkVm` forks, with the suite's candidate
-/// looked up as `broadcastSuite` does.
+/// @notice `deployAndBroadcast` over the inheriting declaration on `LocalForkVm` forks, declaring a copy of the suite
+/// as `broadcastSuite` does.
 abstract contract LocalForkBroadcast is RainDeployBroadcast {
     /// The fork cheatcodes every broadcast here runs against.
     LocalForkVm internal sForkVm = new LocalForkVm();
@@ -21,12 +22,9 @@ abstract contract LocalForkBroadcast is RainDeployBroadcast {
         external
         returns (address[] memory)
     {
-        DeployDeclaration memory d = declaration();
-        (DeploySuite memory candidate, bool found) = candidateOf(d, suite.suite);
-        if (!found) {
-            candidate = abi.decode(abi.encode(suite), (DeploySuite));
-        }
-        (address[] memory deployed,) = deployAndBroadcast(d, Vm(address(sForkVm)), networks, 1, suite, candidate);
+        (address[] memory deployed,) = deployAndBroadcast(
+            declaration(), Vm(address(sForkVm)), networks, 1, suite, LibDeploySuiteCopy.copy(suite)
+        );
         return deployed;
     }
 }
