@@ -105,10 +105,9 @@ contract LibRainDeployCloneMechanismDeployStepLocallyTest is Test {
     }
 
     function cloneSuite(bytes memory data, bool perNetwork) internal returns (DeploySuite memory) {
-        return LibRainDeployCloneMechanism.cloneCandidate(
+        return LibRainDeployCloneMechanism.cloneSuite(
             cloneDeploy(address(new MockOriginOwnedCloneable()), data, perNetwork), chainIds()
-        )
-        .snapshot;
+        );
     }
 
     function beaconProxySuite(bytes memory data, bool perNetwork) internal returns (DeploySuite memory) {
@@ -128,16 +127,15 @@ contract LibRainDeployCloneMechanismDeployStepLocallyTest is Test {
                 vm, beacon, implementation, implementation.code
             )
         });
-        return LibRainDeployCloneMechanism.beaconProxyCandidate(proxy, chainIds()).snapshot;
+        return LibRainDeployCloneMechanism.beaconProxySuite(proxy, chainIds());
     }
 
     function registryBeaconProxySuite(bytes memory data) internal returns (DeploySuite memory) {
         RegistryBeaconProxyParams memory params =
             LibRegistryBeaconProxyTest.live(vm, address(new MockOriginOwnedCloneable()), address(this), data, SALT);
-        return LibRainDeployCloneMechanism.registryBeaconProxyCandidate(
+        return LibRainDeployCloneMechanism.registryBeaconProxySuite(
             LibRegistryBeaconProxyTest.declared(SUITE, params, LibRegistryBeaconProxyTest.runtimeOf(vm, params))
-        )
-        .snapshot;
+        );
     }
 
     /// The real step's address, code, owner and ERC-1967 beacon slot, its state reverted.

@@ -94,7 +94,7 @@ contract LibRainDeployCloneSnapshotTest is Test, RainDeploySuitesBase {
 
     /// @return The candidate suite of `exampleCloneRelease()`.
     function exampleCloneReleaseSuite() internal view returns (DeploySuite memory) {
-        return LibRainDeployCloneMechanism.cloneCandidate(exampleCloneRelease(), new uint256[](0)).snapshot;
+        return LibRainDeployCloneMechanism.cloneSuite(exampleCloneRelease(), new uint256[](0));
     }
 
     /// The clone writer deploys locally only to read what it records, inside a state snapshot it
@@ -143,7 +143,7 @@ contract LibRainDeployCloneSnapshotTest is Test, RainDeploySuitesBase {
     /// addresses the suite's `CloneNetworks` claims.
     function testPerNetworkCloneWriterRecordsTheDeployNotTheSuiteClaims() external {
         DeploySuite memory suite =
-        LibRainDeployCloneMechanism.cloneCandidate(perNetworkCloneRelease(), perNetworkCloneChainIds()).snapshot;
+        LibRainDeployCloneMechanism.cloneSuite(perNetworkCloneRelease(), perNetworkCloneChainIds());
         CloneNetworks memory clones = LibRainDeployCloneMechanism.cloneNetworks(suite);
         assertEq(clones.networks.length, 2);
         assertEq(clones.networks[0].chainId, PER_NETWORK_CLONE_ARBITRUM_ONE_CHAIN_ID);
@@ -177,7 +177,7 @@ contract LibRainDeployCloneSnapshotTest is Test, RainDeploySuitesBase {
         DeploySuite memory clone = exampleCloneReleaseSuite();
         clone.networks = d.networks;
         DeploySuite memory perNetwork =
-        LibRainDeployCloneMechanism.cloneCandidate(perNetworkCloneRelease(), perNetworkCloneChainIds()).snapshot;
+        LibRainDeployCloneMechanism.cloneSuite(perNetworkCloneRelease(), perNetworkCloneChainIds());
         perNetwork.networks = d.networks;
 
         LibRainDeployCloneSnapshot.writeSuiteSnapshot(
@@ -241,10 +241,9 @@ contract LibRainDeployCloneSnapshotTest is Test, RainDeploySuitesBase {
     /// The candidate the per-network released lib takes its metadata from.
     /// @return The `per-network-clone` candidate's suite.
     function perNetworkTemplate() internal view returns (DeploySuite memory) {
-        return LibRainDeployCloneMechanism.cloneCandidate(
+        return LibRainDeployCloneMechanism.cloneSuite(
             perNetworkClone("per-network-clone", bytes32(uint256(4))), perNetworkCloneChainIds()
-        )
-        .snapshot;
+        );
     }
 
     /// The header every generated file carries under the org's licence and copyright, followed by the blank line
@@ -375,7 +374,7 @@ contract LibRainDeployCloneSnapshotTest is Test, RainDeploySuitesBase {
         vm.expectRevert(abi.encodeWithSelector(SnapshotNothingDeployed.selector, suite.suite));
         this.externalWriteSuiteSnapshot(NOTHING_DEPLOYED_ROOT, suite);
 
-        suite = LibRainDeployCloneMechanism.cloneCandidate(perNetworkCloneRelease(), perNetworkCloneChainIds()).snapshot;
+        suite = LibRainDeployCloneMechanism.cloneSuite(perNetworkCloneRelease(), perNetworkCloneChainIds());
         suite.networks = new string[](1);
         suite.networks[0] = LibRainDeploy.BASE;
         vm.expectRevert(abi.encodeWithSelector(SnapshotNothingDeployed.selector, suite.suite));

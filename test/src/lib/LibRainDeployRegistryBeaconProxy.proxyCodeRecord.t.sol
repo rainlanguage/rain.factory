@@ -3,7 +3,7 @@
 pragma solidity =0.8.25;
 
 import {Test} from "forge-std-1.17.0/src/Test.sol";
-import {DeployCandidate, DeploySuite} from "rain-deploy-0.1.55/src/abstract/RainDeploySuitesBase.sol";
+import {DeploySuite} from "rain-deploy-0.1.55/src/abstract/RainDeploySuitesBase.sol";
 import {ConfigRegistry} from "rain-deploy-0.1.55/src/concrete/ConfigRegistry.sol";
 import {LibRainDeployCloneMechanism} from "../../../src/lib/LibRainDeployCloneMechanism.sol";
 import {
@@ -81,8 +81,8 @@ contract LibRainDeployRegistryBeaconProxyProxyCodeRecordTest is Test {
         LibRainDeployRegistryBeaconProxy.checkProxyCode(params, runtimeCode);
     }
 
-    function externalCandidate(RegistryBeaconProxyDeploy memory proxy) public pure returns (DeployCandidate memory) {
-        return LibRainDeployCloneMechanism.registryBeaconProxyCandidate(proxy);
+    function externalCandidate(RegistryBeaconProxyDeploy memory proxy) public pure returns (DeploySuite memory) {
+        return LibRainDeployCloneMechanism.registryBeaconProxySuite(proxy);
     }
 
     function externalExpectedBytecodeHash(DeploySuite memory suite, uint256 chainId) external pure returns (bytes32) {
