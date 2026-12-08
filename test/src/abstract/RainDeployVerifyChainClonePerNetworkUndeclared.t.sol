@@ -5,17 +5,15 @@ pragma solidity =0.8.25;
 import {
     DeployDeclaration,
     DeploySuite,
-    RainDeploySuitesBase
+    RainDeploySuitesBase,
+    UnrecordedOnNetwork
 } from "rain-deploy-0.1.55/src/abstract/RainDeploySuitesBase.sol";
 import {RainDeployVerifyChain} from "rain-deploy-0.1.55/src/abstract/RainDeployVerifyChain.sol";
 import {LibRainDeploy} from "rain-deploy-0.1.55/src/lib/LibRainDeploy.sol";
 import {LibRainDeployDeclaration} from "rain-deploy-0.1.55/src/lib/LibRainDeployDeclaration.sol";
-import {LibCloneCandidates} from "../../../src/lib/LibCloneCandidates.sol";
 import {
-    NoPerNetworkCloneAdmin,
     PerNetworkCloneDeploys,
     etchPerNetworkCloneRelease,
-    perNetworkCloneDeploys,
     perNetworkCloneLayers,
     perNetworkCloneReleased
 } from "../../abstract/PerNetworkCloneDeploys.sol";
@@ -23,7 +21,7 @@ import {LocalForkBroadcast} from "../../abstract/LocalForkBroadcast.sol";
 import {LocalForkVm} from "../../concrete/LocalForkVm.sol";
 
 /// @title RainDeployVerifyChainClonePerNetworkUndeclaredTest
-/// @notice A repo verified on a network its per-network clone's `initData` has no init data for.
+/// @notice A repo verified on a network its per-network clone release has no entry for.
 contract RainDeployVerifyChainClonePerNetworkUndeclaredTest is
     PerNetworkCloneDeploys,
     RainDeployVerifyChain,
@@ -57,12 +55,11 @@ contract RainDeployVerifyChainClonePerNetworkUndeclaredTest is
         }
         LibRainDeployDeclaration.setNetworks(d, networks);
         LibRainDeployDeclaration.addReleased(d, perNetworkCloneReleased());
-        LibCloneCandidates.addClones(d, perNetworkCloneDeploys());
         return d;
     }
 
-    /// The broadcast refuses the network with the declaration's refusal of its chain id, and has
-    /// forked nothing when it does.
+    /// The broadcast refuses the network the release has no entry for as unrecorded, and has forked nothing when it
+    /// does.
     function testUndeclaredNetworkIsRefusedBeforeAnyFork() external {
         DeploySuite memory release = declaration().released[0];
         string[] memory networks = new string[](3);
@@ -71,7 +68,7 @@ contract RainDeployVerifyChainClonePerNetworkUndeclaredTest is
         networks[2] = LibRainDeploy.BASE;
         sIncludeBase = true;
         vm.expectCall(address(sForkVm), abi.encodeWithSelector(LocalForkVm.createFork.selector), 0);
-        vm.expectRevert(abi.encodeWithSelector(NoPerNetworkCloneAdmin.selector, BASE_CHAIN_ID));
+        vm.expectRevert(abi.encodeWithSelector(UnrecordedOnNetwork.selector, release.suite, BASE_CHAIN_ID));
         this.externalBroadcastLocally(release, networks);
     }
 }

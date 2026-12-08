@@ -5,17 +5,16 @@ pragma solidity =0.8.25;
 import {
     DeployDeclaration,
     DeploySuite,
-    RainDeploySuitesBase
+    RainDeploySuitesBase,
+    UnrecordedOnNetwork
 } from "rain-deploy-0.1.55/src/abstract/RainDeploySuitesBase.sol";
 import {RainDeployVerifyChain} from "rain-deploy-0.1.55/src/abstract/RainDeployVerifyChain.sol";
 import {LibRainDeploy} from "rain-deploy-0.1.55/src/lib/LibRainDeploy.sol";
 import {LibRainDeployDeclaration} from "rain-deploy-0.1.55/src/lib/LibRainDeployDeclaration.sol";
 import {LibRainDeployZoltuMechanism} from "rain-deploy-0.1.55/src/lib/LibRainDeployZoltuMechanism.sol";
-import {CloneDeploy} from "../../../src/lib/LibRainDeployClone.sol";
 import {ChainDeploy, LibRainDeployExtendedNetworks} from "../../../src/lib/LibRainDeployExtendedNetworks.sol";
 import {
     ExtendedNetworkAddressMismatch,
-    ExtendedNetworkUnfrozen,
     LibRainDeployCloneMechanism
 } from "../../../src/lib/LibRainDeployCloneMechanism.sol";
 import {
@@ -23,7 +22,6 @@ import {
     PerNetworkCloneDeploys,
     etchPerNetworkCloneRelease,
     onlyFirstRecordedNetworkSuites,
-    perNetworkClone,
     perNetworkCloneInitData,
     perNetworkCloneNetworks,
     perNetworkCloneReleaseAddress,
@@ -31,35 +29,24 @@ import {
     perNetworkCloneReleaseAddresses,
     perNetworkCloneReleased
 } from "../../abstract/PerNetworkCloneDeploys.sol";
-import {LibCloneCandidates} from "../../../src/lib/LibCloneCandidates.sol";
 import {LocalForkBroadcast} from "../../abstract/LocalForkBroadcast.sol";
 import {LocalForkVm} from "../../concrete/LocalForkVm.sol";
 import {LibExtendedNetworksFixture} from "../../lib/LibExtendedNetworksFixture.sol";
 import {LibExternalDeployments} from "../../lib/LibExternalDeployments.sol";
 import {exampleCloneDependencies} from "../../abstract/ExampleCloneDeploys.sol";
 
-/// @dev Polygon's admin after the candidate moved it.
+/// @dev An admin Polygon was never broadcast with.
 address constant MOVED_POLYGON_ADMIN = address(0xC4c4c4C4C4c4C4c4c4C4c4c4c4c4c4C4c4c4c4C4);
 
-/// The per-network init data with Polygon's admin moved.
-/// @param chainId The network's chain id.
-/// @return The init data on that network.
-function movedInitData(uint256 chainId) pure returns (bytes memory) {
-    if (chainId == PER_NETWORK_CLONE_POLYGON_CHAIN_ID) {
-        return abi.encode(MOVED_POLYGON_ADMIN);
-    }
-    return perNetworkCloneInitData(chainId);
-}
-
-/// The address the release derives on Polygon at the moved init data.
+/// The address the release derives on Polygon under `MOVED_POLYGON_ADMIN`.
 /// @return The address.
 function movedReleaseAddress() pure returns (address) {
-    return perNetworkCloneReleaseAddressAt(movedInitData(PER_NETWORK_CLONE_POLYGON_CHAIN_ID));
+    return perNetworkCloneReleaseAddressAt(abi.encode(MOVED_POLYGON_ADMIN));
 }
 
 /// @title RainDeployVerifyChainClonePerNetworkExtendedTest
 /// @notice The chain matrix, on local forks, over a per-network release recording Arbitrum One alone that was
-/// broadcast to Polygon after its cut, in a repo whose candidate has since moved Polygon's init data.
+/// broadcast to Polygon after its cut.
 contract RainDeployVerifyChainClonePerNetworkExtendedTest is
     PerNetworkCloneDeploys,
     RainDeployVerifyChain,
@@ -80,7 +67,7 @@ contract RainDeployVerifyChainClonePerNetworkExtendedTest is
     bool internal sFirstNetworkOnly;
 
     /// The per-network clone layers reading extended networks under `sExtendedRoot`, the committed release, recording
-    /// Arbitrum One alone once `sFirstNetworkOnly` is set, and the candidate with Polygon's init data moved.
+    /// Arbitrum One alone once `sFirstNetworkOnly` is set.
     function declaration()
         internal
         view
@@ -98,10 +85,6 @@ contract RainDeployVerifyChainClonePerNetworkExtendedTest is
         LibRainDeployDeclaration.addReleased(
             d, sFirstNetworkOnly ? onlyFirstRecordedNetworkSuites(released[0]) : released
         );
-        CloneDeploy[] memory clones = new CloneDeploy[](1);
-        clones[0] = perNetworkClone("per-network-clone", bytes32(uint256(4)));
-        clones[0].initData = movedInitData;
-        LibCloneCandidates.addClones(d, clones);
         return d;
     }
 
@@ -145,24 +128,15 @@ contract RainDeployVerifyChainClonePerNetworkExtendedTest is
         return this.externalBroadcastLocally(d.released[0], d.networks);
     }
 
-    /// Unfrozen, Polygon takes the candidate's moved init data and is refused as unfrozen, naming the address, whether
-    /// or not a clone is live there: nothing is at the moved address while the release is live at its broadcast one.
-    function testUnfrozenNetworkLiveAtTheCandidatesDataIsRefused() external {
+    /// Unfrozen, Polygon is refused as unrecorded before any fork while the release's clone is live at its broadcast
+    /// address there.
+    function testUnfrozenNetworkLiveAtItsBroadcastAddressIsRefused() external {
         sFirstNetworkOnly = true;
-        address moved = movedReleaseAddress();
-        assertNotEq(moved, sFrozenAddress);
-        assertEq(moved.code.length, 0);
+        assertGt(sFrozenAddress.code.length, 0);
+        vm.expectCall(address(sForkVm), abi.encodeWithSelector(LocalForkVm.createFork.selector), 0);
         vm.expectRevert(
             abi.encodeWithSelector(
-                ExtendedNetworkUnfrozen.selector, "per-network-clone@0_0_1", LibRainDeploy.POLYGON, moved
-            )
-        );
-        this.externalCheckOnLocalForks();
-
-        vm.etch(moved, declaration().released[0].storedRuntimeCode);
-        vm.expectRevert(
-            abi.encodeWithSelector(
-                ExtendedNetworkUnfrozen.selector, "per-network-clone@0_0_1", LibRainDeploy.POLYGON, moved
+                UnrecordedOnNetwork.selector, "per-network-clone@0_0_1", PER_NETWORK_CLONE_POLYGON_CHAIN_ID
             )
         );
         this.externalCheckOnLocalForks();
@@ -175,25 +149,22 @@ contract RainDeployVerifyChainClonePerNetworkExtendedTest is
         this.externalBroadcastLocally(declaration().released[0], networks);
     }
 
-    /// Unfrozen, Polygon is refused as unfrozen even when a dependency is missing there: what the network lacks is a
-    /// declaration, and the dependency check would describe a release the matrix cannot place on it.
-    function testUnfrozenNetworkMissingADependencyIsRefusedAsUnfrozen() external {
+    /// Unfrozen, Polygon is refused as unrecorded even when a dependency is missing there: what the network lacks is a
+    /// record, and the dependency check would describe a release the matrix cannot place on it.
+    function testUnfrozenNetworkMissingADependencyIsRefusedAsUnrecorded() external {
         sFirstNetworkOnly = true;
         DeploySuite memory release = declaration().released[0];
         assertGt(release.dependencies.length, 0);
         vm.etch(release.dependencies[0].deployedAddress, hex"");
         vm.expectRevert(
             abi.encodeWithSelector(
-                ExtendedNetworkUnfrozen.selector,
-                "per-network-clone@0_0_1",
-                LibRainDeploy.POLYGON,
-                movedReleaseAddress()
+                UnrecordedOnNetwork.selector, "per-network-clone@0_0_1", PER_NETWORK_CLONE_POLYGON_CHAIN_ID
             )
         );
         this.externalCheckPolygonOnLocalForks();
     }
 
-    /// Frozen, Polygon is checked at the address it was broadcast to, whatever the candidate's init data now is.
+    /// Frozen, Polygon is checked at the address it was broadcast to.
     function testFrozenNetworkIsCheckedAtItsFrozenAddress() external {
         sFirstNetworkOnly = true;
         sFrozen = true;
@@ -202,19 +173,15 @@ contract RainDeployVerifyChainClonePerNetworkExtendedTest is
         assertEq(deployed[1], sFrozenAddress);
     }
 
-    /// A declared network the release's extended networks record does not hold is, to the matrix, unfrozen: the
-    /// check reads the record alone, so Polygon takes the candidate's moved init data and is refused before any
-    /// fork.
+    /// A declared network the release's extended networks record does not hold is, to the matrix, unrecorded: the
+    /// check reads the record alone, so Polygon is refused before any fork.
     function testDeclaredNetworkWithoutARecordIsRefused() external {
         sFirstNetworkOnly = true;
         sFrozen = true;
         vm.expectCall(address(sForkVm), abi.encodeWithSelector(LocalForkVm.createFork.selector), 0);
         vm.expectRevert(
             abi.encodeWithSelector(
-                ExtendedNetworkUnfrozen.selector,
-                "per-network-clone@0_0_1",
-                LibRainDeploy.POLYGON,
-                movedReleaseAddress()
+                UnrecordedOnNetwork.selector, "per-network-clone@0_0_1", PER_NETWORK_CLONE_POLYGON_CHAIN_ID
             )
         );
         this.externalCheckOnLocalForks();
