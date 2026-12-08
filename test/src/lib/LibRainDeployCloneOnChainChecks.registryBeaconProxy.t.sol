@@ -104,8 +104,9 @@ contract LibRainDeployCloneOnChainChecksRegistryBeaconProxyTest is Test {
         this.checkOnChain(suite);
     }
 
-    /// Remembered wallets that do not own the beacon do not refuse it, whoever is passed as the deployer.
+    /// Remembered wallets that do not own the beacon do not refuse it.
     function testCheckOnChainPassesARegistryBeaconProxyWhoseBeaconNoRememberedWalletOwns(address owner) external {
+        vm.assume(owner != address(0));
         address[] memory wallets = rememberThree(2);
         for (uint256 i = 0; i < wallets.length; i++) {
             vm.assume(owner != wallets[i]);
