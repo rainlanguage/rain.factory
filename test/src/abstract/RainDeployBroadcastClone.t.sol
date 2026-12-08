@@ -48,6 +48,7 @@ contract RainDeployBroadcastCloneTest is Test {
 
     /// A per-network release of the origin-owned clone on Arbitrum One and Base, seating `arbitrumOwner` and
     /// `baseOwner`, or the initialization's origin where either is zero.
+    /// It is keyed by the declared release because `broadcastSuite` refuses an undeclared key first.
     function originOwnedCloneSuite(address arbitrumOwner, address baseOwner)
         internal
         pure
@@ -65,7 +66,7 @@ contract RainDeployBroadcastCloneTest is Test {
         }
         bytes memory runtimeCode = LibRainDeployClone.cloneRuntimeCode(implementation);
         return DeploySuite({
-            suite: "origin-owned-clone@0_0_1",
+            suite: "origin-owned-clone",
             creationCode: LibRainDeployClone.cloneCreationCode(implementation),
             storedDeployedAddress: address(0),
             storedBytecodeHash: keccak256(runtimeCode),
@@ -159,6 +160,7 @@ contract RainDeployBroadcastCloneTest is Test {
 
     /// The origin-owned clone at one address on every network, seating `named`, or the initialization's origin
     /// when `named` is zero.
+    /// It is keyed by the declared release because `broadcastSuite` refuses an undeclared key first.
     function singleOriginOwnedCloneSuite(address named) internal pure returns (DeploySuite memory) {
         (address factory, address implementation, DeployDependency[] memory dependencies) = originOwnedCloneSetup();
         CloneParams memory params = CloneParams({
@@ -166,7 +168,7 @@ contract RainDeployBroadcastCloneTest is Test {
         });
         bytes memory runtimeCode = LibRainDeployClone.cloneRuntimeCode(implementation);
         return DeploySuite({
-            suite: "origin-owned-single-clone@0_0_1",
+            suite: "origin-owned-clone",
             creationCode: LibRainDeployClone.cloneCreationCode(implementation),
             storedDeployedAddress: LibRainDeployClone.cloneDeployedAddress(params),
             storedBytecodeHash: keccak256(runtimeCode),

@@ -55,12 +55,13 @@ contract RainDeployBroadcastBeaconSeatTest is Test {
 
     /// A beacon proxy suite whose init data would seat the deploy key passes the pre-fork seat check, which cannot read
     /// a placed proxy's `owner()`, so the broadcast reaches the network refusal; its seat is checked on each network's fork.
+    /// It is keyed by the declared release because `broadcastSuite` refuses an undeclared key first.
     function testBroadcastOfABeaconProxySuiteSeatingTheDeployKeyReachesTheNetworkRefusal() external {
         BeaconOwnerDeploy deploy = new BeaconOwnerDeploy();
         address beacon = address(new UpgradeableBeacon(address(new MockOriginOwnedCloneable()), address(0xB0B)));
         DeploySuite memory suite = LibRainDeployCloneMechanism.beaconProxySuite(
             LibBeaconProxyTest.declared(
-                "origin-owned-beacon-proxy",
+                BEACON_OWNER_DEPLOY_RELEASE,
                 address(new MockBeaconProxyFactory()),
                 beacon,
                 abi.encode(address(0)),
