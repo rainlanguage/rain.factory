@@ -3,8 +3,8 @@
 pragma solidity =0.8.25;
 
 import {UpgradeableBeacon} from "@openzeppelin-contracts-5.7.0/proxy/beacon/UpgradeableBeacon.sol";
-import {DeploySuite} from "rain-deploy-0.1.54/src/abstract/RainDeploySuitesBase.sol";
-import {DeployDependency, LibRainDeploy} from "rain-deploy-0.1.54/src/lib/LibRainDeploy.sol";
+import {DeploySuite} from "rain-deploy-0.1.56/src/abstract/RainDeploySuitesBase.sol";
+import {DeployDependency, LibRainDeploy} from "rain-deploy-0.1.56/src/lib/LibRainDeploy.sol";
 import {LibRainDeployCloneMechanism} from "../../../src/lib/LibRainDeployCloneMechanism.sol";
 import {
     LibRainDeployRegistryBeaconProxy,
@@ -66,11 +66,9 @@ contract RainDeployVerifyChainRegistryBeaconProxyTest is PerNetworkCloneBeaconVe
 
     function liveProxySuite() internal returns (DeploySuite memory) {
         RegistryBeaconProxyParams memory params = storedParams();
-        DeploySuite memory suite =
-        LibRainDeployCloneMechanism.registryBeaconProxyCandidate(
+        DeploySuite memory suite = LibRainDeployCloneMechanism.registryBeaconProxySuite(
             LibRegistryBeaconProxyTest.declared(PROXY_SUITE, params, LibRegistryBeaconProxyTest.runtimeOf(vm, params))
-        )
-        .snapshot;
+        );
         vm.etch(suite.storedDeployedAddress, suite.storedRuntimeCode);
         vm.makePersistent(suite.storedDeployedAddress);
         return suite;

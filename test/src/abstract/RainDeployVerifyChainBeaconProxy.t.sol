@@ -7,9 +7,9 @@ import {
     LibRainDeployCloneMechanism
 } from "../../../src/lib/LibRainDeployCloneMechanism.sol";
 import {UpgradeableBeacon} from "@openzeppelin-contracts-5.7.0/proxy/beacon/UpgradeableBeacon.sol";
-import {DeploySuite} from "rain-deploy-0.1.54/src/abstract/RainDeploySuitesBase.sol";
+import {DeploySuite} from "rain-deploy-0.1.56/src/abstract/RainDeploySuitesBase.sol";
 import {BeaconProxyBeaconUndeclared} from "../../../src/lib/LibRainDeployCloneOnChainChecks.sol";
-import {LibRainDeploy} from "rain-deploy-0.1.54/src/lib/LibRainDeploy.sol";
+import {LibRainDeploy} from "rain-deploy-0.1.56/src/lib/LibRainDeploy.sol";
 import {
     PER_NETWORK_CLONE_ARBITRUM_ONE_CHAIN_ID,
     PER_NETWORK_CLONE_POLYGON_CHAIN_ID,
@@ -69,8 +69,7 @@ contract RainDeployVerifyChainBeaconProxyTest is PerNetworkCloneBeaconVerifyChai
     /// @param initDataPerNetwork Whether its init data, and so its address, is per network.
     /// @return The suite.
     function liveProxySuite(address beacon, bool initDataPerNetwork) internal returns (DeploySuite memory) {
-        DeploySuite memory suite =
-        LibRainDeployCloneMechanism.beaconProxyCandidate(
+        DeploySuite memory suite = LibRainDeployCloneMechanism.beaconProxySuite(
             LibBeaconProxyTest.declared(
                 PROXY_SUITE,
                 sFactory,
@@ -81,8 +80,7 @@ contract RainDeployVerifyChainBeaconProxyTest is PerNetworkCloneBeaconVerifyChai
                 LibBeaconProxyTest.runtimeOf(vm, beacon)
             ),
             perNetworkCloneChainIds()
-        )
-        .snapshot;
+        );
         suite.networks = perNetworkCloneNetworks();
         address[] memory deployed = deployedAddresses(declaration(), suite);
         for (uint256 i = 0; i < deployed.length; i++) {

@@ -2,10 +2,10 @@
 // SPDX-FileCopyrightText: Copyright (c) 2020 Rain Open Source Software Ltd
 pragma solidity ^0.8.25;
 
-import {RainDeployBroadcast} from "rain-deploy-0.1.54/src/abstract/RainDeployBroadcast.sol";
+import {RainDeployBroadcast} from "rain-deploy-0.1.56/src/abstract/RainDeployBroadcast.sol";
 import {ExternalDeploySuites} from "./ExternalDeploySuites.sol";
-import {DeploySuite} from "rain-deploy-0.1.54/src/abstract/RainDeploySuitesBase.sol";
-import {LibRainDeploy} from "rain-deploy-0.1.54/src/lib/LibRainDeploy.sol";
+import {DeploySuite} from "rain-deploy-0.1.56/src/abstract/RainDeploySuitesBase.sol";
+import {LibRainDeploy} from "rain-deploy-0.1.56/src/lib/LibRainDeploy.sol";
 import {MockOriginOwned} from "../concrete/MockOriginOwned.sol";
 import {Vm} from "forge-std-1.17.0/src/Vm.sol";
 
@@ -91,16 +91,14 @@ abstract contract ExternalDeployBroadcast is ExternalDeploySuites, RainDeployBro
     /// @param networks The networks to broadcast to.
     /// @param deployerPrivateKey The key to broadcast as.
     /// @param frozen The release with its recorded networks.
-    /// @param candidate The release's candidate.
     /// @return Where the suite is on each network.
     /// @return The fork each network was deployed on.
     function externalDeployAndBroadcast(
         Vm forkVm,
         string[] memory networks,
         uint256 deployerPrivateKey,
-        DeploySuite memory frozen,
-        DeploySuite memory candidate
+        DeploySuite memory frozen
     ) external returns (address[] memory, uint256[] memory) {
-        return deployAndBroadcast(declaration(), forkVm, networks, deployerPrivateKey, frozen, candidate);
+        return deployAndBroadcast(declaration(), forkVm, networks, deployerPrivateKey, frozen);
     }
 }

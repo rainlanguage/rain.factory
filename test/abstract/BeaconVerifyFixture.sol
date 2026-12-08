@@ -4,20 +4,19 @@ pragma solidity ^0.8.25;
 
 import {UpgradeableBeacon} from "@openzeppelin-contracts-5.7.0/proxy/beacon/UpgradeableBeacon.sol";
 import {
-    DeployCandidate,
     DeployDeclaration,
     DeployDependency,
     DeploySuite,
     RainDeploySuitesBase
-} from "rain-deploy-0.1.54/src/abstract/RainDeploySuitesBase.sol";
-import {RainDeployVerifyBase} from "rain-deploy-0.1.54/src/abstract/RainDeployVerifyBase.sol";
-import {LibRainDeployDeclaration} from "rain-deploy-0.1.54/src/lib/LibRainDeployDeclaration.sol";
-import {LibRainDeployZoltuMechanism} from "rain-deploy-0.1.54/src/lib/LibRainDeployZoltuMechanism.sol";
+} from "rain-deploy-0.1.56/src/abstract/RainDeploySuitesBase.sol";
+import {RainDeployVerifyBase} from "rain-deploy-0.1.56/src/abstract/RainDeployVerifyBase.sol";
+import {LibRainDeployDeclaration} from "rain-deploy-0.1.56/src/lib/LibRainDeployDeclaration.sol";
+import {LibRainDeployZoltuMechanism} from "rain-deploy-0.1.56/src/lib/LibRainDeployZoltuMechanism.sol";
 import {BeaconState, BeaconTransition, ChainBeacon, DeployBeacon} from "../../src/lib/LibRainDeployBeacon.sol";
 import {LibRainDeployCloneMechanism} from "../../src/lib/LibRainDeployCloneMechanism.sol";
-import {LibRainDeploy, SupportedNetwork} from "rain-deploy-0.1.54/src/lib/LibRainDeploy.sol";
-import {Prerequisite} from "rain-deploy-0.1.54/src/interface/IMigrationRegistryV5.sol";
-import {MigrationRegistry} from "rain-deploy-0.1.54/src/concrete/MigrationRegistry.sol";
+import {LibRainDeploy, SupportedNetwork} from "rain-deploy-0.1.56/src/lib/LibRainDeploy.sol";
+import {Prerequisite} from "rain-deploy-0.1.56/src/interface/IMigrationRegistryV5.sol";
+import {MigrationRegistry} from "rain-deploy-0.1.56/src/concrete/MigrationRegistry.sol";
 import {MockDeployable} from "../concrete/MockDeployable.sol";
 import {MockDeployableV2} from "../concrete/MockDeployableV2.sol";
 import {LibBeaconTest} from "../lib/LibBeaconTest.sol";
@@ -71,7 +70,6 @@ abstract contract BeaconVerifyFixture is RainDeployVerifyBase {
         LibRainDeployCloneMechanism.setBeacons(d, beacons());
         LibExternalDeployments.add(d, externalDependencies());
         LibRainDeployDeclaration.addReleased(d, releasedSuites());
-        LibRainDeployDeclaration.addCandidates(d, candidateSuites());
         return d;
     }
 
@@ -107,21 +105,6 @@ abstract contract BeaconVerifyFixture is RainDeployVerifyBase {
         released[2].dependencies[0] =
             DeployDependency({deployedAddress: BEACON_DEPENDENCY, runtimeCode: BEACON_DEPENDENCY_CODE});
         return released;
-    }
-
-    /// @return The candidates `declaration()` carries.
-    function candidateSuites() internal pure returns (DeployCandidate[] memory) {
-        DeployCandidate[] memory candidates = new DeployCandidate[](1);
-        candidates[0] = DeployCandidate({
-            snapshot: LibBeaconTest.zoltuSuite(
-                "beacon-implementation",
-                type(MockDeployableV2).creationCode,
-                type(MockDeployableV2).runtimeCode,
-                "test/concrete/MockDeployableV2.sol:MockDeployableV2"
-            ),
-            unanchorableReason: ""
-        });
-        return candidates;
     }
 
     /// @return The `beacon@0_0_1` creation code: a beacon at the implementation suite, owned by `OWNER`.

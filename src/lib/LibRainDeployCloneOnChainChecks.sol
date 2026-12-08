@@ -10,9 +10,8 @@ import {
     DeployDeclaration,
     DeployMechanismHandler,
     DeploySuite
-} from "rain-deploy-0.1.54/src/abstract/RainDeploySuitesBase.sol";
-import {DeploySuiteIndex, LibRainDeployDeclaration} from "rain-deploy-0.1.54/src/lib/LibRainDeployDeclaration.sol";
-import {LibRainDeploy} from "rain-deploy-0.1.54/src/lib/LibRainDeploy.sol";
+} from "rain-deploy-0.1.56/src/abstract/RainDeploySuitesBase.sol";
+import {DeploySuiteIndex, LibRainDeployDeclaration} from "rain-deploy-0.1.56/src/lib/LibRainDeployDeclaration.sol";
 import {ChainBeacon, LibRainDeployBeacon} from "./LibRainDeployBeacon.sol";
 import {
     BEACON_PROXY_MECHANISM,
@@ -86,16 +85,11 @@ library LibRainDeployCloneOnChainChecks {
         return LibRainDeployCloneMechanism.layerConfig(d).beacons;
     }
 
-    /// @return A copy of the release `name` keys with the networks among `d.networks` its candidate takes it to;
-    /// `d.released` is not changed.
-    function released(DeployDeclaration memory d, string memory name) internal view returns (DeploySuite memory) {
+    /// @return A copy of the release `name` keys; `d.released` is not changed.
+    function released(DeployDeclaration memory d, string memory name) internal pure returns (DeploySuite memory) {
         for (uint256 i = 0; i < d.released.length; i++) {
             if (keccak256(bytes(d.released[i].suite)) == keccak256(bytes(name))) {
-                DeploySuite memory copy = abi.decode(abi.encode(d.released[i]), (DeploySuite));
-                LibRainDeployDeclaration.addCandidateNetworks(
-                    d, copy, LibRainDeploy.networkChainIds(LibRainDeploy.declaredNetworkConfigs(d.networks))
-                );
-                return copy;
+                return abi.decode(abi.encode(d.released[i]), (DeploySuite));
             }
         }
         revert BeaconSuiteNotReleased(name);

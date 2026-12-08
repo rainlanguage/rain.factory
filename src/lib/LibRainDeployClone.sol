@@ -7,7 +7,7 @@ import {console2} from "forge-std-1.17.0/src/console2.sol";
 import {ICloneableFactoryV6} from "../interface/deprecated/ICloneableFactoryV6.sol";
 import {LibICloneableFactoryV5} from "./LibICloneableFactoryV5.sol";
 
-import {DeployDependency} from "rain-deploy-0.1.54/src/lib/LibRainDeploy.sol";
+import {DeployDependency} from "rain-deploy-0.1.56/src/lib/LibRainDeploy.sol";
 import {ChainDeploy} from "./LibRainDeployExtendedNetworks.sol";
 
 uint256 constant EIP1167_CREATION_CODE_PREFIX_LENGTH = 10;
@@ -48,7 +48,7 @@ struct CloneNetworks {
 /// One contract a repo deploys as an EIP-1167 clone, as a clone repo declares it.
 struct CloneDeploy {
     /// The suite key, held to the key alphabet and to uniqueness by
-    /// `RainDeploySuitesBase.allSuites` like any other — the candidate this becomes carries it, so
+    /// `RainDeploySuitesBase.allSuites` like any other — the suite this becomes carries it, so
     /// there is no second rule for a clone's key.
     string suite;
     /// See `CloneParams.factory`.

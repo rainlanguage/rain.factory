@@ -6,14 +6,14 @@ import {
     DeployDeclaration,
     DeployDependency,
     DeploySuite
-} from "rain-deploy-0.1.54/src/abstract/RainDeploySuitesBase.sol";
-import {RainDeployVerifyChain} from "rain-deploy-0.1.54/src/abstract/RainDeployVerifyChain.sol";
-import {LibRainDeployDeclaration} from "rain-deploy-0.1.54/src/lib/LibRainDeployDeclaration.sol";
-import {LibRainDeploySnapshot} from "rain-deploy-0.1.54/src/lib/LibRainDeploySnapshot.sol";
-import {LibRainDeployZoltuMechanism} from "rain-deploy-0.1.54/src/lib/LibRainDeployZoltuMechanism.sol";
+} from "rain-deploy-0.1.56/src/abstract/RainDeploySuitesBase.sol";
+import {RainDeployVerifyChain} from "rain-deploy-0.1.56/src/abstract/RainDeployVerifyChain.sol";
+import {LibRainDeployDeclaration} from "rain-deploy-0.1.56/src/lib/LibRainDeployDeclaration.sol";
+import {LibRainDeploySnapshot} from "rain-deploy-0.1.56/src/lib/LibRainDeploySnapshot.sol";
+import {LibRainDeployZoltuMechanism} from "rain-deploy-0.1.56/src/lib/LibRainDeployZoltuMechanism.sol";
 import {BeaconState, ChainBeacon} from "../../src/lib/LibRainDeployBeacon.sol";
 import {LibRainDeployCloneMechanism} from "../../src/lib/LibRainDeployCloneMechanism.sol";
-import {LibCloneCandidates} from "../../src/lib/LibCloneCandidates.sol";
+import {LibCloneReleases} from "../lib/LibCloneReleases.sol";
 import {LibExternalDeployments} from "../lib/LibExternalDeployments.sol";
 import {LocalForkBroadcast} from "./LocalForkBroadcast.sol";
 import {exampleCloneDependencies} from "./ExampleCloneDeploys.sol";
@@ -75,7 +75,7 @@ abstract contract PerNetworkCloneBeaconVerifyChain is RainDeployVerifyChain, Loc
         LibExternalDeployments.add(d, exampleCloneDependencies());
         LibExternalDeployments.add(d, sExternalDeployments);
         LibRainDeployDeclaration.addReleased(d, released());
-        LibCloneCandidates.addClones(d, perNetworkCloneDeploys());
+        LibCloneReleases.addClones(d, perNetworkCloneDeploys());
         return d;
     }
 }

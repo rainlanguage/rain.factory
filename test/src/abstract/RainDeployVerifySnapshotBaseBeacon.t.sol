@@ -10,12 +10,11 @@ import {
     BeaconUnnamed
 } from "../../../src/lib/LibRainDeployCloneOnChainChecks.sol";
 import {
-    DeployCandidate,
     DeployDeclaration,
     DeployDependency,
     DeploySuite
-} from "rain-deploy-0.1.54/src/abstract/RainDeploySuitesBase.sol";
-import {RainDeployVerifySnapshotBase} from "rain-deploy-0.1.54/src/abstract/RainDeployVerifySnapshotBase.sol";
+} from "rain-deploy-0.1.56/src/abstract/RainDeploySuitesBase.sol";
+import {RainDeployVerifySnapshotBase} from "rain-deploy-0.1.56/src/abstract/RainDeployVerifySnapshotBase.sol";
 import {
     BeaconState,
     BeaconTransition,
@@ -24,12 +23,12 @@ import {
     LibRainDeployBeacon
 } from "../../../src/lib/LibRainDeployBeacon.sol";
 import {LibRainDeployCloneMechanism} from "../../../src/lib/LibRainDeployCloneMechanism.sol";
-import {LibRainDeploy} from "rain-deploy-0.1.54/src/lib/LibRainDeploy.sol";
-import {LibRainDeployDeclaration} from "rain-deploy-0.1.54/src/lib/LibRainDeployDeclaration.sol";
-import {LibRainDeployZoltuMechanism} from "rain-deploy-0.1.54/src/lib/LibRainDeployZoltuMechanism.sol";
+import {LibRainDeploy} from "rain-deploy-0.1.56/src/lib/LibRainDeploy.sol";
+import {LibRainDeployDeclaration} from "rain-deploy-0.1.56/src/lib/LibRainDeployDeclaration.sol";
+import {LibRainDeployZoltuMechanism} from "rain-deploy-0.1.56/src/lib/LibRainDeployZoltuMechanism.sol";
 import {LibBeaconDeclarations} from "../../lib/LibBeaconDeclarations.sol";
 import {LibBeaconTest} from "../../lib/LibBeaconTest.sol";
-import {MIGRATION_HEAD_GENESIS, Prerequisite} from "rain-deploy-0.1.54/src/interface/IMigrationRegistryV5.sol";
+import {MIGRATION_HEAD_GENESIS, Prerequisite} from "rain-deploy-0.1.56/src/interface/IMigrationRegistryV5.sol";
 import {MockDeployable} from "../../concrete/MockDeployable.sol";
 
 contract RainDeployVerifySnapshotBaseBeaconTest is RainDeployVerifySnapshotBase {
@@ -67,12 +66,6 @@ contract RainDeployVerifySnapshotBaseBeaconTest is RainDeployVerifySnapshotBase 
         return released;
     }
 
-    function candidateSuites() internal pure returns (DeployCandidate[] memory) {
-        DeployCandidate[] memory candidates = new DeployCandidate[](1);
-        candidates[0] = DeployCandidate({snapshot: implementation("implementation"), unanchorableReason: ""});
-        return candidates;
-    }
-
     function supportedNetworks() internal view returns (string[] memory) {
         return sSupported.length == 0 ? LibRainDeploy.supportedNetworks() : sSupported;
     }
@@ -85,7 +78,6 @@ contract RainDeployVerifySnapshotBaseBeaconTest is RainDeployVerifySnapshotBase 
         LibRainDeployCloneMechanism.extend(d);
         LibRainDeployCloneMechanism.setBeacons(d, sBeacons);
         LibRainDeployDeclaration.addReleased(d, releasedSuites());
-        LibRainDeployDeclaration.addCandidates(d, candidateSuites());
         return d;
     }
 

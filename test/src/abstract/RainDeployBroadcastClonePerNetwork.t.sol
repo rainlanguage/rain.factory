@@ -2,11 +2,10 @@
 // SPDX-FileCopyrightText: Copyright (c) 2020 Rain Open Source Software Ltd
 pragma solidity =0.8.25;
 
-import {DeploySuite} from "rain-deploy-0.1.54/src/abstract/RainDeploySuitesBase.sol";
-import {LibRainDeploy} from "rain-deploy-0.1.54/src/lib/LibRainDeploy.sol";
+import {DeploySuite} from "rain-deploy-0.1.56/src/abstract/RainDeploySuitesBase.sol";
+import {LibRainDeploy} from "rain-deploy-0.1.56/src/lib/LibRainDeploy.sol";
 import {
     ExtendedNetworkAddressMismatch,
-    ExtendedNetworkUnfrozen,
     LibRainDeployCloneMechanism
 } from "../../../src/lib/LibRainDeployCloneMechanism.sol";
 import {CloneDeploy, CloneNetworks, CloneParams, LibRainDeployClone} from "../../../src/lib/LibRainDeployClone.sol";
@@ -23,7 +22,7 @@ import {
 import {ZoltuDeployOrAdopt} from "../../abstract/ZoltuDeployOrAdopt.sol";
 import {PerNetworkCloneDeploy} from "../../concrete/PerNetworkCloneDeploy.sol";
 import {UpgradedPerNetworkCloneDeploy} from "../../concrete/UpgradedPerNetworkCloneDeploy.sol";
-import {WideCandidatePerNetworkCloneDeploy} from "../../concrete/WideCandidatePerNetworkCloneDeploy.sol";
+import {WideReleasePerNetworkCloneDeploy} from "../../concrete/WideReleasePerNetworkCloneDeploy.sol";
 import {
     upgradedPerNetworkClone,
     upgradedPerNetworkCloneAddress
@@ -220,8 +219,8 @@ contract RainDeployBroadcastClonePerNetworkTest is ZoltuDeployOrAdopt {
     }
 
     /// A release recording Arbitrum One alone, with Polygon declared as an extended network, broadcast to both
-    /// networks by a repo whose candidate has since moved to another factory, implementation and salt, puts Polygon's
-    /// clone at its declared address, under the RELEASE's factory, implementation and salt.
+    /// networks by a repo whose current per-network clone has since moved to another factory, implementation and salt,
+    /// puts Polygon's clone at its declared address, under the RELEASE's factory, implementation and salt.
     function testBroadcastsADeclaredExtendedNetworkUnderTheReleasesFactoryAndImplementation() external {
         UpgradedPerNetworkCloneDeploy deploy = new UpgradedPerNetworkCloneDeploy();
         deploy.recordFirstNetworkOnly();
@@ -238,15 +237,15 @@ contract RainDeployBroadcastClonePerNetworkTest is ZoltuDeployOrAdopt {
         assertEq(clones.networks.length, 2);
         assertEq(clones.networks[0].chainId, PER_NETWORK_CLONE_ARBITRUM_ONE_CHAIN_ID);
         assertEq(clones.networks[1].chainId, PER_NETWORK_CLONE_POLYGON_CHAIN_ID);
-        CloneDeploy memory candidate = upgradedPerNetworkClone();
-        assertNotEq(candidate.factory, clones.factory);
-        assertNotEq(candidate.implementation, clones.implementation);
-        assertNotEq(candidate.salt, clones.salt);
+        CloneDeploy memory upgraded = upgradedPerNetworkClone();
+        assertNotEq(upgraded.factory, clones.factory);
+        assertNotEq(upgraded.implementation, clones.implementation);
+        assertNotEq(upgraded.salt, clones.salt);
 
         address arbitrumAddress = clones.networks[0].deployedAddress;
         address polygonAddress = perNetworkCloneReleaseAddress(PER_NETWORK_CLONE_POLYGON_CHAIN_ID);
-        address candidatePolygonAddress = upgradedPerNetworkCloneAddress(PER_NETWORK_CLONE_POLYGON_CHAIN_ID);
-        assertNotEq(polygonAddress, candidatePolygonAddress);
+        address upgradedPolygonAddress = upgradedPerNetworkCloneAddress(PER_NETWORK_CLONE_POLYGON_CHAIN_ID);
+        assertNotEq(polygonAddress, upgradedPolygonAddress);
 
         string[] memory networks = bothNetworks();
         for (uint256 i = 0; i < networks.length; i++) {
@@ -256,8 +255,8 @@ contract RainDeployBroadcastClonePerNetworkTest is ZoltuDeployOrAdopt {
             );
             vm.makePersistent(zoltuDeployOrAdopt(type(MockCloneable).creationCode, type(MockCloneable).runtimeCode));
             assertEq(polygonAddress.code.length, 0, networks[i]);
-            assertEq(candidate.factory.code.length, 0, networks[i]);
-            assertEq(candidate.implementation.code.length, 0, networks[i]);
+            assertEq(upgraded.factory.code.length, 0, networks[i]);
+            assertEq(upgraded.implementation.code.length, 0, networks[i]);
         }
 
         (address[] memory deployed, uint256[] memory forkIds) = deploy.externalBroadcastSuite(release, networks, 1);
@@ -269,7 +268,7 @@ contract RainDeployBroadcastClonePerNetworkTest is ZoltuDeployOrAdopt {
         assertEq(block.chainid, PER_NETWORK_CLONE_POLYGON_CHAIN_ID);
         assertEq(polygonAddress.codehash, release.storedBytecodeHash);
         assertEq(MockCloneable(polygonAddress).sInitData(), abi.encode(PER_NETWORK_CLONE_POLYGON_ADMIN));
-        assertEq(candidatePolygonAddress.code.length, 0);
+        assertEq(upgradedPolygonAddress.code.length, 0);
     }
 
     /// A release recording Arbitrum One alone, broadcast with Polygon too, still has its stale
@@ -321,8 +320,8 @@ contract RainDeployBroadcastClonePerNetworkTest is ZoltuDeployOrAdopt {
     }
 
     /// A release recording Arbitrum One alone, with Polygon declared in the clone layer's config but absent from its
-    /// extended networks record, is broadcast from the record alone: Polygon is refused as unfrozen, at the address
-    /// the release derives there, before any network is broadcast to.
+    /// extended networks record, is broadcast from the record alone: Polygon is refused as undeclared before any
+    /// network is broadcast to.
     function testBroadcastRefusesADeclarationTheRecordDoesNotHoldBeforeAnyBroadcast() external {
         PerNetworkCloneDeploy deploy = new PerNetworkCloneDeploy();
         deploy.declareExtendedNetworks(
@@ -335,17 +334,14 @@ contract RainDeployBroadcastClonePerNetworkTest is ZoltuDeployOrAdopt {
         Vm forkVm = localForkVmNeverBroadcasting();
         vm.expectRevert(
             abi.encodeWithSelector(
-                ExtendedNetworkUnfrozen.selector,
-                release.suite,
-                LibRainDeploy.POLYGON,
-                perNetworkCloneReleaseAddress(PER_NETWORK_CLONE_POLYGON_CHAIN_ID)
+                LibRainDeployClone.CloneNetworkUndeclared.selector, PER_NETWORK_CLONE_POLYGON_CHAIN_ID
             )
         );
         deploy.externalBroadcastSuite(forkVm, release, bothNetworks(), 1);
     }
 
     /// A release recording Arbitrum One alone is refused a broadcast to Polygon, which it does not declare, before any
-    /// network is broadcast to, naming the address Polygon would take.
+    /// network is broadcast to.
     function testBroadcastRefusesAnUndeclaredUnrecordedNetworkBeforeAnyBroadcast() external {
         PerNetworkCloneDeploy deploy = new PerNetworkCloneDeploy();
         DeploySuite memory release = onlyFirstRecordedNetwork(deploy.externalSuiteByName("per-network-clone@0_0_1"));
@@ -353,17 +349,14 @@ contract RainDeployBroadcastClonePerNetworkTest is ZoltuDeployOrAdopt {
         Vm forkVm = localForkVmNeverBroadcasting();
         vm.expectRevert(
             abi.encodeWithSelector(
-                ExtendedNetworkUnfrozen.selector,
-                release.suite,
-                LibRainDeploy.POLYGON,
-                perNetworkCloneReleaseAddress(PER_NETWORK_CLONE_POLYGON_CHAIN_ID)
+                LibRainDeployClone.CloneNetworkUndeclared.selector, PER_NETWORK_CLONE_POLYGON_CHAIN_ID
             )
         );
         deploy.externalBroadcastSuite(forkVm, release, bothNetworks(), 1);
     }
 
-    /// A release recording Arbitrum One alone, with Polygon declared at init data other than the candidate's, lands on
-    /// Polygon at the declared address with the declared data, not where the candidate's data derives.
+    /// A release recording Arbitrum One alone, with Polygon declared at init data other than its own, lands on Polygon
+    /// at the declared address with the declared data, not where its own data derives.
     function testBroadcastsAnExtendedNetworkAtItsDeclaredData() external {
         PerNetworkCloneDeploy deploy = new PerNetworkCloneDeploy();
         bytes memory declaredData = abi.encode(address(0xC4c4c4C4C4c4C4c4c4C4c4c4c4c4c4C4c4c4c4C4));
@@ -373,8 +366,8 @@ contract RainDeployBroadcastClonePerNetworkTest is ZoltuDeployOrAdopt {
                 factory: release.factory, implementation: release.implementation, data: declaredData, salt: release.salt
             })
         );
-        address candidateAddress = perNetworkCloneReleaseAddress(PER_NETWORK_CLONE_POLYGON_CHAIN_ID);
-        assertNotEq(declaredAddress, candidateAddress);
+        address ownDataAddress = perNetworkCloneReleaseAddress(PER_NETWORK_CLONE_POLYGON_CHAIN_ID);
+        assertNotEq(declaredAddress, ownDataAddress);
         ChainDeploy[] memory declared = new ChainDeploy[](1);
         declared[0] = ChainDeploy({
             chainId: PER_NETWORK_CLONE_POLYGON_CHAIN_ID, data: declaredData, deployedAddress: declaredAddress
@@ -396,7 +389,7 @@ contract RainDeployBroadcastClonePerNetworkTest is ZoltuDeployOrAdopt {
             );
             vm.makePersistent(zoltuDeployOrAdopt(type(MockCloneable).creationCode, type(MockCloneable).runtimeCode));
             assertEq(declaredAddress.code.length, 0, networks[i]);
-            assertEq(candidateAddress.code.length, 0, networks[i]);
+            assertEq(ownDataAddress.code.length, 0, networks[i]);
         }
 
         (address[] memory deployed, uint256[] memory forkIds) = deploy.externalBroadcastSuite(suite, networks, 1);
@@ -407,16 +400,13 @@ contract RainDeployBroadcastClonePerNetworkTest is ZoltuDeployOrAdopt {
         assertEq(block.chainid, PER_NETWORK_CLONE_POLYGON_CHAIN_ID);
         assertEq(declaredAddress.codehash, suite.storedBytecodeHash);
         assertEq(MockCloneable(declaredAddress).sInitData(), declaredData);
-        assertEq(candidateAddress.code.length, 0);
+        assertEq(ownDataAddress.code.length, 0);
     }
 
-    /// A release recording Arbitrum One alone, under an implementation the candidate no longer uses and with nothing
-    /// declared, is refused the full set before any broadcast, and is broadcast to its recorded Arbitrum One alone.
-    function testBroadcastToTheRecordedSubsetUnderAMovedImplementation() external {
+    /// A release recording Arbitrum One alone, under an implementation the repo no longer uses and with nothing
+    /// declared, is refused the full set before any broadcast.
+    function testBroadcastRefusesTheFullSetUnderAMovedImplementationBeforeAnyBroadcast() external {
         UpgradedPerNetworkCloneDeploy deploy = new UpgradedPerNetworkCloneDeploy();
-        vm.makePersistent(address(this));
-        vm.makePersistent(address(deploy));
-
         DeploySuite memory suite = onlyFirstRecordedNetwork(deploy.externalSuiteByName("per-network-clone@0_0_1"));
         CloneNetworks memory clones = abi.decode(LibRainDeployCloneMechanism.payload(suite), (CloneNetworks));
         assertEq(clones.networks.length, 1);
@@ -425,16 +415,27 @@ contract RainDeployBroadcastClonePerNetworkTest is ZoltuDeployOrAdopt {
         Vm forkVm = localForkVmNeverBroadcasting();
         vm.expectRevert(
             abi.encodeWithSelector(
-                ExtendedNetworkUnfrozen.selector,
-                suite.suite,
-                LibRainDeploy.POLYGON,
-                perNetworkCloneReleaseAddress(PER_NETWORK_CLONE_POLYGON_CHAIN_ID)
+                LibRainDeployClone.CloneNetworkUndeclared.selector, PER_NETWORK_CLONE_POLYGON_CHAIN_ID
             )
         );
         deploy.externalBroadcastSuite(forkVm, suite, bothNetworks(), 1);
+    }
+
+    /// A release declaring and recording Arbitrum One alone, under an implementation the repo no longer uses, is
+    /// broadcast to Arbitrum One under its own implementation.
+    function testBroadcastToTheRecordedSubsetUnderAMovedImplementation() external {
+        UpgradedPerNetworkCloneDeploy deploy = new UpgradedPerNetworkCloneDeploy();
+        vm.makePersistent(address(this));
+        vm.makePersistent(address(deploy));
 
         string[] memory networks = new string[](1);
         networks[0] = LibRainDeploy.ARBITRUM_ONE;
+        DeploySuite memory suite = onlyFirstRecordedNetwork(deploy.externalSuiteByName("per-network-clone@0_0_1"));
+        suite.networks = networks;
+        CloneNetworks memory clones = abi.decode(LibRainDeployCloneMechanism.payload(suite), (CloneNetworks));
+        assertEq(clones.networks.length, 1);
+        assertNotEq(clones.implementation, upgradedPerNetworkClone().implementation);
+
         vm.createSelectFork(networks[0]);
         vm.makePersistent(zoltuDeployOrAdopt(type(MockCloneFactory).creationCode, type(MockCloneFactory).runtimeCode));
         vm.makePersistent(zoltuDeployOrAdopt(type(MockCloneable).creationCode, type(MockCloneable).runtimeCode));
@@ -450,24 +451,18 @@ contract RainDeployBroadcastClonePerNetworkTest is ZoltuDeployOrAdopt {
         assertEq(MockCloneable(arbitrumAddress).sInitData(), abi.encode(PER_NETWORK_CLONE_ARBITRUM_ONE_ADMIN));
     }
 
-    /// The candidate's networks are taken among the networks broadcast to, not the repo's supported networks: Polygon,
-    /// declared by the candidate and broadcast to though not supported, is refused as unfrozen at the address the
-    /// release derives there, before any broadcast.
-    function testBroadcastTakesCandidateNetworksAmongTheBroadcastNetworks() external {
-        DeploySuite memory suite = onlyFirstRecordedNetwork(
-            new UpgradedPerNetworkCloneDeploy().externalSuiteByName("per-network-clone@0_0_1")
-        );
-        WideCandidatePerNetworkCloneDeploy deploy = new WideCandidatePerNetworkCloneDeploy();
+    /// A release declaring Polygon though the repo supports Arbitrum One alone, recording Arbitrum One alone, is
+    /// refused a broadcast to Polygon as undeclared before any broadcast.
+    function testBroadcastRefusesAReleasesDeclaredNetworkItDoesNotRecord() external {
+        WideReleasePerNetworkCloneDeploy deploy = new WideReleasePerNetworkCloneDeploy();
+        DeploySuite memory suite = onlyFirstRecordedNetwork(deploy.externalSuiteByName("per-network-clone@0_0_1"));
         string[] memory networks = new string[](1);
         networks[0] = LibRainDeploy.POLYGON;
 
         Vm forkVm = localForkVmNeverBroadcasting();
         vm.expectRevert(
             abi.encodeWithSelector(
-                ExtendedNetworkUnfrozen.selector,
-                suite.suite,
-                LibRainDeploy.POLYGON,
-                perNetworkCloneReleaseAddress(PER_NETWORK_CLONE_POLYGON_CHAIN_ID)
+                LibRainDeployClone.CloneNetworkUndeclared.selector, PER_NETWORK_CLONE_POLYGON_CHAIN_ID
             )
         );
         deploy.externalBroadcastSuite(forkVm, suite, networks, 1);

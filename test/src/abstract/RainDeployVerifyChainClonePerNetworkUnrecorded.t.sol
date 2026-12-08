@@ -2,11 +2,11 @@
 // SPDX-FileCopyrightText: Copyright (c) 2020 Rain Open Source Software Ltd
 pragma solidity =0.8.25;
 
-import {DeploySuite, UnrecordedOnNetwork} from "rain-deploy-0.1.54/src/abstract/RainDeploySuitesBase.sol";
+import {DeploySuite, UnrecordedOnNetwork} from "rain-deploy-0.1.56/src/abstract/RainDeploySuitesBase.sol";
 import {ICloneableFactoryV4} from "../../../src/interface/deprecated/ICloneableFactoryV4.sol";
-import {RainDeployVerifyChain} from "rain-deploy-0.1.54/src/abstract/RainDeployVerifyChain.sol";
-import {LibRainDeploy} from "rain-deploy-0.1.54/src/lib/LibRainDeploy.sol";
-import {ExtendedNetworkUnfrozen, LibRainDeployCloneMechanism} from "../../../src/lib/LibRainDeployCloneMechanism.sol";
+import {RainDeployVerifyChain} from "rain-deploy-0.1.56/src/abstract/RainDeployVerifyChain.sol";
+import {LibRainDeploy} from "rain-deploy-0.1.56/src/lib/LibRainDeploy.sol";
+import {LibRainDeployCloneMechanism} from "../../../src/lib/LibRainDeployCloneMechanism.sol";
 import {CloneNetworks} from "../../../src/lib/LibRainDeployClone.sol";
 import {
     PER_NETWORK_CLONE_ARBITRUM_ONE_CHAIN_ID,
@@ -66,14 +66,16 @@ contract RainDeployVerifyChainClonePerNetworkUnrecordedTest is
         return suites;
     }
 
-    /// The release is refused on Polygon as unfrozen, naming the Polygon init data's address, whether
-    /// its clone is there or that address is empty.
-    function testUnrecordedNetworkIsRefusedAsUnfrozenWhetherOrNotItsCloneIsLive() external {
+    /// The release is refused on Polygon as unrecorded before any fork, whether its clone is at the address Polygon's
+    /// init data derives or that address is empty.
+    function testUnrecordedNetworkIsRefusedWhetherOrNotItsCloneIsLive() external {
         DeploySuite[] memory suites = arbitrumOnlyRelease();
         address polygonAddress = perNetworkCloneReleaseAddress(PER_NETWORK_CLONE_POLYGON_CHAIN_ID);
+        assertGt(polygonAddress.code.length, 0);
+        vm.expectCall(address(sForkVm), abi.encodeWithSelector(LocalForkVm.createFork.selector), 0);
         vm.expectRevert(
             abi.encodeWithSelector(
-                ExtendedNetworkUnfrozen.selector, "per-network-clone@0_0_1", LibRainDeploy.POLYGON, polygonAddress
+                UnrecordedOnNetwork.selector, "per-network-clone@0_0_1", PER_NETWORK_CLONE_POLYGON_CHAIN_ID
             )
         );
         this.externalCheckDeployedOnSupportedNetworks(suites);
@@ -81,45 +83,28 @@ contract RainDeployVerifyChainClonePerNetworkUnrecordedTest is
         vm.etch(polygonAddress, hex"");
         vm.expectRevert(
             abi.encodeWithSelector(
-                ExtendedNetworkUnfrozen.selector, "per-network-clone@0_0_1", LibRainDeploy.POLYGON, polygonAddress
+                UnrecordedOnNetwork.selector, "per-network-clone@0_0_1", PER_NETWORK_CLONE_POLYGON_CHAIN_ID
             )
         );
         this.externalCheckDeployedOnSupportedNetworks(suites);
     }
 
-    /// A release no candidate is named by takes no network from one, and is refused before any fork.
-    function testReleaseNoCandidateNamesIsRefusedOnItsUnrecordedNetworkBeforeAnyFork() external {
-        DeploySuite[] memory suites = arbitrumOnlyRelease();
-        suites[0].suite = "other-clone@0_0_1";
-        vm.expectCall(address(sForkVm), abi.encodeWithSelector(LocalForkVm.createFork.selector), 0);
-        vm.expectRevert(
-            abi.encodeWithSelector(
-                UnrecordedOnNetwork.selector, "other-clone@0_0_1", PER_NETWORK_CLONE_POLYGON_CHAIN_ID
-            )
-        );
-        this.externalCheckDeployedOnSupportedNetworks(suites);
-    }
-
-    /// An unrecorded network the release does not declare is refused as unfrozen before any network is forked or any
-    /// suite is derived.
-    function testUnrecordedNetworkIsRefusedAsUnfrozenBeforeAnyFork() external {
+    /// An unrecorded network is refused before any network is forked or any suite is derived.
+    function testUnrecordedNetworkIsRefusedBeforeAnyDerivation() external {
         DeploySuite[] memory suites = arbitrumOnlyRelease();
         address factory = abi.decode(LibRainDeployCloneMechanism.payload(suites[0]), (CloneNetworks)).factory;
         vm.expectCall(factory, abi.encodeWithSelector(ICloneableFactoryV4.cloneDeterministicOpenSalt.selector), 0);
         vm.expectCall(address(sForkVm), abi.encodeWithSelector(LocalForkVm.createFork.selector), 0);
         vm.expectRevert(
             abi.encodeWithSelector(
-                ExtendedNetworkUnfrozen.selector,
-                "per-network-clone@0_0_1",
-                LibRainDeploy.POLYGON,
-                perNetworkCloneReleaseAddress(PER_NETWORK_CLONE_POLYGON_CHAIN_ID)
+                UnrecordedOnNetwork.selector, "per-network-clone@0_0_1", PER_NETWORK_CLONE_POLYGON_CHAIN_ID
             )
         );
         this.externalCheckDeployedOnSupportedNetworks(suites);
     }
 
-    /// A release broadcast only to its recorded network is not refused as unfrozen.
-    function testUnrecordedNetworkNotRequiredIsNotRefusedAsUnfrozen() external {
+    /// A release broadcast only to its recorded network is not refused.
+    function testUnrecordedNetworkNotRequiredIsNotRefused() external {
         DeploySuite[] memory suites = arbitrumOnlyRelease();
         suites[0].networks = arbitrumOnly();
         this.externalCheckOnLocalForks(suites);

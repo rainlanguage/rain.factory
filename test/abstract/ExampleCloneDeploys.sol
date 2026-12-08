@@ -7,12 +7,12 @@ import {
     DeployDeclaration,
     DeploySuite,
     RainDeploySuitesBase
-} from "rain-deploy-0.1.54/src/abstract/RainDeploySuitesBase.sol";
-import {LibRainDeployDeclaration} from "rain-deploy-0.1.54/src/lib/LibRainDeployDeclaration.sol";
-import {LibRainDeployZoltuMechanism} from "rain-deploy-0.1.54/src/lib/LibRainDeployZoltuMechanism.sol";
-import {LibCloneCandidates} from "../../src/lib/LibCloneCandidates.sol";
+} from "rain-deploy-0.1.56/src/abstract/RainDeploySuitesBase.sol";
+import {LibRainDeployDeclaration} from "rain-deploy-0.1.56/src/lib/LibRainDeployDeclaration.sol";
+import {LibRainDeployZoltuMechanism} from "rain-deploy-0.1.56/src/lib/LibRainDeployZoltuMechanism.sol";
+import {LibCloneReleases} from "../lib/LibCloneReleases.sol";
 import {CLONE_ARTIFACT_PATH, CloneDeploy, LibRainDeployClone} from "../../src/lib/LibRainDeployClone.sol";
-import {DeployDependency, LibRainDeploy} from "rain-deploy-0.1.54/src/lib/LibRainDeploy.sol";
+import {DeployDependency, LibRainDeploy} from "rain-deploy-0.1.56/src/lib/LibRainDeploy.sol";
 import {MockCloneFactory} from "../concrete/MockCloneFactory.sol";
 import {MockCloneable} from "../concrete/MockCloneable.sol";
 import {LibExternalDeployments} from "../lib/LibExternalDeployments.sol";
@@ -89,7 +89,7 @@ function exampleCloneReleased() pure returns (DeploySuite[] memory) {
     return suites;
 }
 
-/// @return The example clones a candidate is derived from.
+/// @return The example clones released under their own keys.
 function exampleCloneDeploys() pure returns (CloneDeploy[] memory) {
     CloneDeploy[] memory clones = new CloneDeploy[](2);
     clones[0] = CloneDeploy({
@@ -117,7 +117,7 @@ function exampleCloneDeploys() pure returns (CloneDeploy[] memory) {
 
 function addExampleClone(DeployDeclaration memory d) view {
     LibRainDeployDeclaration.addReleased(d, exampleCloneReleased());
-    LibCloneCandidates.addClones(d, exampleCloneDeploys());
+    LibCloneReleases.addClones(d, exampleCloneDeploys());
 }
 
 /// @title ExampleCloneDeploys

@@ -9,10 +9,10 @@ import {
     DeployDependency,
     DeploySuite,
     ExternalDeployment
-} from "rain-deploy-0.1.54/src/abstract/RainDeploySuitesBase.sol";
-import {LibRainDeploy} from "rain-deploy-0.1.54/src/lib/LibRainDeploy.sol";
-import {DeploySuiteIndex, LibRainDeployDeclaration} from "rain-deploy-0.1.54/src/lib/LibRainDeployDeclaration.sol";
-import {LibRainDeployZoltuMechanism} from "rain-deploy-0.1.54/src/lib/LibRainDeployZoltuMechanism.sol";
+} from "rain-deploy-0.1.56/src/abstract/RainDeploySuitesBase.sol";
+import {LibRainDeploy} from "rain-deploy-0.1.56/src/lib/LibRainDeploy.sol";
+import {DeploySuiteIndex, LibRainDeployDeclaration} from "rain-deploy-0.1.56/src/lib/LibRainDeployDeclaration.sol";
+import {LibRainDeployZoltuMechanism} from "rain-deploy-0.1.56/src/lib/LibRainDeployZoltuMechanism.sol";
 import {CloneDeploy, CloneParams, LibRainDeployClone} from "../../../src/lib/LibRainDeployClone.sol";
 import {LibRainDeployCloneMechanism} from "../../../src/lib/LibRainDeployCloneMechanism.sol";
 import {
@@ -106,15 +106,14 @@ contract LibRainDeployCloneMechanismDependencyClosureTest is Test {
             salt: SALT,
             dependencies: exampleCloneDependencies()
         });
-        DeploySuite memory suite = LibRainDeployCloneMechanism.cloneCandidate(clone, new uint256[](0)).snapshot;
+        DeploySuite memory suite = LibRainDeployCloneMechanism.cloneSuite(clone, new uint256[](0));
         suite.networks = perNetworkCloneNetworks();
         return suite;
     }
 
     function perNetworkSuite() internal view returns (DeploySuite memory) {
         DeploySuite memory suite =
-        LibRainDeployCloneMechanism.cloneCandidate(perNetworkClone("per-network", SALT), perNetworkCloneChainIds())
-        .snapshot;
+            LibRainDeployCloneMechanism.cloneSuite(perNetworkClone("per-network", SALT), perNetworkCloneChainIds());
         suite.networks = perNetworkCloneNetworks();
         return suite;
     }

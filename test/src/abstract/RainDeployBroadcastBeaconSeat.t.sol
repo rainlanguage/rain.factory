@@ -5,9 +5,9 @@ pragma solidity =0.8.25;
 import {Test} from "forge-std-1.17.0/src/Test.sol";
 import {Vm} from "forge-std-1.17.0/src/Vm.sol";
 import {UpgradeableBeacon} from "@openzeppelin-contracts-5.7.0/proxy/beacon/UpgradeableBeacon.sol";
-import {DeploySuite} from "rain-deploy-0.1.54/src/abstract/RainDeploySuitesBase.sol";
-import {LibRainDeploy} from "rain-deploy-0.1.54/src/lib/LibRainDeploy.sol";
-import {Prerequisite} from "rain-deploy-0.1.54/src/interface/IMigrationRegistryV5.sol";
+import {DeploySuite} from "rain-deploy-0.1.56/src/abstract/RainDeploySuitesBase.sol";
+import {LibRainDeploy} from "rain-deploy-0.1.56/src/lib/LibRainDeploy.sol";
+import {Prerequisite} from "rain-deploy-0.1.56/src/interface/IMigrationRegistryV5.sol";
 import {BeaconState, BeaconTransition, DeployBeacon} from "../../../src/lib/LibRainDeployBeacon.sol";
 import {LibRainDeployCloneMechanism} from "../../../src/lib/LibRainDeployCloneMechanism.sol";
 import {perNetworkCloneChainIds} from "../../abstract/PerNetworkCloneDeploys.sol";
@@ -55,13 +55,13 @@ contract RainDeployBroadcastBeaconSeatTest is Test {
 
     /// A beacon proxy suite whose init data would seat the deploy key passes the pre-fork seat check, which cannot read
     /// a placed proxy's `owner()`, so the broadcast reaches the network refusal; its seat is checked on each network's fork.
+    /// It is keyed by the declared release because `broadcastSuite` refuses an undeclared key first.
     function testBroadcastOfABeaconProxySuiteSeatingTheDeployKeyReachesTheNetworkRefusal() external {
         BeaconOwnerDeploy deploy = new BeaconOwnerDeploy();
         address beacon = address(new UpgradeableBeacon(address(new MockOriginOwnedCloneable()), address(0xB0B)));
-        DeploySuite memory suite =
-        LibRainDeployCloneMechanism.beaconProxyCandidate(
+        DeploySuite memory suite = LibRainDeployCloneMechanism.beaconProxySuite(
             LibBeaconProxyTest.declared(
-                "origin-owned-beacon-proxy",
+                BEACON_OWNER_DEPLOY_RELEASE,
                 address(new MockBeaconProxyFactory()),
                 beacon,
                 abi.encode(address(0)),
@@ -70,8 +70,7 @@ contract RainDeployBroadcastBeaconSeatTest is Test {
                 LibBeaconProxyTest.runtimeOf(vm, beacon)
             ),
             perNetworkCloneChainIds()
-        )
-        .snapshot;
+        );
         vm.expectRevert(abi.encodeWithSelector(LibRainDeploy.NoNetworks.selector));
         deploy.externalBroadcastSuite(suite, new string[](0), 1);
     }

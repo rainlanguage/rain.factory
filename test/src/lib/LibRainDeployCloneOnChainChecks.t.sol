@@ -3,8 +3,8 @@
 pragma solidity =0.8.25;
 
 import {Test} from "forge-std-1.17.0/src/Test.sol";
-import {DeployDeclaration, DeploySuite} from "rain-deploy-0.1.54/src/abstract/RainDeploySuitesBase.sol";
-import {Prerequisite} from "rain-deploy-0.1.54/src/interface/IMigrationRegistryV5.sol";
+import {DeployDeclaration, DeploySuite} from "rain-deploy-0.1.56/src/abstract/RainDeploySuitesBase.sol";
+import {Prerequisite} from "rain-deploy-0.1.56/src/interface/IMigrationRegistryV5.sol";
 import {BeaconState, BeaconTransition, ChainBeacon, DeployBeacon} from "../../../src/lib/LibRainDeployBeacon.sol";
 import {
     BEACON_PROXY_MECHANISM,
@@ -96,13 +96,11 @@ contract LibRainDeployCloneOnChainChecksBroadcastSeatTest is Test {
                 vm, address(new MockCloneableV2()), beaconOwner, hex"deadbeef", bytes32(uint256(5))
             );
         params.beaconPerNetwork[0].chainId = 42161;
-        DeploySuite memory suite =
-        LibRainDeployCloneMechanism.registryBeaconProxyCandidate(
+        DeploySuite memory suite = LibRainDeployCloneMechanism.registryBeaconProxySuite(
             LibRegistryBeaconProxyTest.declared(
                 "registry-beacon-proxy@0_0_1", params, LibRegistryBeaconProxyTest.runtimeOf(vm, params)
             )
-        )
-        .snapshot;
+        );
         return (params, suite);
     }
 
@@ -155,13 +153,11 @@ contract LibRainDeployCloneOnChainChecksBroadcastSeatTest is Test {
             address onChain = i == 0 ? first : address(new UpgradeableBeacon(address(new MockCloneableV2()), owners[i]));
             params.beaconPerNetwork[i] = LibRegistryBeaconProxyTest.onNetwork(vm, params, chainIds[i], onChain);
         }
-        DeploySuite memory suite =
-        LibRainDeployCloneMechanism.registryBeaconProxyCandidate(
+        DeploySuite memory suite = LibRainDeployCloneMechanism.registryBeaconProxySuite(
             LibRegistryBeaconProxyTest.declared(
                 "registry-beacon-proxy@0_0_1", params, LibRegistryBeaconProxyTest.runtimeOf(vm, params)
             )
-        )
-        .snapshot;
+        );
         return (params, suite);
     }
 
@@ -198,13 +194,11 @@ contract LibRainDeployCloneOnChainChecksBroadcastSeatTest is Test {
         both[0] = LibRegistryBeaconProxyTest.onNetwork(vm, params, 42161, shared);
         both[1] = LibRegistryBeaconProxyTest.onNetwork(vm, params, 8453, shared);
         params.beaconPerNetwork = both;
-        DeploySuite memory suite =
-        LibRainDeployCloneMechanism.registryBeaconProxyCandidate(
+        DeploySuite memory suite = LibRainDeployCloneMechanism.registryBeaconProxySuite(
             LibRegistryBeaconProxyTest.declared(
                 "registry-beacon-proxy@0_0_1", params, LibRegistryBeaconProxyTest.runtimeOf(vm, params)
             )
-        )
-        .snapshot;
+        );
         for (uint256 i = 0; i < both.length; i++) {
             vm.expectRevert(abi.encodeWithSelector(RegistryBeaconOwnedByDeployKey.selector, both[i].chainId, shared));
             this.checkRegistryBroadcastSeatOn(suite, both[i].chainId);

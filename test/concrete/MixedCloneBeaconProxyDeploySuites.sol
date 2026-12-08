@@ -3,19 +3,19 @@
 pragma solidity =0.8.25;
 
 import {
-    DeployCandidate,
     DeployDeclaration,
+    DeploySuite,
     RainDeploySuitesBase
-} from "rain-deploy-0.1.54/src/abstract/RainDeploySuitesBase.sol";
+} from "rain-deploy-0.1.56/src/abstract/RainDeploySuitesBase.sol";
 import {BeaconProxyDeploy} from "../../src/lib/LibRainDeployBeaconProxy.sol";
 import {LibRainDeployCloneMechanism} from "../../src/lib/LibRainDeployCloneMechanism.sol";
 import {ExampleCloneDeploys, exampleCloneDeploys} from "../abstract/ExampleCloneDeploys.sol";
 import {ExternalDeploySuites} from "../abstract/ExternalDeploySuites.sol";
 import {LibBeaconProxyTest} from "../lib/LibBeaconProxyTest.sol";
-import {LibCloneCandidates} from "../../src/lib/LibCloneCandidates.sol";
+import {LibCloneReleases} from "../lib/LibCloneReleases.sol";
 
 /// @title MixedCloneBeaconProxyDeploySuites
-/// @notice The example clone declaration with two beacon proxy candidates added after its clones.
+/// @notice The example clone declaration with two beacon proxy releases added after its clones.
 contract MixedCloneBeaconProxyDeploySuites is ExampleCloneDeploys, ExternalDeploySuites {
     function beaconProxyDeploys() internal pure returns (BeaconProxyDeploy[] memory) {
         BeaconProxyDeploy[] memory proxies = new BeaconProxyDeploy[](2);
@@ -32,7 +32,7 @@ contract MixedCloneBeaconProxyDeploySuites is ExampleCloneDeploys, ExternalDeplo
         returns (DeployDeclaration memory)
     {
         DeployDeclaration memory d = ExampleCloneDeploys.declaration();
-        LibCloneCandidates.addBeaconProxies(d, beaconProxyDeploys());
+        LibCloneReleases.addBeaconProxies(d, beaconProxyDeploys());
         return d;
     }
 
@@ -47,18 +47,19 @@ contract MixedCloneBeaconProxyDeploySuites is ExampleCloneDeploys, ExternalDeplo
     }
 
     /// @param index The clone's index in the list.
-    /// @return Its candidate, derived on its own over the declaration's networks.
-    function externalCloneDeployCandidate(uint256 index) external view returns (DeployCandidate memory) {
-        return LibRainDeployCloneMechanism.cloneCandidate(
-            exampleCloneDeploys()[index], LibCloneCandidates.chainIds(declaration())
-        );
+    /// @return Its suite, derived on its own over the declaration's networks.
+    function externalCloneDeploySuite(uint256 index) external view returns (DeploySuite memory) {
+        return
+            LibRainDeployCloneMechanism.cloneSuite(
+                exampleCloneDeploys()[index], LibCloneReleases.chainIds(declaration())
+            );
     }
 
     /// @param index The beacon proxy's index in the list.
-    /// @return Its candidate, derived on its own over the declaration's networks.
-    function externalBeaconProxyDeployCandidate(uint256 index) external view returns (DeployCandidate memory) {
-        return LibRainDeployCloneMechanism.beaconProxyCandidate(
-            beaconProxyDeploys()[index], LibCloneCandidates.chainIds(declaration())
+    /// @return Its suite, derived on its own over the declaration's networks.
+    function externalBeaconProxyDeploySuite(uint256 index) external view returns (DeploySuite memory) {
+        return LibRainDeployCloneMechanism.beaconProxySuite(
+            beaconProxyDeploys()[index], LibCloneReleases.chainIds(declaration())
         );
     }
 }

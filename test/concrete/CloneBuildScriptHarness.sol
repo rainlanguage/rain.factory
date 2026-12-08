@@ -2,18 +2,17 @@
 // SPDX-FileCopyrightText: Copyright (c) 2020 Rain Open Source Software Ltd
 pragma solidity =0.8.25;
 
-import {BuildScript, GeneratedContract} from "rain-deploy-0.1.54/src/abstract/BuildScript.sol";
-import {DeployDeclaration, DeploySuite, SnapshotFile} from "rain-deploy-0.1.54/src/abstract/RainDeploySuitesBase.sol";
-import {LibRainDeploy} from "rain-deploy-0.1.54/src/lib/LibRainDeploy.sol";
-import {LibRainDeployDeclaration} from "rain-deploy-0.1.54/src/lib/LibRainDeployDeclaration.sol";
-import {LibRainDeploySnapshot} from "rain-deploy-0.1.54/src/lib/LibRainDeploySnapshot.sol";
-import {LibRainDeployZoltuMechanism} from "rain-deploy-0.1.54/src/lib/LibRainDeployZoltuMechanism.sol";
+import {BuildScript, GeneratedContract} from "rain-deploy-0.1.56/src/abstract/BuildScript.sol";
+import {DeployDeclaration, DeploySuite, SnapshotFile} from "rain-deploy-0.1.56/src/abstract/RainDeploySuitesBase.sol";
+import {LibRainDeploy} from "rain-deploy-0.1.56/src/lib/LibRainDeploy.sol";
+import {LibRainDeployDeclaration} from "rain-deploy-0.1.56/src/lib/LibRainDeployDeclaration.sol";
+import {LibRainDeploySnapshot} from "rain-deploy-0.1.56/src/lib/LibRainDeploySnapshot.sol";
+import {LibRainDeployZoltuMechanism} from "rain-deploy-0.1.56/src/lib/LibRainDeployZoltuMechanism.sol";
 import {RAIN_COPYRIGHT_TEXT, RAIN_SPDX_LICENSE_IDENTIFIER} from "rain-sol-codegen-0.1.39/src/lib/LibCodeGen.sol";
 import {LibRainDeployCloneBuild} from "../../src/lib/LibRainDeployCloneBuild.sol";
 import {ExtendedNetworksDeclaration, LibRainDeployCloneMechanism} from "../../src/lib/LibRainDeployCloneMechanism.sol";
 import {ChainDeploy} from "../../src/lib/LibRainDeployExtendedNetworks.sol";
-import {CloneDeploy} from "../../src/lib/LibRainDeployClone.sol";
-import {LibCloneCandidates} from "../../src/lib/LibCloneCandidates.sol";
+import {LibCloneReleases} from "../lib/LibCloneReleases.sol";
 import {LibExternalDeployments} from "../lib/LibExternalDeployments.sol";
 import {
     EXAMPLE_CLONE_RECORD_CONTRACT,
@@ -55,9 +54,6 @@ contract CloneBuildScriptHarness is BuildScript {
         LibRainDeployCloneMechanism.setExtendedNetworks(d, extended);
         LibExternalDeployments.add(d, exampleCloneDependencies());
         LibRainDeployDeclaration.addReleased(d, exampleCloneReleased());
-        CloneDeploy[] memory clones = new CloneDeploy[](1);
-        clones[0] = exampleCloneDeploys()[0];
-        LibCloneCandidates.addClones(d, clones);
         return d;
     }
 
@@ -74,12 +70,12 @@ contract CloneBuildScriptHarness is BuildScript {
     /// @inheritdoc BuildScript
     function generatedContracts(DeployDeclaration memory d)
         internal
-        pure
+        view
         override
         returns (GeneratedContract[] memory)
     {
         GeneratedContract[] memory generated = new GeneratedContract[](1);
-        generated[0] = GeneratedContract(EXAMPLE_CLONE_RECORD_CONTRACT, "", declaredCandidate(d, "example-clone"));
+        generated[0] = LibCloneReleases.generatedClone(EXAMPLE_CLONE_RECORD_CONTRACT, exampleCloneDeploys()[0], d);
         return generated;
     }
 
@@ -91,8 +87,7 @@ contract CloneBuildScriptHarness is BuildScript {
     /// @inheritdoc BuildScript
     function regenerateSnapshots() internal override {
         DeployDeclaration memory d = declaration();
-        DeploySuite memory snapshot =
-        LibRainDeployCloneMechanism.cloneCandidate(exampleCloneRelease(), new uint256[](0)).snapshot;
+        DeploySuite memory snapshot = LibRainDeployCloneMechanism.cloneSuite(exampleCloneRelease(), new uint256[](0));
         snapshot.networks = d.networks;
         writeSuiteSnapshot(
             d,

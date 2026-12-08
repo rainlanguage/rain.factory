@@ -7,9 +7,9 @@ import {
     DeployDeclaration,
     DeploySuite,
     RainDeploySuitesBase
-} from "rain-deploy-0.1.54/src/abstract/RainDeploySuitesBase.sol";
-import {LibRainDeployDeclaration} from "rain-deploy-0.1.54/src/lib/LibRainDeployDeclaration.sol";
-import {LibRainDeployZoltuMechanism} from "rain-deploy-0.1.54/src/lib/LibRainDeployZoltuMechanism.sol";
+} from "rain-deploy-0.1.56/src/abstract/RainDeploySuitesBase.sol";
+import {LibRainDeployDeclaration} from "rain-deploy-0.1.56/src/lib/LibRainDeployDeclaration.sol";
+import {LibRainDeployZoltuMechanism} from "rain-deploy-0.1.56/src/lib/LibRainDeployZoltuMechanism.sol";
 import {ChainDeploy, LibRainDeployExtendedNetworks} from "../../src/lib/LibRainDeployExtendedNetworks.sol";
 import {ExtendedNetworksDeclaration, LibRainDeployCloneMechanism} from "../../src/lib/LibRainDeployCloneMechanism.sol";
 import {ExternalDeployBroadcast} from "../abstract/ExternalDeployBroadcast.sol";
@@ -20,7 +20,7 @@ import {
     perNetworkCloneNetworks,
     perNetworkCloneReleased
 } from "../abstract/PerNetworkCloneDeploys.sol";
-import {LibCloneCandidates} from "../../src/lib/LibCloneCandidates.sol";
+import {LibCloneReleases} from "../lib/LibCloneReleases.sol";
 import {LibExtendedNetworksFixture} from "../lib/LibExtendedNetworksFixture.sol";
 import {LibExternalDeployments} from "../lib/LibExternalDeployments.sol";
 import {exampleCloneDependencies} from "../abstract/ExampleCloneDeploys.sol";
@@ -54,7 +54,7 @@ contract PerNetworkCloneDeploy is PerNetworkCloneDeploys, ExternalDeployBroadcas
         extendCloneLayer(d);
         LibExternalDeployments.add(d, exampleCloneDependencies());
         LibRainDeployDeclaration.addReleased(d, released());
-        LibCloneCandidates.addClones(d, perNetworkCloneDeploys());
+        LibCloneReleases.addClones(d, perNetworkCloneDeploys());
         return d;
     }
 

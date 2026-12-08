@@ -3,11 +3,11 @@
 pragma solidity =0.8.25;
 
 import {UpgradeableBeacon} from "@openzeppelin-contracts-5.7.0/proxy/beacon/UpgradeableBeacon.sol";
-import {DeployDeclaration, DeploySuite} from "rain-deploy-0.1.54/src/abstract/RainDeploySuitesBase.sol";
-import {RainDeployVerifyChain} from "rain-deploy-0.1.54/src/abstract/RainDeployVerifyChain.sol";
-import {DerivedDeploy, LibRainDeploy, SupportedNetwork} from "rain-deploy-0.1.54/src/lib/LibRainDeploy.sol";
-import {LibRainDeployDeclaration} from "rain-deploy-0.1.54/src/lib/LibRainDeployDeclaration.sol";
-import {MIGRATION_HEAD_GENESIS, Prerequisite} from "rain-deploy-0.1.54/src/interface/IMigrationRegistryV5.sol";
+import {DeployDeclaration, DeploySuite} from "rain-deploy-0.1.56/src/abstract/RainDeploySuitesBase.sol";
+import {RainDeployVerifyChain} from "rain-deploy-0.1.56/src/abstract/RainDeployVerifyChain.sol";
+import {DerivedDeploy, LibRainDeploy, SupportedNetwork} from "rain-deploy-0.1.56/src/lib/LibRainDeploy.sol";
+import {LibRainDeployDeclaration} from "rain-deploy-0.1.56/src/lib/LibRainDeployDeclaration.sol";
+import {MIGRATION_HEAD_GENESIS, Prerequisite} from "rain-deploy-0.1.56/src/interface/IMigrationRegistryV5.sol";
 import {
     BeaconState,
     BeaconTransition,
@@ -165,15 +165,9 @@ contract RainDeployVerifyChainBeaconTest is BeaconVerifyFixture, RainDeployVerif
         this.externalBroadcastOn(arbitrum());
     }
 
-    function testCandidateImplementationSuiteIsRefused() external {
-        sBeacons.declare(42161, declared("beacon-implementation", OWNER));
-        vm.expectRevert(abi.encodeWithSelector(BeaconSuiteNotReleased.selector, "beacon-implementation"));
-        this.externalBroadcastOn(arbitrum());
-    }
-
-    function testCandidateImplementationSuiteInALaterStateIsRefused() external {
-        sBeacons.declare(42161, migrating("beacon-implementation", OWNER));
-        vm.expectRevert(abi.encodeWithSelector(BeaconSuiteNotReleased.selector, "beacon-implementation"));
+    function testUnknownImplementationSuiteInALaterStateIsRefused() external {
+        sBeacons.declare(42161, migrating("no-such-suite", OWNER));
+        vm.expectRevert(abi.encodeWithSelector(BeaconSuiteNotReleased.selector, "no-such-suite"));
         this.externalBroadcastOn(arbitrum());
     }
 
@@ -396,9 +390,9 @@ contract RainDeployVerifyChainBeaconTest is BeaconVerifyFixture, RainDeployVerif
         this.externalBroadcastOn(arbitrum());
     }
 
-    function testCandidateBeaconSuiteIsRefused() external {
-        sBeacons.declare(42161, bySuite("beacon-implementation", OWNER));
-        vm.expectRevert(abi.encodeWithSelector(BeaconSuiteNotReleased.selector, "beacon-implementation"));
+    function testUnknownBeaconSuiteIsRefused() external {
+        sBeacons.declare(42161, bySuite("no-such-suite", OWNER));
+        vm.expectRevert(abi.encodeWithSelector(BeaconSuiteNotReleased.selector, "no-such-suite"));
         this.externalBroadcastOn(arbitrum());
     }
 
@@ -521,15 +515,14 @@ contract RainDeployVerifyChainBeaconTest is BeaconVerifyFixture, RainDeployVerif
         this.externalBroadcastOn(arbitrum());
     }
 
-    function externalDeriveUnlessResolved(DeploySuite memory candidate, SupportedNetwork[] memory networks)
+    function externalDeriveUnlessResolved(DeploySuite memory suite, SupportedNetwork[] memory networks)
         external
         returns (DerivedDeploy memory)
     {
         DeployDeclaration memory d = declaration();
         LibRainDeployBeaconResolution.resolveBeacons(d, networks);
-        candidate.networks = LibRainDeploy.networkNames(networks);
-        addCandidateNetworks(d, candidate, LibRainDeploy.networkChainIds(networks));
-        return deriveDeployment(d, LibRainDeployDeclaration.emptyIndex(), candidate);
+        suite.networks = LibRainDeploy.networkNames(networks);
+        return deriveDeployment(d, LibRainDeployDeclaration.emptyIndex(), suite);
     }
 
     function testSuiteWithAResolvedKeyButOtherCodeIsDerivedAfresh() external {

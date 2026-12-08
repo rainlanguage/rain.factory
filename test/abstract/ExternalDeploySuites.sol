@@ -3,14 +3,13 @@
 pragma solidity ^0.8.25;
 
 import {
-    DeployCandidate,
     DeployDeclaration,
     DeploySuite,
     RainDeploySuitesBase,
     SnapshotFile
-} from "rain-deploy-0.1.54/src/abstract/RainDeploySuitesBase.sol";
-import {LibRainDeployDeclaration} from "rain-deploy-0.1.54/src/lib/LibRainDeployDeclaration.sol";
-import {LibRainDeploySnapshot} from "rain-deploy-0.1.54/src/lib/LibRainDeploySnapshot.sol";
+} from "rain-deploy-0.1.56/src/abstract/RainDeploySuitesBase.sol";
+import {LibRainDeployDeclaration} from "rain-deploy-0.1.56/src/lib/LibRainDeployDeclaration.sol";
+import {LibRainDeploySnapshot} from "rain-deploy-0.1.56/src/lib/LibRainDeploySnapshot.sol";
 import {Vm} from "forge-std-1.17.0/src/Vm.sol";
 
 /// @title ExternalDeploySuites
@@ -25,10 +24,6 @@ import {Vm} from "forge-std-1.17.0/src/Vm.sol";
 abstract contract ExternalDeploySuites is RainDeploySuitesBase {
     function externalReleased() external view returns (DeploySuite[] memory) {
         return declaration().released;
-    }
-
-    function externalCandidates() external view returns (DeployCandidate[] memory) {
-        return declaration().candidates;
     }
 
     /// @return The id of each of the declaration's mechanisms, in order.
@@ -71,14 +66,6 @@ abstract contract ExternalDeploySuites is RainDeploySuitesBase {
 
     function externalCheckSuiteKey(uint256 index, string memory suite) external pure {
         checkSuiteKey(index, suite);
-    }
-
-    function externalCheckedCandidateSuites() external view returns (DeployCandidate[] memory) {
-        return checkedCandidateSuites(declaration());
-    }
-
-    function externalCheckCandidatesAnchoredToSource() external view {
-        checkCandidatesAnchoredToSource(declaration());
     }
 
     /// @return The id of the mechanism `mechanismOf` resolves for `suite`.
@@ -128,29 +115,9 @@ abstract contract ExternalDeploySuites is RainDeploySuitesBase {
         deployLocallyOnChain(declaration(), LibRainDeployDeclaration.emptyIndex(), localVm, suite);
     }
 
-    /// @return `suite` as `addUnrecordedNetworks` leaves it.
-    function externalAddUnrecordedNetworks(
-        DeploySuite memory suite,
-        DeploySuite memory candidate,
-        uint256[] memory chainIds
-    ) external view returns (DeploySuite memory) {
-        addUnrecordedNetworks(declaration(), suite, candidate, chainIds);
-        return suite;
-    }
-
     /// @return `suite` as `addRecordedNetworks` leaves it.
     function externalAddRecordedNetworks(DeploySuite memory suite) external view returns (DeploySuite memory) {
         addRecordedNetworks(declaration(), suite);
-        return suite;
-    }
-
-    /// @return `suite` as `addCandidateNetworks` leaves it.
-    function externalAddCandidateNetworks(DeploySuite memory suite, uint256[] memory chainIds)
-        external
-        view
-        returns (DeploySuite memory)
-    {
-        addCandidateNetworks(declaration(), suite, chainIds);
         return suite;
     }
 

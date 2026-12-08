@@ -2,14 +2,14 @@
 // SPDX-FileCopyrightText: Copyright (c) 2020 Rain Open Source Software Ltd
 pragma solidity =0.8.25;
 
-import {DeployDeclaration, DeploySuite} from "rain-deploy-0.1.54/src/abstract/RainDeploySuitesBase.sol";
-import {LibRainDeployDeclaration} from "rain-deploy-0.1.54/src/lib/LibRainDeployDeclaration.sol";
+import {DeployDeclaration, DeploySuite} from "rain-deploy-0.1.56/src/abstract/RainDeploySuitesBase.sol";
+import {LibRainDeployDeclaration} from "rain-deploy-0.1.56/src/lib/LibRainDeployDeclaration.sol";
 import {
     FrozenSnapshotNotReleased,
     FrozenSnapshotsOutnumberReleases,
     RainDeployVerifySnapshotBase,
     StoredAddressMismatch
-} from "rain-deploy-0.1.54/src/abstract/RainDeployVerifySnapshotBase.sol";
+} from "rain-deploy-0.1.56/src/abstract/RainDeployVerifySnapshotBase.sol";
 import {CloneNetworks} from "../../../src/lib/LibRainDeployClone.sol";
 import {LibRainDeployCloneMechanism} from "../../../src/lib/LibRainDeployCloneMechanism.sol";
 import {LibRainDeployCloneSnapshot} from "../../../src/lib/LibRainDeployCloneSnapshot.sol";
@@ -17,7 +17,7 @@ import {
     FrozenSnapshotAmbiguous,
     FrozenSnapshotUnreadable,
     LibRainDeploySnapshot
-} from "rain-deploy-0.1.54/src/lib/LibRainDeploySnapshot.sol";
+} from "rain-deploy-0.1.56/src/lib/LibRainDeploySnapshot.sol";
 import {
     PER_NETWORK_CLONE_ARBITRUM_ONE_CHAIN_ID,
     PER_NETWORK_CLONE_POLYGON_CHAIN_ID,
@@ -72,7 +72,7 @@ contract RainDeployVerifySnapshotBaseClonePerNetworkTest is PerNetworkCloneDeplo
         assertEq(release.storedDeployedAddress, address(0));
 
         DeploySuite memory declared =
-        LibRainDeployCloneMechanism.cloneCandidate(perNetworkCloneRelease(), perNetworkCloneChainIds()).snapshot;
+            LibRainDeployCloneMechanism.cloneSuite(perNetworkCloneRelease(), perNetworkCloneChainIds());
         assertEq(release.mechanismData, declared.mechanismData);
         assertEq(
             addresses[0],
@@ -109,11 +109,6 @@ contract RainDeployVerifySnapshotBaseClonePerNetworkTest is PerNetworkCloneDeplo
 
         vm.expectRevert(abi.encodeWithSelector(FrozenSnapshotNotReleased.selector, paths[0]));
         this.externalCheckFrozenSnapshotsReleased(paths, new DeploySuite[](0));
-
-        DeploySuite[] memory candidates = new DeploySuite[](1);
-        candidates[0] = declaration().candidates[0].snapshot;
-        vm.expectRevert(abi.encodeWithSelector(FrozenSnapshotNotReleased.selector, paths[0]));
-        this.externalCheckFrozenSnapshotsReleased(paths, candidates);
     }
 
     /// A release that derives the record's addresses but labels them with each other's chain ids is

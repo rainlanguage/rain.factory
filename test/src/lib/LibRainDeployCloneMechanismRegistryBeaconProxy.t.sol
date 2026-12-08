@@ -6,9 +6,9 @@ import {ERC1967Utils} from "@openzeppelin-contracts-5.7.0/proxy/ERC1967/ERC1967U
 import {Test} from "forge-std-1.17.0/src/Test.sol";
 import {Vm} from "forge-std-1.17.0/src/Vm.sol";
 import {UpgradeableBeacon} from "@openzeppelin-contracts-5.7.0/proxy/beacon/UpgradeableBeacon.sol";
-import {DeployCandidate, DeploySuite} from "rain-deploy-0.1.54/src/abstract/RainDeploySuitesBase.sol";
-import {DeployDependency, LibRainDeploy} from "rain-deploy-0.1.54/src/lib/LibRainDeploy.sol";
-import {LibRainDeployZoltuMechanism} from "rain-deploy-0.1.54/src/lib/LibRainDeployZoltuMechanism.sol";
+import {DeploySuite} from "rain-deploy-0.1.56/src/abstract/RainDeploySuitesBase.sol";
+import {DeployDependency, LibRainDeploy} from "rain-deploy-0.1.56/src/lib/LibRainDeploy.sol";
+import {LibRainDeployZoltuMechanism} from "rain-deploy-0.1.56/src/lib/LibRainDeployZoltuMechanism.sol";
 import {ICloneableFactoryV7} from "../../../src/interface/ICloneableFactoryV7.sol";
 import {ICLONEABLE_V2_SUCCESS} from "../../../src/interface/ICloneableV2.sol";
 import {CloneParams, LibRainDeployClone} from "../../../src/lib/LibRainDeployClone.sol";
@@ -17,7 +17,6 @@ import {ChainDeploy} from "../../../src/lib/LibRainDeployExtendedNetworks.sol";
 import {
     LibRainDeployRegistryBeaconProxy,
     REGISTRY_BEACON_PROXY_ARTIFACT_PATH,
-    REGISTRY_BEACON_PROXY_UNANCHORABLE_REASON,
     RegistryBeaconOnNetwork,
     RegistryBeaconProxyDeploy,
     RegistryBeaconProxyParams
@@ -72,7 +71,7 @@ contract LibRainDeployCloneMechanismRegistryBeaconProxyTest is Test {
     function suiteOf(RegistryBeaconProxyParams memory params) internal returns (DeploySuite memory) {
         RegistryBeaconProxyDeploy memory proxy =
             LibRegistryBeaconProxyTest.declared(SUITE, params, LibRegistryBeaconProxyTest.runtimeOf(vm, params));
-        DeploySuite memory suite = LibRainDeployCloneMechanism.registryBeaconProxyCandidate(proxy).snapshot;
+        DeploySuite memory suite = LibRainDeployCloneMechanism.registryBeaconProxySuite(proxy);
         suite.networks = perNetworkCloneNetworks();
         return suite;
     }
@@ -108,7 +107,7 @@ contract LibRainDeployCloneMechanismRegistryBeaconProxyTest is Test {
         proxy.runtimeCode = proxy.beaconPerNetwork[pick % proxy.beaconPerNetwork.length].proxyRuntimeCode;
     }
 
-    function testRegistryBeaconProxyCandidateDerivesEveryFieldFromTheDeclaration(
+    function testRegistryBeaconProxySuiteDerivesEveryFieldFromTheDeclaration(
         RegistryBeaconProxyDeploy memory proxy,
         address beacon,
         uint256 pick
@@ -123,8 +122,8 @@ contract LibRainDeployCloneMechanismRegistryBeaconProxyTest is Test {
             data: proxy.data,
             salt: proxy.salt
         });
-        DeployCandidate memory candidate = LibRainDeployCloneMechanism.registryBeaconProxyCandidate(proxy);
-        DeploySuite memory snapshot = candidate.snapshot;
+        DeploySuite memory declaredSuite = LibRainDeployCloneMechanism.registryBeaconProxySuite(proxy);
+        DeploySuite memory snapshot = declaredSuite;
 
         assertEq(snapshot.suite, proxy.suite);
         assertEq(snapshot.creationCode, LibRainDeployRegistryBeaconProxy.registryBeaconProxyCreationCode(params));
@@ -138,7 +137,6 @@ contract LibRainDeployCloneMechanismRegistryBeaconProxyTest is Test {
         assertEq(snapshot.mechanismData, abi.encode(REGISTRY_BEACON_PROXY_MECHANISM, abi.encode(params)));
         assertEq(LibRainDeployCloneMechanism.mechanismTag(snapshot.mechanismData), REGISTRY_BEACON_PROXY_MECHANISM);
         assertEq(snapshot.networks.length, 0);
-        assertEq(candidate.unanchorableReason, REGISTRY_BEACON_PROXY_UNANCHORABLE_REASON);
         assertNotEq(
             snapshot.storedDeployedAddress,
             LibRainDeployBeaconProxy.beaconProxyDeployedAddress(
@@ -238,11 +236,9 @@ contract LibRainDeployCloneMechanismRegistryBeaconProxyTest is Test {
             params.beaconPerNetwork[i].proxyRuntimeCode = runtimeCode;
             params.beaconPerNetwork[i].proxyCodeHash = keccak256(runtimeCode);
         }
-        DeploySuite memory suite =
-        LibRainDeployCloneMechanism.registryBeaconProxyCandidate(
+        DeploySuite memory suite = LibRainDeployCloneMechanism.registryBeaconProxySuite(
             LibRegistryBeaconProxyTest.declared(SUITE, params, runtimeCode)
-        )
-        .snapshot;
+        );
         suite.networks = perNetworkCloneNetworks();
         suite.dependencies[0].runtimeCode = hex"fe";
         suite.dependencies[1].runtimeCode = hex"fe";

@@ -4,14 +4,13 @@ pragma solidity =0.8.25;
 
 import {UpgradeableBeacon} from "@openzeppelin-contracts-5.7.0/proxy/beacon/UpgradeableBeacon.sol";
 import {
-    DeployCandidate,
     DeployDeclaration,
     DeployDependency,
     DeploySuite
-} from "rain-deploy-0.1.54/src/abstract/RainDeploySuitesBase.sol";
-import {RainDeployVerifySnapshotBase} from "rain-deploy-0.1.54/src/abstract/RainDeployVerifySnapshotBase.sol";
-import {DerivedDeploy, LibRainDeploy, SupportedNetwork} from "rain-deploy-0.1.54/src/lib/LibRainDeploy.sol";
-import {LibRainDeployDeclaration} from "rain-deploy-0.1.54/src/lib/LibRainDeployDeclaration.sol";
+} from "rain-deploy-0.1.56/src/abstract/RainDeploySuitesBase.sol";
+import {RainDeployVerifySnapshotBase} from "rain-deploy-0.1.56/src/abstract/RainDeployVerifySnapshotBase.sol";
+import {DerivedDeploy, LibRainDeploy, SupportedNetwork} from "rain-deploy-0.1.56/src/lib/LibRainDeploy.sol";
+import {LibRainDeployDeclaration} from "rain-deploy-0.1.56/src/lib/LibRainDeployDeclaration.sol";
 import {LibRainDeployCloneMechanism} from "../../../src/lib/LibRainDeployCloneMechanism.sol";
 import {
     LibRainDeployRegistryBeaconProxy,
@@ -28,10 +27,9 @@ import {LibExternalDeployments} from "../../lib/LibExternalDeployments.sol";
 /// One, Base and Polygon, each chain on its own beacon.
 contract RainDeployVerifySnapshotBaseRegistryBeaconProxyBeaconPerNetworkTest is RainDeployVerifySnapshotBase {
     string constant PROXY_SUITE = "registry-beacon-proxy@0_0_1";
-    string constant PROXY_CANDIDATE = "registry-beacon-proxy";
 
     bytes internal sParamsData;
-    bytes internal sCandidateData;
+    bytes internal sReleasedData;
 
     function storedParams() internal view returns (RegistryBeaconProxyParams memory) {
         return abi.decode(sParamsData, (RegistryBeaconProxyParams));
@@ -61,9 +59,9 @@ contract RainDeployVerifySnapshotBaseRegistryBeaconProxyBeaconPerNetworkTest is 
         LibRainDeployDeclaration.setNetworks(d, networks());
         LibRainDeployCloneMechanism.extend(d);
         LibExternalDeployments.add(d, LibRegistryBeaconProxyTest.dependenciesOf(params));
-        DeployCandidate[] memory candidates = new DeployCandidate[](1);
-        candidates[0] = abi.decode(sCandidateData, (DeployCandidate));
-        LibRainDeployDeclaration.addCandidates(d, candidates);
+        DeploySuite[] memory released = new DeploySuite[](1);
+        released[0] = abi.decode(sReleasedData, (DeploySuite));
+        LibRainDeployDeclaration.addReleased(d, released);
         return d;
     }
 
@@ -85,22 +83,18 @@ contract RainDeployVerifySnapshotBaseRegistryBeaconProxyBeaconPerNetworkTest is 
                 LibRegistryBeaconProxyTest.onNetwork(vm, params, configs[i].chainId, beacons[i]);
         }
         sParamsData = abi.encode(params);
-        DeployCandidate memory candidate = LibRainDeployCloneMechanism.registryBeaconProxyCandidate(
-            LibRegistryBeaconProxyTest.declared(
-                PROXY_CANDIDATE, params, LibRegistryBeaconProxyTest.runtimeOf(vm, params)
-            )
+        DeploySuite memory released = LibRainDeployCloneMechanism.registryBeaconProxySuite(
+            LibRegistryBeaconProxyTest.declared(PROXY_SUITE, params, LibRegistryBeaconProxyTest.runtimeOf(vm, params))
         );
-        candidate.snapshot.networks = networks();
-        sCandidateData = abi.encode(candidate);
+        released.networks = networks();
+        sReleasedData = abi.encode(released);
     }
 
     /// `params` declared over the three networks, its runtime code generated on the first listed chain.
     function proxySuite(RegistryBeaconProxyParams memory params) internal returns (DeploySuite memory) {
-        DeploySuite memory suite =
-        LibRainDeployCloneMechanism.registryBeaconProxyCandidate(
+        DeploySuite memory suite = LibRainDeployCloneMechanism.registryBeaconProxySuite(
             LibRegistryBeaconProxyTest.declared(PROXY_SUITE, params, LibRegistryBeaconProxyTest.runtimeOf(vm, params))
-        )
-        .snapshot;
+        );
         suite.networks = networks();
         return suite;
     }

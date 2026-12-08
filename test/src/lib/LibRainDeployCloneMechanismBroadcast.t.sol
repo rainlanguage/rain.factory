@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: Copyright (c) 2020 Rain Open Source Software Ltd
 pragma solidity =0.8.25;
 
-import {DeployDependency, LibRainDeploy} from "rain-deploy-0.1.54/src/lib/LibRainDeploy.sol";
+import {DeployDependency, LibRainDeploy} from "rain-deploy-0.1.56/src/lib/LibRainDeploy.sol";
 import {
     CLONE_ARTIFACT_PATH,
     CloneNetworks,
@@ -13,7 +13,6 @@ import {ChainDeploy} from "../../../src/lib/LibRainDeployExtendedNetworks.sol";
 import {
     CLONE_MECHANISM,
     CLONE_PER_NETWORK_MECHANISM,
-    ExtendedNetworkUnfrozen,
     LibRainDeployCloneMechanism,
     UnexpectedStoredDeployedAddress
 } from "../../../src/lib/LibRainDeployCloneMechanism.sol";
@@ -21,11 +20,11 @@ import {
     DeploySuite,
     UnexpectedMechanismData,
     UnrecordedOnNetwork
-} from "rain-deploy-0.1.54/src/abstract/RainDeploySuitesBase.sol";
+} from "rain-deploy-0.1.56/src/abstract/RainDeploySuitesBase.sol";
 import {
     LibRainDeployZoltuMechanism,
     ZOLTU_MECHANISM_ID
-} from "rain-deploy-0.1.54/src/lib/LibRainDeployZoltuMechanism.sol";
+} from "rain-deploy-0.1.56/src/lib/LibRainDeployZoltuMechanism.sol";
 import {LibRainDeployBeaconProxy} from "../../../src/lib/LibRainDeployBeaconProxy.sol";
 import {BeaconState, BeaconTransition, ChainBeacon, DeployBeacon} from "../../../src/lib/LibRainDeployBeacon.sol";
 import {UpgradeableBeacon} from "@openzeppelin-contracts-5.7.0/proxy/beacon/UpgradeableBeacon.sol";
@@ -159,8 +158,7 @@ contract LibRainDeployCloneMechanismBroadcastTest is ZoltuDeployOrAdopt {
 
         LocalForkVm forkVm = new LocalForkVm();
         vm.expectCall(address(forkVm), abi.encodeWithSignature("toString(address)"), 0);
-        (address[] memory deployed,) =
-            sDeploy.externalDeployAndBroadcast(Vm(address(forkVm)), networks, 1, suite, suite);
+        (address[] memory deployed,) = sDeploy.externalDeployAndBroadcast(Vm(address(forkVm)), networks, 1, suite);
         assertEq(deployed.length, 1);
         assertEq(deployed[0], expected);
         assertEq(deployed[0].code, LibRainDeployClone.cloneRuntimeCode(implementation));
@@ -214,8 +212,7 @@ contract LibRainDeployCloneMechanismBroadcastTest is ZoltuDeployOrAdopt {
         sDeploy.addExternalDeployment(LibExternalDeployments.deployedNow(beacon));
         address factory = address(new MockBeaconProxyFactory());
         sDeploy.addExternalDeployment(LibExternalDeployments.deployedNow(factory));
-        DeploySuite memory suite =
-        LibRainDeployCloneMechanism.beaconProxyCandidate(
+        DeploySuite memory suite = LibRainDeployCloneMechanism.beaconProxySuite(
             LibBeaconProxyTest.declared(
                 "owned-beacon-proxy",
                 factory,
@@ -226,8 +223,7 @@ contract LibRainDeployCloneMechanismBroadcastTest is ZoltuDeployOrAdopt {
                 LibBeaconProxyTest.runtimeOf(vm, beacon)
             ),
             perNetworkCloneChainIds()
-        )
-        .snapshot;
+        );
         suite.networks = arbitrumAndPolygon();
         return suite;
     }
@@ -245,7 +241,7 @@ contract LibRainDeployCloneMechanismBroadcastTest is ZoltuDeployOrAdopt {
                 LibRainDeployBeaconProxy.BeaconProxySeatsDeployKey.selector, LibRainDeploy.ARBITRUM_ONE, derived
             )
         );
-        sDeploy.externalDeployAndBroadcast(forkVm, networks, 1, suite, suite);
+        sDeploy.externalDeployAndBroadcast(forkVm, networks, 1, suite);
     }
 
     /// A beacon proxy broadcast seating anyone but the deploy key deploys the proxy at its derived address.
@@ -256,7 +252,7 @@ contract LibRainDeployCloneMechanismBroadcastTest is ZoltuDeployOrAdopt {
         string[] memory networks = new string[](1);
         networks[0] = LibRainDeploy.ARBITRUM_ONE;
         (address[] memory deployed,) =
-            sDeploy.externalDeployAndBroadcast(Vm(address(new LocalForkVm())), networks, 1, suite, suite);
+            sDeploy.externalDeployAndBroadcast(Vm(address(new LocalForkVm())), networks, 1, suite);
         assertEq(deployed.length, 1);
         assertEq(deployed[0], derived);
         assertEq(MockOriginOwnedCloneable(derived).owner(), owner);
@@ -272,52 +268,49 @@ contract LibRainDeployCloneMechanismBroadcastTest is ZoltuDeployOrAdopt {
         frozen.artifactPath = "test/concrete/MockCloneable.sol:MockCloneable";
         LocalForkVm forkVm = new LocalForkVm();
         vm.expectCall(address(forkVm), abi.encodeWithSignature("toString(address)"), 0);
-        (address[] memory deployed,) = sDeploy.externalDeployAndBroadcast(
-            Vm(address(forkVm)), arbitrumAndPolygon(), 1, frozen, perNetworkSuite(clones)
-        );
+        (address[] memory deployed,) =
+            sDeploy.externalDeployAndBroadcast(Vm(address(forkVm)), arbitrumAndPolygon(), 1, frozen);
         assertEq(deployed.length, 2);
         assertEq(deployed[0], clones.networks[0].deployedAddress);
         assertEq(deployed[1], clones.networks[1].deployedAddress);
     }
 
-    /// A release recording Arbitrum One alone, with Polygon declared at init data other than the candidate's, lands on
-    /// Polygon at the declared address with the declared data, not where the candidate's data derives.
+    /// A release recording Arbitrum One alone, with Polygon declared at init data other than the declaration's, lands on
+    /// Polygon at the declared address with the declared data, not where the declaration's data derives.
     function testBroadcastsAnExtendedNetworkAtItsDeclaredDataOffline() external {
         LibRainDeploy.etchAndDeployZoltu(vm, type(MockCloneFactory).creationCode);
         address implementation = LibRainDeploy.etchAndDeployZoltu(vm, type(MockCloneable).creationCode);
-        CloneNetworks memory candidate = exampleCloneNetworks();
+        CloneNetworks memory declaredNetworks = exampleCloneNetworks();
         CloneNetworks memory recorded = exampleCloneNetworks();
         recorded.networks = new ChainDeploy[](1);
-        recorded.networks[0] = candidate.networks[0];
+        recorded.networks[0] = declaredNetworks.networks[0];
         ChainDeploy[] memory extended = new ChainDeploy[](1);
         extended[0] = ChainDeploy({chainId: 137, data: abi.encode(uint256(0xc4)), deployedAddress: address(0)});
         CloneNetworks memory declaredClones = exampleCloneNetworks();
         declaredClones.networks[1].data = extended[0].data;
         extended[0].deployedAddress =
             LibRainDeployClone.cloneDeployedAddress(LibRainDeployClone.cloneNetworkParams(declaredClones, 1));
-        assertNotEq(extended[0].deployedAddress, candidate.networks[1].deployedAddress);
+        assertNotEq(extended[0].deployedAddress, declaredNetworks.networks[1].deployedAddress);
         DeploySuite memory frozen =
             LibRainDeployCloneMechanism.appendExtendedNetworks(perNetworkSuite(recorded), extended);
         frozen.storedBytecodeHash = LibRainDeployClone.cloneDeployedCodehash(implementation);
 
-        (address[] memory deployed,) = sDeploy.externalDeployAndBroadcast(
-            Vm(address(new LocalForkVm())), arbitrumAndPolygon(), 1, frozen, perNetworkSuite(candidate)
-        );
+        (address[] memory deployed,) =
+            sDeploy.externalDeployAndBroadcast(Vm(address(new LocalForkVm())), arbitrumAndPolygon(), 1, frozen);
         assertEq(deployed[1], extended[0].deployedAddress);
         assertEq(MockCloneable(deployed[1]).sInitData(), extended[0].data);
-        assertEq(candidate.networks[1].deployedAddress.code.length, 0);
+        assertEq(declaredNetworks.networks[1].deployedAddress.code.length, 0);
     }
 
-    /// The release passed as its own candidate takes no network it does not record, so it is refused one before any
-    /// fork rather than broadcast there.
-    function testTheReleaseAsItsOwnCandidateIsRefusedAnUnrecordedNetworkBeforeForking() external {
+    /// A release is refused a network it does not record before any fork rather than broadcast there.
+    function testAReleaseIsRefusedANetworkItDoesNotRecordBeforeForking() external {
         CloneNetworks memory recorded = exampleCloneNetworks();
         recorded.networks = new ChainDeploy[](1);
         recorded.networks[0] = exampleCloneNetworks().networks[0];
         DeploySuite memory release = perNetworkSuite(recorded);
 
         vm.expectRevert(abi.encodeWithSelector(UnrecordedOnNetwork.selector, release.suite, 137));
-        sDeploy.externalDeployAndBroadcast(vm, arbitrumAndPolygon(), 1, release, release);
+        sDeploy.externalDeployAndBroadcast(vm, arbitrumAndPolygon(), 1, release);
         assertFalse(anyForkExists());
     }
 
@@ -329,7 +322,7 @@ contract LibRainDeployCloneMechanismBroadcastTest is ZoltuDeployOrAdopt {
         string[] memory networks = arbitrumAndPolygon();
         LocalForkVm forkVm = new LocalForkVm();
         vm.expectCall(address(forkVm), abi.encodeWithSignature("toString(address)", suite.storedDeployedAddress), 2);
-        sDeploy.externalDeployAndBroadcast(Vm(address(forkVm)), networks, 1, suite, suite);
+        sDeploy.externalDeployAndBroadcast(Vm(address(forkVm)), networks, 1, suite);
     }
 
     function anyForkExists() internal returns (bool) {
@@ -362,39 +355,16 @@ contract LibRainDeployCloneMechanismBroadcastTest is ZoltuDeployOrAdopt {
         DeploySuite memory staleClone = cloneSuite(clone, stale, bytes32(0), exampleCloneDependencies());
 
         vm.expectRevert(abi.encodeWithSelector(LibRainDeploy.NoNetworks.selector));
-        sDeploy.externalDeployAndBroadcast(vm, new string[](0), 0, staleClone, staleClone);
+        sDeploy.externalDeployAndBroadcast(vm, new string[](0), 0, staleClone);
 
         CloneNetworks memory clones = exampleCloneNetworks();
         clones.networks[0].deployedAddress = address(1);
         vm.expectRevert(abi.encodeWithSelector(LibRainDeploy.NoNetworks.selector));
-        sDeploy.externalDeployAndBroadcast(
-            vm, new string[](0), 0, frozenExampleCloneNetworks(), perNetworkSuite(clones)
-        );
+        sDeploy.externalDeployAndBroadcast(vm, new string[](0), 0, perNetworkSuite(clones));
 
         DeploySuite memory staleZoltu = zoltuSuite(address(1));
         vm.expectRevert(abi.encodeWithSelector(LibRainDeploy.NoNetworks.selector));
-        sDeploy.externalDeployAndBroadcast(vm, new string[](0), 0, staleZoltu, staleZoltu);
-    }
-
-    /// The broadcast refuses a per-network suite on a network its frozen suite neither records nor declares, before
-    /// any fork.
-    function testDeployAndBroadcastRefusesAnUnfrozenNetworkBeforeForking() external {
-        CloneNetworks memory clones = exampleCloneNetworks();
-        DeploySuite memory onNetworks = perNetworkSuite(clones);
-        CloneNetworks memory recorded = exampleCloneNetworks();
-        recorded.networks = new ChainDeploy[](1);
-        recorded.networks[0] = clones.networks[0];
-
-        vm.expectRevert(
-            abi.encodeWithSelector(
-                ExtendedNetworkUnfrozen.selector,
-                onNetworks.suite,
-                LibRainDeploy.POLYGON,
-                clones.networks[1].deployedAddress
-            )
-        );
-        sDeploy.externalDeployAndBroadcast(vm, arbitrumAndPolygon(), 1, perNetworkSuite(recorded), onNetworks);
-        assertFalse(anyForkExists());
+        sDeploy.externalDeployAndBroadcast(vm, new string[](0), 0, staleZoltu);
     }
 
     function testZoltuStaleRecordedAddressRevertsBeforeForking() external {
@@ -403,7 +373,7 @@ contract LibRainDeployCloneMechanismBroadcastTest is ZoltuDeployOrAdopt {
         DeploySuite memory suite = zoltuSuite(stale);
 
         vm.expectRevert(abi.encodeWithSelector(LibRainDeploy.UnexpectedDeployedAddress.selector, stale, derived));
-        sDeploy.externalDeployAndBroadcast(vm, arbitrumAndPolygon(), 1, suite, suite);
+        sDeploy.externalDeployAndBroadcast(vm, arbitrumAndPolygon(), 1, suite);
         assertFalse(anyForkExists());
     }
 
@@ -414,7 +384,7 @@ contract LibRainDeployCloneMechanismBroadcastTest is ZoltuDeployOrAdopt {
         DeploySuite memory suite = cloneSuite(clone, stale, bytes32(0), exampleCloneDependencies());
 
         vm.expectRevert(abi.encodeWithSelector(LibRainDeploy.UnexpectedDeployedAddress.selector, stale, derived));
-        sDeploy.externalDeployAndBroadcast(vm, arbitrumAndPolygon(), 1, suite, suite);
+        sDeploy.externalDeployAndBroadcast(vm, arbitrumAndPolygon(), 1, suite);
         assertFalse(anyForkExists());
     }
 
@@ -427,7 +397,7 @@ contract LibRainDeployCloneMechanismBroadcastTest is ZoltuDeployOrAdopt {
         DeploySuite memory suite = perNetworkSuite(clones);
 
         vm.expectRevert(abi.encodeWithSelector(LibRainDeploy.UnexpectedDeployedAddress.selector, stale, derived));
-        sDeploy.externalDeployAndBroadcast(vm, arbitrumAndPolygon(), 1, suite, suite);
+        sDeploy.externalDeployAndBroadcast(vm, arbitrumAndPolygon(), 1, suite);
         assertFalse(anyForkExists());
     }
 
@@ -438,9 +408,7 @@ contract LibRainDeployCloneMechanismBroadcastTest is ZoltuDeployOrAdopt {
         networks[2] = LibRainDeploy.BASE;
 
         vm.expectRevert(abi.encodeWithSelector(LibRainDeployClone.CloneNetworkUndeclared.selector, 8453));
-        sDeploy.externalDeployAndBroadcast(
-            vm, networks, 1, frozenExampleCloneNetworks(), perNetworkSuite(exampleCloneNetworks())
-        );
+        sDeploy.externalDeployAndBroadcast(vm, networks, 1, frozenExampleCloneNetworks());
         assertFalse(anyForkExists());
     }
 
@@ -451,7 +419,7 @@ contract LibRainDeployCloneMechanismBroadcastTest is ZoltuDeployOrAdopt {
         networks[0] = LibRainDeploy.ARBITRUM_ONE;
 
         vm.expectRevert(abi.encodeWithSelector(LibRainDeployClone.DuplicateCloneNetwork.selector, 42161));
-        sDeploy.externalDeployAndBroadcast(vm, networks, 1, frozenExampleCloneNetworks(), perNetworkSuite(clones));
+        sDeploy.externalDeployAndBroadcast(vm, networks, 1, perNetworkSuite(clones));
         assertFalse(anyForkExists());
     }
 
@@ -463,7 +431,7 @@ contract LibRainDeployCloneMechanismBroadcastTest is ZoltuDeployOrAdopt {
         suite.mechanismData = bytes.concat(abi.encode(ZOLTU_MECHANISM_ID), payload);
 
         vm.expectRevert(abi.encodeWithSelector(UnexpectedMechanismData.selector, suite.suite));
-        sDeploy.externalDeployAndBroadcast(vm, arbitrumAndPolygon(), 1, suite, suite);
+        sDeploy.externalDeployAndBroadcast(vm, arbitrumAndPolygon(), 1, suite);
         assertFalse(anyForkExists());
     }
 
@@ -473,7 +441,7 @@ contract LibRainDeployCloneMechanismBroadcastTest is ZoltuDeployOrAdopt {
         suite.storedDeployedAddress = address(1);
 
         vm.expectRevert(abi.encodeWithSelector(UnexpectedStoredDeployedAddress.selector, suite.suite, address(1)));
-        sDeploy.externalDeployAndBroadcast(vm, arbitrumAndPolygon(), 1, suite, suite);
+        sDeploy.externalDeployAndBroadcast(vm, arbitrumAndPolygon(), 1, suite);
         assertFalse(anyForkExists());
     }
 
@@ -485,7 +453,7 @@ contract LibRainDeployCloneMechanismBroadcastTest is ZoltuDeployOrAdopt {
             cloneSuite(clone, LibRainDeployClone.cloneDeployedAddress(clone), bytes32(0), dependencies);
 
         vm.expectRevert(abi.encodeWithSelector(LibRainDeployClone.CloneDependencyUndeclared.selector, clone.factory));
-        sDeploy.externalDeployAndBroadcast(vm, arbitrumAndPolygon(), 1, suite, suite);
+        sDeploy.externalDeployAndBroadcast(vm, arbitrumAndPolygon(), 1, suite);
     }
 
     function testCloneUndeclaredImplementationReverts() external {
@@ -498,7 +466,7 @@ contract LibRainDeployCloneMechanismBroadcastTest is ZoltuDeployOrAdopt {
         vm.expectRevert(
             abi.encodeWithSelector(LibRainDeployClone.CloneDependencyUndeclared.selector, clone.implementation)
         );
-        sDeploy.externalDeployAndBroadcast(vm, arbitrumAndPolygon(), 1, suite, suite);
+        sDeploy.externalDeployAndBroadcast(vm, arbitrumAndPolygon(), 1, suite);
     }
 
     function testCloneUndeclaredDependencyRefusedBeforeTheAddress() external {
@@ -507,7 +475,7 @@ contract LibRainDeployCloneMechanismBroadcastTest is ZoltuDeployOrAdopt {
         DeploySuite memory suite = cloneSuite(clone, stale, bytes32(0), new DeployDependency[](0));
 
         vm.expectRevert(abi.encodeWithSelector(LibRainDeployClone.CloneDependencyUndeclared.selector, clone.factory));
-        sDeploy.externalDeployAndBroadcast(vm, arbitrumAndPolygon(), 1, suite, suite);
+        sDeploy.externalDeployAndBroadcast(vm, arbitrumAndPolygon(), 1, suite);
     }
 
     function testCloneChangedFactoryReverts() external {
@@ -541,7 +509,7 @@ contract LibRainDeployCloneMechanismBroadcastTest is ZoltuDeployOrAdopt {
                 factory.codehash
             )
         );
-        sDeploy.externalDeployAndBroadcast(vm, networks, 1, suite, suite);
+        sDeploy.externalDeployAndBroadcast(vm, networks, 1, suite);
     }
 
     function testCloneDeploysThenSkipsOnRerun() external {
@@ -565,13 +533,13 @@ contract LibRainDeployCloneMechanismBroadcastTest is ZoltuDeployOrAdopt {
 
         assertEq(expected.code.length, 0);
 
-        (address[] memory deployed,) = sDeploy.externalDeployAndBroadcast(vm, networks, 1, suite, suite);
+        (address[] memory deployed,) = sDeploy.externalDeployAndBroadcast(vm, networks, 1, suite);
         assertEq(deployed[0], expected);
         assertEq(deployed[0].codehash, expectedCodeHash);
         assertEq(deployed[0].code, LibRainDeployClone.cloneRuntimeCode(implementation));
 
         vm.makePersistent(deployed[0]);
-        (address[] memory again,) = sDeploy.externalDeployAndBroadcast(vm, networks, 1, suite, suite);
+        (address[] memory again,) = sDeploy.externalDeployAndBroadcast(vm, networks, 1, suite);
         assertEq(again[0], expected);
         assertEq(again[0].codehash, expectedCodeHash);
     }
@@ -602,7 +570,7 @@ contract LibRainDeployCloneMechanismBroadcastTest is ZoltuDeployOrAdopt {
 
         DeploySuite memory suite = cloneSuite(clone, expected, expectedCodeHash, exampleCloneDependencies());
         (address[] memory deployed, uint256[] memory forkIds) =
-            sDeploy.externalDeployAndBroadcast(vm, networks, 1, suite, suite);
+            sDeploy.externalDeployAndBroadcast(vm, networks, 1, suite);
         assertEq(deployed.length, networks.length);
         assertEq(forkIds.length, networks.length);
         assertTrue(walletsHold(deployer));
