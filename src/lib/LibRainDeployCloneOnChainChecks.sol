@@ -138,7 +138,8 @@ library LibRainDeployCloneOnChainChecks {
     }
 
     /// Beacon proxy suites: refuses `BeaconProxyBeaconUndeclared` when no beacon `checkNetworks` resolved on
-    /// `chainId` is the proxy's beacon. Registry beacon proxy suites: `checkBeacon` on `network`.
+    /// `chainId` is the proxy's beacon. Registry beacon proxy suites: `checkBeacon` on `network`, then refuses
+    /// `RegistryBeaconOwnedByDeployKey` when a key the script remembers, the deploy key among them, owns the beacon.
     function checkOnChain(
         DeployDeclaration memory d,
         DeploySuite memory suite,
@@ -151,6 +152,18 @@ library LibRainDeployCloneOnChainChecks {
             LibRainDeployRegistryBeaconProxy.checkBeacon(
                 network, chainId, LibRainDeployCloneMechanism.registryBeaconProxyParams(suite)
             );
+            address beacon =
+                LibRainDeployRegistryBeaconProxy.beaconOnNetwork(
+                LibRainDeployCloneMechanism.registryBeaconProxyParams(suite), chainId
+            )
+            .beacon;
+            address owner = IERC5313(beacon).owner();
+            address[] memory wallets = StdConstants.VM.getWallets();
+            for (uint256 i = 0; i < wallets.length; i++) {
+                if (wallets[i] == owner) {
+                    revert RegistryBeaconOwnedByDeployKey(chainId, beacon);
+                }
+            }
             return;
         }
         if (!isBeaconId(id)) {
@@ -178,25 +191,12 @@ library LibRainDeployCloneOnChainChecks {
     }
 
     /// Beacon proxy suites: refuses `BeaconOwnedByDeployKey` when any state of any beacon in the handler's config is
-    /// owned by `deployer`. Registry beacon proxy suites: refuses `RegistryBeaconOwnedByDeployKey` when `deployer`
-    /// owns the proxy's beacon.
-    function checkBroadcastSeat(DeployDeclaration memory d, DeploySuite memory suite, uint256 chainId, address deployer)
+    /// owned by `deployer`. Reads no chain state; registry beacon proxy suites are seat-checked by `checkOnChain`.
+    function checkBroadcastSeat(DeployDeclaration memory d, DeploySuite memory suite, uint256, address deployer)
         internal
-        view
+        pure
     {
-        bytes32 id = LibRainDeployDeclaration.mechanismIdOf(suite);
-        if (id == REGISTRY_BEACON_PROXY_MECHANISM) {
-            address beacon =
-                LibRainDeployRegistryBeaconProxy.beaconOnNetwork(
-                LibRainDeployCloneMechanism.registryBeaconProxyParams(suite), chainId
-            )
-            .beacon;
-            if (IERC5313(beacon).owner() == deployer) {
-                revert RegistryBeaconOwnedByDeployKey(chainId, beacon);
-            }
-            return;
-        }
-        if (!isBeaconId(id)) {
+        if (!isBeaconId(LibRainDeployDeclaration.mechanismIdOf(suite))) {
             return;
         }
         ChainBeacon[] memory chainBeacons = beacons(d);
