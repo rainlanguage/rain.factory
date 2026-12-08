@@ -8,9 +8,9 @@ import {
     DeployDeclaration,
     DeploySuite,
     RainDeploySuitesBase
-} from "rain-deploy-0.1.54/src/abstract/RainDeploySuitesBase.sol";
-import {LibRainDeployDeclaration} from "rain-deploy-0.1.54/src/lib/LibRainDeployDeclaration.sol";
-import {DeployDependency} from "rain-deploy-0.1.54/src/lib/LibRainDeploy.sol";
+} from "rain-deploy-0.1.55/src/abstract/RainDeploySuitesBase.sol";
+import {LibRainDeployDeclaration} from "rain-deploy-0.1.55/src/lib/LibRainDeployDeclaration.sol";
+import {DeployDependency} from "rain-deploy-0.1.55/src/lib/LibRainDeploy.sol";
 import {ChainBeacon} from "../../src/lib/LibRainDeployBeacon.sol";
 import {LibRainDeployCloneMechanism} from "../../src/lib/LibRainDeployCloneMechanism.sol";
 import {LibExternalDeployments} from "../lib/LibExternalDeployments.sol";

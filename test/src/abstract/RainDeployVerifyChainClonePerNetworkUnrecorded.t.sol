@@ -2,10 +2,10 @@
 // SPDX-FileCopyrightText: Copyright (c) 2020 Rain Open Source Software Ltd
 pragma solidity =0.8.25;
 
-import {DeploySuite, UnrecordedOnNetwork} from "rain-deploy-0.1.54/src/abstract/RainDeploySuitesBase.sol";
+import {DeploySuite, UnrecordedOnNetwork} from "rain-deploy-0.1.55/src/abstract/RainDeploySuitesBase.sol";
 import {ICloneableFactoryV4} from "../../../src/interface/deprecated/ICloneableFactoryV4.sol";
-import {RainDeployVerifyChain} from "rain-deploy-0.1.54/src/abstract/RainDeployVerifyChain.sol";
-import {LibRainDeploy} from "rain-deploy-0.1.54/src/lib/LibRainDeploy.sol";
+import {RainDeployVerifyChain} from "rain-deploy-0.1.55/src/abstract/RainDeployVerifyChain.sol";
+import {LibRainDeploy} from "rain-deploy-0.1.55/src/lib/LibRainDeploy.sol";
 import {ExtendedNetworkUnfrozen, LibRainDeployCloneMechanism} from "../../../src/lib/LibRainDeployCloneMechanism.sol";
 import {CloneNetworks} from "../../../src/lib/LibRainDeployClone.sol";
 import {
