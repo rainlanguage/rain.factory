@@ -69,8 +69,7 @@ contract RainDeployVerifyChainBeaconProxyTest is PerNetworkCloneBeaconVerifyChai
     /// @param initDataPerNetwork Whether its init data, and so its address, is per network.
     /// @return The suite.
     function liveProxySuite(address beacon, bool initDataPerNetwork) internal returns (DeploySuite memory) {
-        DeploySuite memory suite =
-        LibRainDeployCloneMechanism.beaconProxyCandidate(
+        DeploySuite memory suite = LibRainDeployCloneMechanism.beaconProxySuite(
             LibBeaconProxyTest.declared(
                 PROXY_SUITE,
                 sFactory,
@@ -81,8 +80,7 @@ contract RainDeployVerifyChainBeaconProxyTest is PerNetworkCloneBeaconVerifyChai
                 LibBeaconProxyTest.runtimeOf(vm, beacon)
             ),
             perNetworkCloneChainIds()
-        )
-        .snapshot;
+        );
         suite.networks = perNetworkCloneNetworks();
         address[] memory deployed = deployedAddresses(declaration(), suite);
         for (uint256 i = 0; i < deployed.length; i++) {

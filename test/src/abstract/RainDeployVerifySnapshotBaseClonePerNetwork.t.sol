@@ -72,7 +72,7 @@ contract RainDeployVerifySnapshotBaseClonePerNetworkTest is PerNetworkCloneDeplo
         assertEq(release.storedDeployedAddress, address(0));
 
         DeploySuite memory declared =
-        LibRainDeployCloneMechanism.cloneCandidate(perNetworkCloneRelease(), perNetworkCloneChainIds()).snapshot;
+            LibRainDeployCloneMechanism.cloneSuite(perNetworkCloneRelease(), perNetworkCloneChainIds());
         assertEq(release.mechanismData, declared.mechanismData);
         assertEq(
             addresses[0],
@@ -109,11 +109,6 @@ contract RainDeployVerifySnapshotBaseClonePerNetworkTest is PerNetworkCloneDeplo
 
         vm.expectRevert(abi.encodeWithSelector(FrozenSnapshotNotReleased.selector, paths[0]));
         this.externalCheckFrozenSnapshotsReleased(paths, new DeploySuite[](0));
-
-        DeploySuite[] memory candidates = new DeploySuite[](1);
-        candidates[0] = declaration().candidates[0].snapshot;
-        vm.expectRevert(abi.encodeWithSelector(FrozenSnapshotNotReleased.selector, paths[0]));
-        this.externalCheckFrozenSnapshotsReleased(paths, candidates);
     }
 
     /// A release that derives the record's addresses but labels them with each other's chain ids is

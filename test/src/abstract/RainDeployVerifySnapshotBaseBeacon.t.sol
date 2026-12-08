@@ -10,7 +10,6 @@ import {
     BeaconUnnamed
 } from "../../../src/lib/LibRainDeployCloneOnChainChecks.sol";
 import {
-    DeployCandidate,
     DeployDeclaration,
     DeployDependency,
     DeploySuite
@@ -67,12 +66,6 @@ contract RainDeployVerifySnapshotBaseBeaconTest is RainDeployVerifySnapshotBase 
         return released;
     }
 
-    function candidateSuites() internal pure returns (DeployCandidate[] memory) {
-        DeployCandidate[] memory candidates = new DeployCandidate[](1);
-        candidates[0] = DeployCandidate({snapshot: implementation("implementation"), unanchorableReason: ""});
-        return candidates;
-    }
-
     function supportedNetworks() internal view returns (string[] memory) {
         return sSupported.length == 0 ? LibRainDeploy.supportedNetworks() : sSupported;
     }
@@ -85,7 +78,6 @@ contract RainDeployVerifySnapshotBaseBeaconTest is RainDeployVerifySnapshotBase 
         LibRainDeployCloneMechanism.extend(d);
         LibRainDeployCloneMechanism.setBeacons(d, sBeacons);
         LibRainDeployDeclaration.addReleased(d, releasedSuites());
-        LibRainDeployDeclaration.addCandidates(d, candidateSuites());
         return d;
     }
 

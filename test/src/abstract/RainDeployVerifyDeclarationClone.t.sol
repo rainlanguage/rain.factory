@@ -3,9 +3,9 @@
 pragma solidity =0.8.25;
 
 import {
-    DeployCandidate,
     DeployDeclaration,
     DeployDependency,
+    DeploySuite,
     ExternalDeployment
 } from "rain-deploy-0.1.55/src/abstract/RainDeploySuitesBase.sol";
 import {
@@ -25,9 +25,9 @@ import {MockCloneFactory} from "../../concrete/MockCloneFactory.sol";
 import {MockCloneable} from "../../concrete/MockCloneable.sol";
 
 /// @title RainDeployVerifyDeclarationCloneTest
-/// @notice The declaration checks over a clone candidate whose factory is reached only through its mechanism data.
+/// @notice The declaration checks over a clone release whose factory is reached only through its mechanism data.
 contract RainDeployVerifyDeclarationCloneTest is RainDeployDeclarationChecks {
-    /// Whether the clone candidate declares only its implementation.
+    /// Whether the clone release declares only its implementation.
     bool internal sUndeclaredMechanismDependency;
 
     function declaration() internal view override returns (DeployDeclaration memory) {
@@ -35,8 +35,8 @@ contract RainDeployVerifyDeclarationCloneTest is RainDeployDeclarationChecks {
         LibRainDeployDeclaration.extend(d);
         LibRainDeployZoltuMechanism.extend(d);
         LibRainDeployCloneMechanism.extend(d);
-        DeployCandidate[] memory candidates = new DeployCandidate[](1);
-        candidates[0] = LibRainDeployCloneMechanism.cloneCandidate(
+        DeploySuite[] memory released = new DeploySuite[](1);
+        released[0] = LibRainDeployCloneMechanism.cloneSuite(
             CloneDeploy({
                 suite: "mock-clone",
                 factory: exampleCloneFactory(),
@@ -51,10 +51,10 @@ contract RainDeployVerifyDeclarationCloneTest is RainDeployDeclarationChecks {
         );
         if (sUndeclaredMechanismDependency) {
             DeployDependency[] memory deps = new DeployDependency[](1);
-            deps[0] = candidates[0].snapshot.dependencies[1];
-            candidates[0].snapshot.dependencies = deps;
+            deps[0] = released[0].dependencies[1];
+            released[0].dependencies = deps;
         }
-        LibRainDeployDeclaration.addCandidates(d, candidates);
+        LibRainDeployDeclaration.addReleased(d, released);
         d.externalDeployments = new ExternalDeployment[](2);
         d.externalDeployments[0] = ExternalDeployment({
             deployedAddress: exampleCloneImplementation(), codeHash: keccak256(type(MockCloneable).runtimeCode)
