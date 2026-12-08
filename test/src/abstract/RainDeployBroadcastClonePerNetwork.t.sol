@@ -2,8 +2,8 @@
 // SPDX-FileCopyrightText: Copyright (c) 2020 Rain Open Source Software Ltd
 pragma solidity =0.8.25;
 
-import {DeploySuite} from "rain-deploy-0.1.53/src/abstract/RainDeploySuitesBase.sol";
-import {LibRainDeploy} from "rain-deploy-0.1.53/src/lib/LibRainDeploy.sol";
+import {DeploySuite} from "rain-deploy-0.1.54/src/abstract/RainDeploySuitesBase.sol";
+import {LibRainDeploy} from "rain-deploy-0.1.54/src/lib/LibRainDeploy.sol";
 import {
     ExtendedNetworkAddressMismatch,
     ExtendedNetworkUnfrozen,
@@ -30,6 +30,8 @@ import {
 } from "../../abstract/UpgradedPerNetworkCloneDeploys.sol";
 import {MockCloneFactory} from "../../concrete/MockCloneFactory.sol";
 import {MockCloneable} from "../../concrete/MockCloneable.sol";
+import {LocalForkVm} from "../../concrete/LocalForkVm.sol";
+import {Vm} from "forge-std-1.17.0/src/Vm.sol";
 
 /// @title RainDeployBroadcastClonePerNetworkTest
 /// @notice The broadcast of a frozen per-network clone release, selected by its key, to Arbitrum
@@ -74,6 +76,14 @@ contract RainDeployBroadcastClonePerNetworkTest is ZoltuDeployOrAdopt {
     function anyForkExists() internal returns (bool) {
         (bool forked,) = address(vm).call(abi.encodeWithSignature("selectFork(uint256)", uint256(0)));
         return forked;
+    }
+
+    /// A `LocalForkVm` expected never to start a broadcast.
+    /// @return It, as a Vm.
+    function localForkVmNeverBroadcasting() internal returns (Vm) {
+        LocalForkVm forkVm = new LocalForkVm();
+        vm.expectCall(address(forkVm), abi.encodeWithSelector(LocalForkVm.startBroadcast.selector), 0);
+        return Vm(address(forkVm));
     }
 
     /// The release lands at its recorded address on each network, a different address on each,
@@ -125,8 +135,8 @@ contract RainDeployBroadcastClonePerNetworkTest is ZoltuDeployOrAdopt {
     }
 
     /// A network the release has no entry for is refused by its chain id before any network is
-    /// forked, though the networks before it have entries.
-    function testBroadcastRefusesAnUndeclaredNetworkBeforeAnyFork() external {
+    /// broadcast to, though the networks before it have entries.
+    function testBroadcastRefusesAnUndeclaredNetworkBeforeAnyBroadcast() external {
         PerNetworkCloneDeploy deploy = new PerNetworkCloneDeploy();
         DeploySuite memory release = deploy.externalSuiteByName("per-network-clone@0_0_1");
 
@@ -135,15 +145,15 @@ contract RainDeployBroadcastClonePerNetworkTest is ZoltuDeployOrAdopt {
         networks[1] = LibRainDeploy.POLYGON;
         networks[2] = LibRainDeploy.BASE;
 
+        Vm forkVm = localForkVmNeverBroadcasting();
         vm.expectRevert(abi.encodeWithSelector(LibRainDeployClone.CloneNetworkUndeclared.selector, 8453));
-        deploy.externalBroadcastSuite(release, networks, 1);
-        assertFalse(anyForkExists(), "a network was forked before the undeclared one was refused");
+        deploy.externalBroadcastSuite(forkVm, release, networks, 1);
     }
 
     /// A release whose recorded address for one network is not the address that network's data
-    /// derives is refused before any network is forked, naming that network's recorded and derived
+    /// derives is refused before any network is broadcast to, naming that network's recorded and derived
     /// addresses.
-    function testBroadcastRefusesAStaleRecordedAddressBeforeAnyFork() external {
+    function testBroadcastRefusesAStaleRecordedAddressBeforeAnyBroadcast() external {
         PerNetworkCloneDeploy deploy = new PerNetworkCloneDeploy();
         DeploySuite memory release = deploy.externalSuiteByName("per-network-clone@0_0_1");
         CloneNetworks memory clones = releaseNetworks(release);
@@ -152,9 +162,9 @@ contract RainDeployBroadcastClonePerNetworkTest is ZoltuDeployOrAdopt {
         clones.networks[1].deployedAddress = stale;
         release = LibRainDeployCloneMechanism.withPayload(release, abi.encode(clones));
 
+        Vm forkVm = localForkVmNeverBroadcasting();
         vm.expectRevert(abi.encodeWithSelector(LibRainDeploy.UnexpectedDeployedAddress.selector, stale, derived));
-        deploy.externalBroadcastSuite(release, bothNetworks(), 1);
-        assertFalse(anyForkExists(), "a network was forked before the stale address was refused");
+        deploy.externalBroadcastSuite(forkVm, release, bothNetworks(), 1);
     }
 
     /// A release cut when the repo supported Arbitrum One alone, with Polygon declared as an extended network,
@@ -263,12 +273,12 @@ contract RainDeployBroadcastClonePerNetworkTest is ZoltuDeployOrAdopt {
     }
 
     /// A release recording Arbitrum One alone, broadcast with Polygon too, still has its stale
-    /// recorded Arbitrum One address refused before any network is forked.
-    function testBroadcastRefusesAStaleRecordedAddressBesideAnUnrecordedNetworkBeforeAnyFork() external {
+    /// recorded Arbitrum One address refused before any network is broadcast to.
+    function testBroadcastRefusesAStaleRecordedAddressBesideAnUnrecordedNetworkBeforeAnyBroadcast() external {
         PerNetworkCloneDeploy deploy = new PerNetworkCloneDeploy();
         deploy.recordFirstNetworkOnly();
         deploy.setExtendedNetworks(
-            "testBroadcastRefusesAStaleRecordedAddressBesideAnUnrecordedNetworkBeforeAnyFork",
+            "testBroadcastRefusesAStaleRecordedAddressBesideAnUnrecordedNetworkBeforeAnyBroadcast",
             "per-network-clone@0_0_1",
             declaredPolygon()
         );
@@ -279,9 +289,9 @@ contract RainDeployBroadcastClonePerNetworkTest is ZoltuDeployOrAdopt {
         clones.networks[0].deployedAddress = stale;
         release = LibRainDeployCloneMechanism.withPayload(release, abi.encode(clones));
 
+        Vm forkVm = localForkVmNeverBroadcasting();
         vm.expectRevert(abi.encodeWithSelector(LibRainDeploy.UnexpectedDeployedAddress.selector, stale, derived));
-        deploy.externalBroadcastSuite(release, bothNetworks(), 1);
-        assertFalse(anyForkExists(), "a network was forked before the stale address was refused");
+        deploy.externalBroadcastSuite(forkVm, release, bothNetworks(), 1);
     }
 
     /// A release recording Arbitrum One alone, with Polygon declared at an address its init data does not derive, is
@@ -312,16 +322,17 @@ contract RainDeployBroadcastClonePerNetworkTest is ZoltuDeployOrAdopt {
 
     /// A release recording Arbitrum One alone, with Polygon declared in the clone layer's config but absent from its
     /// extended networks record, is broadcast from the record alone: Polygon is refused as unfrozen, at the address
-    /// the release derives there, before any network is forked.
-    function testBroadcastRefusesADeclarationTheRecordDoesNotHoldBeforeAnyFork() external {
+    /// the release derives there, before any network is broadcast to.
+    function testBroadcastRefusesADeclarationTheRecordDoesNotHoldBeforeAnyBroadcast() external {
         PerNetworkCloneDeploy deploy = new PerNetworkCloneDeploy();
         deploy.declareExtendedNetworks(
-            "testBroadcastRefusesADeclarationTheRecordDoesNotHoldBeforeAnyFork",
+            "testBroadcastRefusesADeclarationTheRecordDoesNotHoldBeforeAnyBroadcast",
             "per-network-clone@0_0_1",
             declaredPolygon()
         );
         DeploySuite memory release = onlyFirstRecordedNetwork(deploy.externalSuiteByName("per-network-clone@0_0_1"));
 
+        Vm forkVm = localForkVmNeverBroadcasting();
         vm.expectRevert(
             abi.encodeWithSelector(
                 ExtendedNetworkUnfrozen.selector,
@@ -330,16 +341,16 @@ contract RainDeployBroadcastClonePerNetworkTest is ZoltuDeployOrAdopt {
                 perNetworkCloneReleaseAddress(PER_NETWORK_CLONE_POLYGON_CHAIN_ID)
             )
         );
-        deploy.externalBroadcastSuite(release, bothNetworks(), 1);
-        assertFalse(anyForkExists(), "a network was forked before the unrecorded declaration was refused");
+        deploy.externalBroadcastSuite(forkVm, release, bothNetworks(), 1);
     }
 
     /// A release recording Arbitrum One alone is refused a broadcast to Polygon, which it does not declare, before any
-    /// network is forked, naming the address Polygon would take.
-    function testBroadcastRefusesAnUndeclaredUnrecordedNetworkBeforeAnyFork() external {
+    /// network is broadcast to, naming the address Polygon would take.
+    function testBroadcastRefusesAnUndeclaredUnrecordedNetworkBeforeAnyBroadcast() external {
         PerNetworkCloneDeploy deploy = new PerNetworkCloneDeploy();
         DeploySuite memory release = onlyFirstRecordedNetwork(deploy.externalSuiteByName("per-network-clone@0_0_1"));
 
+        Vm forkVm = localForkVmNeverBroadcasting();
         vm.expectRevert(
             abi.encodeWithSelector(
                 ExtendedNetworkUnfrozen.selector,
@@ -348,8 +359,7 @@ contract RainDeployBroadcastClonePerNetworkTest is ZoltuDeployOrAdopt {
                 perNetworkCloneReleaseAddress(PER_NETWORK_CLONE_POLYGON_CHAIN_ID)
             )
         );
-        deploy.externalBroadcastSuite(release, bothNetworks(), 1);
-        assertFalse(anyForkExists(), "a network was forked before the undeclared one was refused");
+        deploy.externalBroadcastSuite(forkVm, release, bothNetworks(), 1);
     }
 
     /// A release recording Arbitrum One alone, with Polygon declared at init data other than the candidate's, lands on
@@ -401,7 +411,7 @@ contract RainDeployBroadcastClonePerNetworkTest is ZoltuDeployOrAdopt {
     }
 
     /// A release recording Arbitrum One alone, under an implementation the candidate no longer uses and with nothing
-    /// declared, is refused the full set before any fork, and is broadcast to its recorded Arbitrum One alone.
+    /// declared, is refused the full set before any broadcast, and is broadcast to its recorded Arbitrum One alone.
     function testBroadcastToTheRecordedSubsetUnderAMovedImplementation() external {
         UpgradedPerNetworkCloneDeploy deploy = new UpgradedPerNetworkCloneDeploy();
         vm.makePersistent(address(this));
@@ -412,6 +422,7 @@ contract RainDeployBroadcastClonePerNetworkTest is ZoltuDeployOrAdopt {
         assertEq(clones.networks.length, 1);
         assertNotEq(clones.implementation, upgradedPerNetworkClone().implementation);
 
+        Vm forkVm = localForkVmNeverBroadcasting();
         vm.expectRevert(
             abi.encodeWithSelector(
                 ExtendedNetworkUnfrozen.selector,
@@ -420,8 +431,7 @@ contract RainDeployBroadcastClonePerNetworkTest is ZoltuDeployOrAdopt {
                 perNetworkCloneReleaseAddress(PER_NETWORK_CLONE_POLYGON_CHAIN_ID)
             )
         );
-        deploy.externalBroadcastSuite(suite, bothNetworks(), 1);
-        assertFalse(anyForkExists(), "a network was forked before the unfrozen network was refused");
+        deploy.externalBroadcastSuite(forkVm, suite, bothNetworks(), 1);
 
         string[] memory networks = new string[](1);
         networks[0] = LibRainDeploy.ARBITRUM_ONE;
@@ -442,7 +452,7 @@ contract RainDeployBroadcastClonePerNetworkTest is ZoltuDeployOrAdopt {
 
     /// The candidate's networks are taken among the networks broadcast to, not the repo's supported networks: Polygon,
     /// declared by the candidate and broadcast to though not supported, is refused as unfrozen at the address the
-    /// release derives there, before any fork.
+    /// release derives there, before any broadcast.
     function testBroadcastTakesCandidateNetworksAmongTheBroadcastNetworks() external {
         DeploySuite memory suite = onlyFirstRecordedNetwork(
             new UpgradedPerNetworkCloneDeploy().externalSuiteByName("per-network-clone@0_0_1")
@@ -451,6 +461,7 @@ contract RainDeployBroadcastClonePerNetworkTest is ZoltuDeployOrAdopt {
         string[] memory networks = new string[](1);
         networks[0] = LibRainDeploy.POLYGON;
 
+        Vm forkVm = localForkVmNeverBroadcasting();
         vm.expectRevert(
             abi.encodeWithSelector(
                 ExtendedNetworkUnfrozen.selector,
@@ -459,7 +470,6 @@ contract RainDeployBroadcastClonePerNetworkTest is ZoltuDeployOrAdopt {
                 perNetworkCloneReleaseAddress(PER_NETWORK_CLONE_POLYGON_CHAIN_ID)
             )
         );
-        deploy.externalBroadcastSuite(suite, networks, 1);
-        assertFalse(anyForkExists(), "a network was forked before the unfrozen network was refused");
+        deploy.externalBroadcastSuite(forkVm, suite, networks, 1);
     }
 }

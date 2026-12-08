@@ -3,14 +3,16 @@
 pragma solidity =0.8.25;
 
 import {Test} from "forge-std-1.17.0/src/Test.sol";
+import {Vm} from "forge-std-1.17.0/src/Vm.sol";
 import {UpgradeableBeacon} from "@openzeppelin-contracts-5.7.0/proxy/beacon/UpgradeableBeacon.sol";
-import {DeploySuite} from "rain-deploy-0.1.53/src/abstract/RainDeploySuitesBase.sol";
-import {LibRainDeploy} from "rain-deploy-0.1.53/src/lib/LibRainDeploy.sol";
-import {Prerequisite} from "rain-deploy-0.1.53/src/interface/IMigrationRegistryV5.sol";
+import {DeploySuite} from "rain-deploy-0.1.54/src/abstract/RainDeploySuitesBase.sol";
+import {LibRainDeploy} from "rain-deploy-0.1.54/src/lib/LibRainDeploy.sol";
+import {Prerequisite} from "rain-deploy-0.1.54/src/interface/IMigrationRegistryV5.sol";
 import {BeaconState, BeaconTransition, DeployBeacon} from "../../../src/lib/LibRainDeployBeacon.sol";
 import {LibRainDeployCloneMechanism} from "../../../src/lib/LibRainDeployCloneMechanism.sol";
 import {perNetworkCloneChainIds} from "../../abstract/PerNetworkCloneDeploys.sol";
 import {BEACON_OWNER_DEPLOY_RELEASE, BeaconOwnerDeploy} from "../../concrete/BeaconOwnerDeploy.sol";
+import {LocalForkVm} from "../../concrete/LocalForkVm.sol";
 import {MockBeaconProxyFactory} from "../../concrete/MockBeaconProxyFactory.sol";
 import {MockOriginOwnedCloneable} from "../../concrete/MockOriginOwnedCloneable.sol";
 import {LibBeaconProxyTest} from "../../lib/LibBeaconProxyTest.sol";
@@ -39,8 +41,9 @@ contract RainDeployBroadcastBeaconSeatTest is Test {
 
     function expectBroadcastRefused(BeaconOwnerDeploy deploy, bytes memory refusal) internal {
         DeploySuite memory suite = deploy.externalSuiteByName(BEACON_OWNER_DEPLOY_RELEASE);
+        Vm forkVm = Vm(address(new LocalForkVm()));
         vm.expectRevert(refusal);
-        deploy.externalBroadcastSuite(suite, new string[](0), 1);
+        deploy.externalBroadcastSuite(forkVm, suite, new string[](0), 1);
     }
 
     function testBroadcastWithBeaconsOwnedByOthersReachesTheNetworkRefusal() external {

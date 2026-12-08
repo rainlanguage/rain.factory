@@ -2,8 +2,10 @@
 // SPDX-FileCopyrightText: Copyright (c) 2020 Rain Open Source Software Ltd
 pragma solidity =0.8.25;
 
-import {DeploySuite} from "rain-deploy-0.1.53/src/abstract/RainDeploySuitesBase.sol";
-import {LibRainDeploy} from "rain-deploy-0.1.53/src/lib/LibRainDeploy.sol";
+import {Vm} from "forge-std-1.17.0/src/Vm.sol";
+import {DeploySuite} from "rain-deploy-0.1.54/src/abstract/RainDeploySuitesBase.sol";
+import {LocalForkVm} from "../../concrete/LocalForkVm.sol";
+import {LibRainDeploy} from "rain-deploy-0.1.54/src/lib/LibRainDeploy.sol";
 import {ZoltuDeployOrAdopt} from "../../abstract/ZoltuDeployOrAdopt.sol";
 import {ExampleCloneDeploy} from "../../concrete/ExampleCloneDeploy.sol";
 import {MockCloneFactory} from "../../concrete/MockCloneFactory.sol";
@@ -33,12 +35,13 @@ contract RainDeployBroadcastSingleCloneTest is ZoltuDeployOrAdopt {
         string[] memory networks = new string[](1);
         networks[0] = LibRainDeploy.ARBITRUM_ONE;
 
+        Vm forkVm = Vm(address(new LocalForkVm()));
         vm.expectRevert(
             abi.encodeWithSelector(
                 LibRainDeploy.UnexpectedDeployedAddress.selector, suite.storedDeployedAddress, derived
             )
         );
-        deploy.externalBroadcastSuite(suite, networks, 1);
+        deploy.externalBroadcastSuite(forkVm, suite, networks, 1);
     }
 
     /// A frozen clone release is broadcast by its key like any other release.

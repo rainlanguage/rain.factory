@@ -3,9 +3,10 @@
 pragma solidity =0.8.25;
 
 import {Test} from "forge-std-1.17.0/src/Test.sol";
-import {SuiteSeatsDeployKey} from "rain-deploy-0.1.53/src/abstract/RainDeployBroadcast.sol";
-import {DeploySuite} from "rain-deploy-0.1.53/src/abstract/RainDeploySuitesBase.sol";
-import {DeployDependency, LibRainDeploy} from "rain-deploy-0.1.53/src/lib/LibRainDeploy.sol";
+import {Vm} from "forge-std-1.17.0/src/Vm.sol";
+import {SuiteSeatsDeployKey} from "rain-deploy-0.1.54/src/abstract/RainDeployBroadcast.sol";
+import {DeploySuite} from "rain-deploy-0.1.54/src/abstract/RainDeploySuitesBase.sol";
+import {DeployDependency, LibRainDeploy} from "rain-deploy-0.1.54/src/lib/LibRainDeploy.sol";
 import {
     CLONE_ARTIFACT_PATH,
     CloneNetworks,
@@ -18,6 +19,7 @@ import {
     CLONE_PER_NETWORK_MECHANISM,
     LibRainDeployCloneMechanism
 } from "../../../src/lib/LibRainDeployCloneMechanism.sol";
+import {LocalForkVm} from "../../concrete/LocalForkVm.sol";
 import {MockChainGatedCloneable} from "../../concrete/MockChainGatedCloneable.sol";
 import {
     OriginOwnedCloneDeploy,
@@ -35,17 +37,14 @@ contract RainDeployBroadcastCloneTest is Test {
         sDeploy = new OriginOwnedCloneDeploy();
     }
 
-    function onlyChainId(uint256 chainId) internal pure returns (uint256[] memory) {
-        uint256[] memory chainIds = new uint256[](1);
-        chainIds[0] = chainId;
-        return chainIds;
+    function forkVm() internal returns (Vm) {
+        return Vm(address(new LocalForkVm()));
     }
 
-    function arbitrumAndBaseIds() internal pure returns (uint256[] memory) {
-        uint256[] memory chainIds = new uint256[](2);
-        chainIds[0] = 42161;
-        chainIds[1] = 8453;
-        return chainIds;
+    function onlyArbitrumNetwork() internal pure returns (string[] memory) {
+        string[] memory networks = new string[](1);
+        networks[0] = LibRainDeploy.ARBITRUM_ONE;
+        return networks;
     }
 
     /// A per-network release of the origin-owned clone on Arbitrum One and Base, seating `arbitrumOwner` and
@@ -129,13 +128,13 @@ contract RainDeployBroadcastCloneTest is Test {
 
     function testSeatCheckReadsAOneNetworkCloneSuiteOnlyUnderItsOwnNetwork() external {
         DeploySuite memory suite = onlyArbitrum(originOwnedCloneSuite(address(0xB0B), address(0xB0B)));
-        sDeploy.externalCheckSeatsNoDeployKey(suite, onlyChainId(42161), vm.addr(1));
+        sDeploy.externalCheckSeatsNoDeployKey(forkVm(), suite, onlyArbitrumNetwork(), vm.addr(1));
     }
 
     /// Each network's clone is initialized under that network's chain id alone: an implementation refusing any
     /// other chain id passes the check under both.
     function testSeatCheckInitializesEachPerNetworkCloneOnlyUnderItsOwnChainId() external {
-        sDeploy.externalCheckSeatsNoDeployKey(chainGatedCloneSuite(), arbitrumAndBaseIds(), vm.addr(1));
+        sDeploy.externalCheckSeatsNoDeployKey(forkVm(), chainGatedCloneSuite(), originOwnedCloneNetworks(), vm.addr(1));
     }
 
     /// The local derivation initializes each network's clone under that network's chain id, leaves both, and
@@ -212,10 +211,9 @@ contract RainDeployBroadcastCloneTest is Test {
 
     function testSeatCheckOfASingleCloneSuiteLeavesNothingDeployed() external {
         DeploySuite memory suite = singleOriginOwnedCloneSuite(address(0xB0B));
-        sDeploy.externalCheckSeatsNoDeployKey(suite, arbitrumAndBaseIds(), vm.addr(1));
+        sDeploy.externalCheckSeatsNoDeployKey(forkVm(), suite, originOwnedCloneNetworks(), vm.addr(1));
         assertEq(suite.storedDeployedAddress.code.length, 0);
         assertEq(suite.dependencies[0].deployedAddress.code.length, 0);
         assertEq(suite.dependencies[1].deployedAddress.code.length, 0);
-        assertEq(block.chainid, 31337);
     }
 }

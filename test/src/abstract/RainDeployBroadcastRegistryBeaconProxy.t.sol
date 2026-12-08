@@ -3,22 +3,24 @@
 pragma solidity =0.8.25;
 
 import {Test} from "forge-std-1.17.0/src/Test.sol";
+import {Vm} from "forge-std-1.17.0/src/Vm.sol";
 import {IERC5313} from "@openzeppelin-contracts-5.7.0/interfaces/IERC5313.sol";
 import {UpgradeableBeacon} from "@openzeppelin-contracts-5.7.0/proxy/beacon/UpgradeableBeacon.sol";
-import {SuiteSeatsDeployKey} from "rain-deploy-0.1.53/src/abstract/RainDeployBroadcast.sol";
-import {DeploySuite} from "rain-deploy-0.1.53/src/abstract/RainDeploySuitesBase.sol";
+import {SuiteSeatsDeployKey} from "rain-deploy-0.1.54/src/abstract/RainDeployBroadcast.sol";
+import {DeploySuite} from "rain-deploy-0.1.54/src/abstract/RainDeploySuitesBase.sol";
 import {LibRainDeployCloneMechanism} from "../../../src/lib/LibRainDeployCloneMechanism.sol";
 import {
     LibRainDeployRegistryBeaconProxy,
     RegistryBeaconOnNetwork,
     RegistryBeaconProxyParams
 } from "../../../src/lib/LibRainDeployRegistryBeaconProxy.sol";
+import {LocalForkVm} from "../../concrete/LocalForkVm.sol";
 import {MockCloneableV2} from "../../concrete/MockCloneableV2.sol";
 import {MockOriginOwnedCloneable} from "../../concrete/MockOriginOwnedCloneable.sol";
 import {OriginOwnedCloneDeploy, originOwnedCloneNetworks} from "../../concrete/OriginOwnedCloneDeploy.sol";
 import {LibExternalDeployments} from "../../lib/LibExternalDeployments.sol";
 import {LibRegistryBeaconProxyTest} from "../../lib/LibRegistryBeaconProxyTest.sol";
-import {DeployDependency} from "rain-deploy-0.1.53/src/lib/LibRainDeploy.sol";
+import {DeployDependency, LibRainDeploy} from "rain-deploy-0.1.54/src/lib/LibRainDeploy.sol";
 
 /// @title RainDeployBroadcastRegistryBeaconProxyTest
 /// @notice The local step and the seat check over a registry beacon proxy suite on Arbitrum One and Base whose
@@ -72,10 +74,10 @@ contract RainDeployBroadcastRegistryBeaconProxyTest is Test {
         return abi.decode(sSuiteData, (DeploySuite));
     }
 
-    function only(uint256 chainId) internal pure returns (uint256[] memory) {
-        uint256[] memory chainIds = new uint256[](1);
-        chainIds[0] = chainId;
-        return chainIds;
+    function only(string memory network) internal pure returns (string[] memory) {
+        string[] memory networks = new string[](1);
+        networks[0] = network;
+        return networks;
     }
 
     /// The local step under `chainId`, the deploy key its sender and origin.
@@ -111,15 +113,17 @@ contract RainDeployBroadcastRegistryBeaconProxyTest is Test {
         bytes memory refusal =
             abi.encodeWithSelector(SuiteSeatsDeployKey.selector, suite.suite, suite.storedDeployedAddress);
 
-        sDeploy.externalCheckSeatsNoDeployKey(suite, only(BASE_CHAIN_ID), DEPLOYER);
+        Vm forkVm = Vm(address(new LocalForkVm()));
+
+        sDeploy.externalCheckSeatsNoDeployKey(forkVm, suite, only(LibRainDeploy.BASE), DEPLOYER);
 
         vm.expectRevert(refusal);
-        sDeploy.externalCheckSeatsNoDeployKey(suite, only(ARBITRUM_ONE_CHAIN_ID), DEPLOYER);
+        sDeploy.externalCheckSeatsNoDeployKey(forkVm, suite, only(LibRainDeploy.ARBITRUM_ONE), DEPLOYER);
 
-        uint256[] memory both = new uint256[](2);
-        both[0] = BASE_CHAIN_ID;
-        both[1] = ARBITRUM_ONE_CHAIN_ID;
+        string[] memory both = new string[](2);
+        both[0] = LibRainDeploy.BASE;
+        both[1] = LibRainDeploy.ARBITRUM_ONE;
         vm.expectRevert(refusal);
-        sDeploy.externalCheckSeatsNoDeployKey(suite, both, DEPLOYER);
+        sDeploy.externalCheckSeatsNoDeployKey(forkVm, suite, both, DEPLOYER);
     }
 }
