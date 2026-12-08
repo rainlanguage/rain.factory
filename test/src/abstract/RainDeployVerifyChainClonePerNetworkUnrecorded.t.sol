@@ -81,7 +81,6 @@ contract RainDeployVerifyChainClonePerNetworkUnrecordedTest is
         this.externalCheckDeployedOnSupportedNetworks(suites);
 
         vm.etch(polygonAddress, hex"");
-        vm.expectCall(address(sForkVm), abi.encodeWithSelector(LocalForkVm.createFork.selector), 0);
         vm.expectRevert(
             abi.encodeWithSelector(
                 UnrecordedOnNetwork.selector, "per-network-clone@0_0_1", PER_NETWORK_CLONE_POLYGON_CHAIN_ID

@@ -2,11 +2,10 @@
 // SPDX-FileCopyrightText: Copyright (c) 2020 Rain Open Source Software Ltd
 pragma solidity =0.8.25;
 
-import {DeploySuite, UnrecordedOnNetwork} from "rain-deploy-0.1.55/src/abstract/RainDeploySuitesBase.sol";
+import {DeploySuite} from "rain-deploy-0.1.55/src/abstract/RainDeploySuitesBase.sol";
 import {LibRainDeploy} from "rain-deploy-0.1.55/src/lib/LibRainDeploy.sol";
 import {
     ExtendedNetworkAddressMismatch,
-    ExtendedNetworkUnfrozen,
     LibRainDeployCloneMechanism
 } from "../../../src/lib/LibRainDeployCloneMechanism.sol";
 import {CloneDeploy, CloneNetworks, CloneParams, LibRainDeployClone} from "../../../src/lib/LibRainDeployClone.sol";
@@ -321,8 +320,8 @@ contract RainDeployBroadcastClonePerNetworkTest is ZoltuDeployOrAdopt {
     }
 
     /// A release recording Arbitrum One alone, with Polygon declared in the clone layer's config but absent from its
-    /// extended networks record, is broadcast from the record alone: Polygon is refused as unfrozen, at the address
-    /// the release derives there, before any network is broadcast to.
+    /// extended networks record, is broadcast from the record alone: Polygon is refused as undeclared before any
+    /// network is broadcast to.
     function testBroadcastRefusesADeclarationTheRecordDoesNotHoldBeforeAnyBroadcast() external {
         PerNetworkCloneDeploy deploy = new PerNetworkCloneDeploy();
         deploy.declareExtendedNetworks(
@@ -334,30 +333,20 @@ contract RainDeployBroadcastClonePerNetworkTest is ZoltuDeployOrAdopt {
 
         Vm forkVm = localForkVmNeverBroadcasting();
         vm.expectRevert(
-            abi.encodeWithSelector(
-                ExtendedNetworkUnfrozen.selector,
-                release.suite,
-                LibRainDeploy.POLYGON,
-                perNetworkCloneReleaseAddress(PER_NETWORK_CLONE_POLYGON_CHAIN_ID)
-            )
+            abi.encodeWithSelector(LibRainDeployClone.CloneNetworkUndeclared.selector, PER_NETWORK_CLONE_POLYGON_CHAIN_ID)
         );
         deploy.externalBroadcastSuite(forkVm, release, bothNetworks(), 1);
     }
 
     /// A release recording Arbitrum One alone is refused a broadcast to Polygon, which it does not declare, before any
-    /// network is broadcast to, naming the address Polygon would take.
+    /// network is broadcast to.
     function testBroadcastRefusesAnUndeclaredUnrecordedNetworkBeforeAnyBroadcast() external {
         PerNetworkCloneDeploy deploy = new PerNetworkCloneDeploy();
         DeploySuite memory release = onlyFirstRecordedNetwork(deploy.externalSuiteByName("per-network-clone@0_0_1"));
 
         Vm forkVm = localForkVmNeverBroadcasting();
         vm.expectRevert(
-            abi.encodeWithSelector(
-                ExtendedNetworkUnfrozen.selector,
-                release.suite,
-                LibRainDeploy.POLYGON,
-                perNetworkCloneReleaseAddress(PER_NETWORK_CLONE_POLYGON_CHAIN_ID)
-            )
+            abi.encodeWithSelector(LibRainDeployClone.CloneNetworkUndeclared.selector, PER_NETWORK_CLONE_POLYGON_CHAIN_ID)
         );
         deploy.externalBroadcastSuite(forkVm, release, bothNetworks(), 1);
     }
@@ -424,12 +413,7 @@ contract RainDeployBroadcastClonePerNetworkTest is ZoltuDeployOrAdopt {
 
         Vm forkVm = localForkVmNeverBroadcasting();
         vm.expectRevert(
-            abi.encodeWithSelector(
-                ExtendedNetworkUnfrozen.selector,
-                suite.suite,
-                LibRainDeploy.POLYGON,
-                perNetworkCloneReleaseAddress(PER_NETWORK_CLONE_POLYGON_CHAIN_ID)
-            )
+            abi.encodeWithSelector(LibRainDeployClone.CloneNetworkUndeclared.selector, PER_NETWORK_CLONE_POLYGON_CHAIN_ID)
         );
         deploy.externalBroadcastSuite(forkVm, suite, bothNetworks(), 1);
 
@@ -451,7 +435,7 @@ contract RainDeployBroadcastClonePerNetworkTest is ZoltuDeployOrAdopt {
     }
 
     /// A release declaring Polygon though the repo supports Arbitrum One alone, recording Arbitrum One alone, is
-    /// refused a broadcast to Polygon as unrecorded before any broadcast.
+    /// refused a broadcast to Polygon as undeclared before any broadcast.
     function testBroadcastRefusesAReleasesDeclaredNetworkItDoesNotRecord() external {
         WideReleasePerNetworkCloneDeploy deploy = new WideReleasePerNetworkCloneDeploy();
         DeploySuite memory suite = onlyFirstRecordedNetwork(deploy.externalSuiteByName("per-network-clone@0_0_1"));
@@ -460,7 +444,7 @@ contract RainDeployBroadcastClonePerNetworkTest is ZoltuDeployOrAdopt {
 
         Vm forkVm = localForkVmNeverBroadcasting();
         vm.expectRevert(
-            abi.encodeWithSelector(UnrecordedOnNetwork.selector, suite.suite, PER_NETWORK_CLONE_POLYGON_CHAIN_ID)
+            abi.encodeWithSelector(LibRainDeployClone.CloneNetworkUndeclared.selector, PER_NETWORK_CLONE_POLYGON_CHAIN_ID)
         );
         deploy.externalBroadcastSuite(forkVm, suite, networks, 1);
     }

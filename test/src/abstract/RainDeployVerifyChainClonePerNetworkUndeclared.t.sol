@@ -5,8 +5,7 @@ pragma solidity =0.8.25;
 import {
     DeployDeclaration,
     DeploySuite,
-    RainDeploySuitesBase,
-    UnrecordedOnNetwork
+    RainDeploySuitesBase
 } from "rain-deploy-0.1.55/src/abstract/RainDeploySuitesBase.sol";
 import {RainDeployVerifyChain} from "rain-deploy-0.1.55/src/abstract/RainDeployVerifyChain.sol";
 import {LibRainDeploy} from "rain-deploy-0.1.55/src/lib/LibRainDeploy.sol";
@@ -17,6 +16,7 @@ import {
     perNetworkCloneLayers,
     perNetworkCloneReleased
 } from "../../abstract/PerNetworkCloneDeploys.sol";
+import {LibRainDeployClone} from "../../../src/lib/LibRainDeployClone.sol";
 import {LocalForkBroadcast} from "../../abstract/LocalForkBroadcast.sol";
 import {LocalForkVm} from "../../concrete/LocalForkVm.sol";
 
@@ -58,7 +58,7 @@ contract RainDeployVerifyChainClonePerNetworkUndeclaredTest is
         return d;
     }
 
-    /// The broadcast refuses the network the release has no entry for as unrecorded, and has forked nothing when it
+    /// The broadcast refuses the network the release has no entry for as undeclared, and has forked nothing when it
     /// does.
     function testUndeclaredNetworkIsRefusedBeforeAnyFork() external {
         DeploySuite memory release = declaration().released[0];
@@ -68,7 +68,7 @@ contract RainDeployVerifyChainClonePerNetworkUndeclaredTest is
         networks[2] = LibRainDeploy.BASE;
         sIncludeBase = true;
         vm.expectCall(address(sForkVm), abi.encodeWithSelector(LocalForkVm.createFork.selector), 0);
-        vm.expectRevert(abi.encodeWithSelector(UnrecordedOnNetwork.selector, release.suite, BASE_CHAIN_ID));
+        vm.expectRevert(abi.encodeWithSelector(LibRainDeployClone.CloneNetworkUndeclared.selector, BASE_CHAIN_ID));
         this.externalBroadcastLocally(release, networks);
     }
 }
