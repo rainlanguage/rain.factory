@@ -7,7 +7,6 @@ import {StdConstants} from "forge-std-1.17.0/src/StdConstants.sol";
 import {ICloneableFactoryV6} from "../interface/deprecated/ICloneableFactoryV6.sol";
 
 import {
-    DeployCandidate,
     DeployDeclaration,
     DeployMechanismHandler,
     DeploySuite
@@ -19,21 +18,14 @@ import {ChainBeacon} from "./LibRainDeployBeacon.sol";
 import {LibRainDeploySnapshot} from "rain-deploy-0.1.55/src/lib/LibRainDeploySnapshot.sol";
 import {
     CLONE_ARTIFACT_PATH,
-    CLONE_UNANCHORABLE_REASON,
     CloneDeploy,
     CloneNetworks,
     CloneParams,
     LibRainDeployClone
 } from "./LibRainDeployClone.sol";
-import {
-    BEACON_PROXY_ARTIFACT_PATH,
-    BEACON_PROXY_UNANCHORABLE_REASON,
-    BeaconProxyDeploy,
-    LibRainDeployBeaconProxy
-} from "./LibRainDeployBeaconProxy.sol";
+import {BEACON_PROXY_ARTIFACT_PATH, BeaconProxyDeploy, LibRainDeployBeaconProxy} from "./LibRainDeployBeaconProxy.sol";
 import {
     REGISTRY_BEACON_PROXY_ARTIFACT_PATH,
-    REGISTRY_BEACON_PROXY_UNANCHORABLE_REASON,
     RegistryBeaconOnNetwork,
     RegistryBeaconProxyDeploy,
     RegistryBeaconProxyParams,
@@ -121,9 +113,8 @@ error CloneDataAmbiguous(string suite);
 error ExtendedNetworkAddressMismatch(string suite, uint256 chainId, address derivedAddress, address extendedAddress);
 
 /// Thrown when a per-network release is checked on, or about to be broadcast to, a network it neither records nor
-/// declares as extended, whether or not anything is live at the address its candidate's current init data derives
-/// there.
-/// At broadcast that address is what the candidate's data derives now, not necessarily where the release is live: a
+/// declares as extended, whether or not anything is live at the address its declared init data derives there.
+/// At broadcast that address is what the declared data derives now, not necessarily where the release is live: a
 /// release already broadcast there is declared with the init data it was broadcast with, from its `NewClone` event.
 /// @param suite The release's suite key.
 /// @param network The network.
@@ -416,10 +407,10 @@ library LibRainDeployCloneMechanism {
     function addUnrecordedNetworks(
         DeployDeclaration memory,
         DeploySuite memory suite,
-        DeploySuite memory candidate,
+        DeploySuite memory declaration,
         uint256[] memory chainIds
     ) internal pure {
-        suite.mechanismData = withUnrecordedNetworks(suite, candidate, chainIds).mechanismData;
+        suite.mechanismData = withUnrecordedNetworks(suite, declaration, chainIds).mechanismData;
     }
 
     /// Appends a per-network release's extended networks record, read under the root in its own handler's config.
@@ -630,23 +621,23 @@ library LibRainDeployCloneMechanism {
             : LibRainDeployClone.cloneDeployStepLocally;
     }
 
-    /// A per-network suite with an entry for every network in `chainIds` its candidate has and it lacks, each at the
-    /// address the candidate's init data derives there. Any other suite, or one whose candidate is under another
+    /// A per-network suite with an entry for every network in `chainIds` its declaration has and it lacks, each at the
+    /// address the declaration's init data derives there. Any other suite, or one whose declaration is under another
     /// mechanism, is returned as it is.
     /// @param suite A clone or beacon proxy suite.
-    /// @param candidate Its candidate, or `suite` when it has none.
+    /// @param declaration What it declares.
     /// @param chainIds The chain ids in play.
     /// @return The suite with those networks.
-    function withUnrecordedNetworks(DeploySuite memory suite, DeploySuite memory candidate, uint256[] memory chainIds)
+    function withUnrecordedNetworks(DeploySuite memory suite, DeploySuite memory declaration, uint256[] memory chainIds)
         internal
         pure
         returns (DeploySuite memory)
     {
-        if (!isPerNetwork(suite) || mechanismTag(candidate.mechanismData) != mechanismTag(suite.mechanismData)) {
+        if (!isPerNetwork(suite) || mechanismTag(declaration.mechanismData) != mechanismTag(suite.mechanismData)) {
             return suite;
         }
         CloneNetworks memory clones = cloneNetworks(suite);
-        ChainDeploy[] memory declared = cloneNetworks(candidate).networks;
+        ChainDeploy[] memory declared = cloneNetworks(declaration).networks;
         uint256 recorded = clones.networks.length;
         ChainDeploy[] memory networks = new ChainDeploy[](recorded + declared.length);
         for (uint256 i = 0; i < recorded; i++) {
@@ -881,24 +872,24 @@ library LibRainDeployCloneMechanism {
 
     /// @param clone The clone declaration.
     /// @param chainIds The supported networks' chain ids.
-    /// @return Its candidate.
-    function cloneCandidate(CloneDeploy memory clone, uint256[] memory chainIds)
+    /// @return Its suite.
+    function cloneSuite(CloneDeploy memory clone, uint256[] memory chainIds)
         internal
         view
-        returns (DeployCandidate memory)
+        returns (DeploySuite memory)
     {
-        return factoryCandidate(clone, chainIds, false);
+        return factorySuite(clone, chainIds, false);
     }
 
     /// @param proxy The beacon proxy declaration.
     /// @param chainIds The supported networks' chain ids.
-    /// @return Its candidate, carrying its declared runtime code.
-    function beaconProxyCandidate(BeaconProxyDeploy memory proxy, uint256[] memory chainIds)
+    /// @return Its suite, carrying its declared runtime code.
+    function beaconProxySuite(BeaconProxyDeploy memory proxy, uint256[] memory chainIds)
         internal
         view
-        returns (DeployCandidate memory)
+        returns (DeploySuite memory)
     {
-        DeployCandidate memory candidate = factoryCandidate(
+        DeploySuite memory suite = factorySuite(
             CloneDeploy({
                 suite: proxy.suite,
                 factory: proxy.factory,
@@ -912,17 +903,17 @@ library LibRainDeployCloneMechanism {
             chainIds,
             true
         );
-        candidate.snapshot.storedRuntimeCode = proxy.runtimeCode;
-        candidate.snapshot.storedBytecodeHash = keccak256(proxy.runtimeCode);
-        return candidate;
+        suite.storedRuntimeCode = proxy.runtimeCode;
+        suite.storedBytecodeHash = keccak256(proxy.runtimeCode);
+        return suite;
     }
 
     /// @param proxy The registry beacon proxy declaration.
-    /// @return Its candidate, carrying its declared runtime code.
-    function registryBeaconProxyCandidate(RegistryBeaconProxyDeploy memory proxy)
+    /// @return Its suite, carrying its declared runtime code.
+    function registryBeaconProxySuite(RegistryBeaconProxyDeploy memory proxy)
         internal
         pure
-        returns (DeployCandidate memory)
+        returns (DeploySuite memory)
     {
         RegistryBeaconProxyParams memory params = RegistryBeaconProxyParams({
             factory: proxy.factory,
@@ -934,31 +925,28 @@ library LibRainDeployCloneMechanism {
             salt: proxy.salt
         });
         LibRainDeployRegistryBeaconProxy.checkProxyCode(params, proxy.runtimeCode);
-        return DeployCandidate({
-            snapshot: DeploySuite({
-                suite: proxy.suite,
-                creationCode: LibRainDeployRegistryBeaconProxy.registryBeaconProxyCreationCode(params),
-                storedDeployedAddress: LibRainDeployRegistryBeaconProxy.registryBeaconProxyDeployedAddress(params),
-                storedBytecodeHash: keccak256(proxy.runtimeCode),
-                storedRuntimeCode: proxy.runtimeCode,
-                artifactPath: REGISTRY_BEACON_PROXY_ARTIFACT_PATH,
-                dependencies: proxy.dependencies,
-                mechanismData: abi.encode(REGISTRY_BEACON_PROXY_MECHANISM, abi.encode(params)),
-                networks: new string[](0),
-                describedByMeta: ""
-            }),
-            unanchorableReason: REGISTRY_BEACON_PROXY_UNANCHORABLE_REASON
+        return DeploySuite({
+            suite: proxy.suite,
+            creationCode: LibRainDeployRegistryBeaconProxy.registryBeaconProxyCreationCode(params),
+            storedDeployedAddress: LibRainDeployRegistryBeaconProxy.registryBeaconProxyDeployedAddress(params),
+            storedBytecodeHash: keccak256(proxy.runtimeCode),
+            storedRuntimeCode: proxy.runtimeCode,
+            artifactPath: REGISTRY_BEACON_PROXY_ARTIFACT_PATH,
+            dependencies: proxy.dependencies,
+            mechanismData: abi.encode(REGISTRY_BEACON_PROXY_MECHANISM, abi.encode(params)),
+            networks: new string[](0),
+            describedByMeta: ""
         });
     }
 
     /// @param clone The declaration, a beacon proxy's beacon in `implementation`.
     /// @param chainIds The supported networks' chain ids.
     /// @param beaconProxy Whether it is a beacon proxy.
-    /// @return Its candidate. Refuses `CloneDataAmbiguous` for per-network init data alongside `data`.
-    function factoryCandidate(CloneDeploy memory clone, uint256[] memory chainIds, bool beaconProxy)
+    /// @return Its suite. Refuses `CloneDataAmbiguous` for per-network init data alongside `data`.
+    function factorySuite(CloneDeploy memory clone, uint256[] memory chainIds, bool beaconProxy)
         internal
         view
-        returns (DeployCandidate memory)
+        returns (DeploySuite memory)
     {
         bytes memory mechanismData;
         address storedDeployedAddress = address(0);
@@ -1009,9 +997,6 @@ library LibRainDeployCloneMechanism {
             snapshot.artifactPath = CLONE_ARTIFACT_PATH;
         }
         snapshot.storedBytecodeHash = keccak256(snapshot.storedRuntimeCode);
-        return DeployCandidate({
-            snapshot: snapshot,
-            unanchorableReason: beaconProxy ? BEACON_PROXY_UNANCHORABLE_REASON : CLONE_UNANCHORABLE_REASON
-        });
+        return snapshot;
     }
 }

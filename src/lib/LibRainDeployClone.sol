@@ -48,7 +48,7 @@ struct CloneNetworks {
 /// One contract a repo deploys as an EIP-1167 clone, as a clone repo declares it.
 struct CloneDeploy {
     /// The suite key, held to the key alphabet and to uniqueness by
-    /// `RainDeploySuitesBase.allSuites` like any other — the candidate this becomes carries it, so
+    /// `RainDeploySuitesBase.allSuites` like any other — the suite this becomes carries it, so
     /// there is no second rule for a clone's key.
     string suite;
     /// See `CloneParams.factory`.
