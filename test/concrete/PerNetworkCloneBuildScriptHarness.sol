@@ -90,7 +90,8 @@ contract PerNetworkCloneBuildScriptHarness is BuildScript {
         returns (GeneratedContract[] memory)
     {
         GeneratedContract[] memory generated = new GeneratedContract[](1);
-        generated[0] = LibCloneReleases.generatedClone(PER_NETWORK_CLONE_RECORD_CONTRACT, perNetworkCloneDeploys()[0], d);
+        generated[0] =
+            LibCloneReleases.generatedClone(PER_NETWORK_CLONE_RECORD_CONTRACT, perNetworkCloneDeploys()[0], d);
         return generated;
     }
 
@@ -102,7 +103,8 @@ contract PerNetworkCloneBuildScriptHarness is BuildScript {
     /// @inheritdoc BuildScript
     function regenerateSnapshots() internal override {
         DeployDeclaration memory d = declaration();
-        DeploySuite memory snapshot = LibRainDeployCloneMechanism.cloneSuite(perNetworkCloneRelease(), perNetworkCloneChainIds());
+        DeploySuite memory snapshot =
+            LibRainDeployCloneMechanism.cloneSuite(perNetworkCloneRelease(), perNetworkCloneChainIds());
         snapshot.networks = d.networks;
         writeSuiteSnapshot(
             d,

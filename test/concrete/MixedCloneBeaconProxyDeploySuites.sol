@@ -49,9 +49,10 @@ contract MixedCloneBeaconProxyDeploySuites is ExampleCloneDeploys, ExternalDeplo
     /// @param index The clone's index in the list.
     /// @return Its suite, derived on its own over the declaration's networks.
     function externalCloneDeploySuite(uint256 index) external view returns (DeploySuite memory) {
-        return LibRainDeployCloneMechanism.cloneSuite(
-            exampleCloneDeploys()[index], LibCloneReleases.chainIds(declaration())
-        );
+        return
+            LibRainDeployCloneMechanism.cloneSuite(
+                exampleCloneDeploys()[index], LibCloneReleases.chainIds(declaration())
+            );
     }
 
     /// @param index The beacon proxy's index in the list.
