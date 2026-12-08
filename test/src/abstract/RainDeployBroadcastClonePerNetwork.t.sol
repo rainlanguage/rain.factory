@@ -400,12 +400,9 @@ contract RainDeployBroadcastClonePerNetworkTest is ZoltuDeployOrAdopt {
     }
 
     /// A release recording Arbitrum One alone, under an implementation the repo no longer uses and with nothing
-    /// declared, is refused the full set before any broadcast, and is broadcast to its recorded Arbitrum One alone.
-    function testBroadcastToTheRecordedSubsetUnderAMovedImplementation() external {
+    /// declared, is refused the full set before any broadcast.
+    function testBroadcastRefusesTheFullSetUnderAMovedImplementationBeforeAnyBroadcast() external {
         UpgradedPerNetworkCloneDeploy deploy = new UpgradedPerNetworkCloneDeploy();
-        vm.makePersistent(address(this));
-        vm.makePersistent(address(deploy));
-
         DeploySuite memory suite = onlyFirstRecordedNetwork(deploy.externalSuiteByName("per-network-clone@0_0_1"));
         CloneNetworks memory clones = abi.decode(LibRainDeployCloneMechanism.payload(suite), (CloneNetworks));
         assertEq(clones.networks.length, 1);
@@ -416,6 +413,19 @@ contract RainDeployBroadcastClonePerNetworkTest is ZoltuDeployOrAdopt {
             abi.encodeWithSelector(LibRainDeployClone.CloneNetworkUndeclared.selector, PER_NETWORK_CLONE_POLYGON_CHAIN_ID)
         );
         deploy.externalBroadcastSuite(forkVm, suite, bothNetworks(), 1);
+    }
+
+    /// A release recording Arbitrum One alone, under an implementation the repo no longer uses and with nothing
+    /// declared, is broadcast to its recorded Arbitrum One alone.
+    function testBroadcastToTheRecordedSubsetUnderAMovedImplementation() external {
+        UpgradedPerNetworkCloneDeploy deploy = new UpgradedPerNetworkCloneDeploy();
+        vm.makePersistent(address(this));
+        vm.makePersistent(address(deploy));
+
+        DeploySuite memory suite = onlyFirstRecordedNetwork(deploy.externalSuiteByName("per-network-clone@0_0_1"));
+        CloneNetworks memory clones = abi.decode(LibRainDeployCloneMechanism.payload(suite), (CloneNetworks));
+        assertEq(clones.networks.length, 1);
+        assertNotEq(clones.implementation, upgradedPerNetworkClone().implementation);
 
         string[] memory networks = new string[](1);
         networks[0] = LibRainDeploy.ARBITRUM_ONE;
