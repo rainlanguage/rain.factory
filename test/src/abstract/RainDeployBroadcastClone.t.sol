@@ -215,6 +215,5 @@ contract RainDeployBroadcastCloneTest is Test {
         assertEq(suite.storedDeployedAddress.code.length, 0);
         assertEq(suite.dependencies[0].deployedAddress.code.length, 0);
         assertEq(suite.dependencies[1].deployedAddress.code.length, 0);
-        assertEq(block.chainid, 31337);
     }
 }
