@@ -8,9 +8,7 @@ import {DeployDependency, LibRainDeploy} from "rain-deploy-0.1.54/src/lib/LibRai
 import {LibRainDeployDeclaration} from "rain-deploy-0.1.54/src/lib/LibRainDeployDeclaration.sol";
 import {IConfigRegistryV5} from "rain-deploy-0.1.54/src/interface/IConfigRegistryV5.sol";
 import {LibConfigRegistryDeploy} from "rain-deploy-0.1.54/src/lib/LibConfigRegistryDeploy.sol";
-import {
-    RUNTIME_CODE as CONFIG_REGISTRY_RUNTIME_CODE
-} from "rain-deploy-0.1.54/src/generated/0_1_54/ConfigRegistry.sol";
+import {RUNTIME_CODE as CONFIG_REGISTRY_RUNTIME_CODE} from "rain-deploy-0.1.54/src/generated/0_1_54/ConfigRegistry.sol";
 import {CloneDeploy, LibRainDeployClone} from "../../../src/lib/LibRainDeployClone.sol";
 import {LibRainDeployCloneMechanism} from "../../../src/lib/LibRainDeployCloneMechanism.sol";
 import {MockCloneFactory} from "../../concrete/MockCloneFactory.sol";
