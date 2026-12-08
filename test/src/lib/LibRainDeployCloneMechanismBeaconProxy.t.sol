@@ -400,33 +400,6 @@ contract LibRainDeployCloneMechanismBeaconProxyTest is Test {
         }
     }
 
-    /// A per-network beacon proxy recording one network takes its declaration's other network in play at that
-    /// network's beacon proxy address, and takes nothing from a per-network clone declaration.
-    function testPerNetworkBeaconProxyTakesItsDeclaredUnrecordedNetworks() external {
-        BeaconProxyDeploy memory proxy = declaredBeaconProxy(true);
-        uint256[] memory chainIds = perNetworkCloneChainIds();
-        DeploySuite memory declaredSuite = suiteOf(proxy, chainIds);
-        DeploySuite memory release = firstNetworkOnly(declaredSuite);
-
-        DeploySuite memory onNetworks =
-            LibRainDeployCloneMechanism.withUnrecordedNetworks(release, declaredSuite, chainIds);
-        ChainDeploy[] memory networks = networksOf(onNetworks).networks;
-        assertEq(networks.length, 2);
-        assertEq(networks[0].chainId, chainIds[0]);
-        assertEq(networks[0].deployedAddress, beaconProxyAddressOn(proxy, chainIds[0]));
-        assertEq(networks[1].chainId, chainIds[1]);
-        assertEq(networks[1].data, perNetworkCloneInitData(chainIds[1]));
-        assertEq(networks[1].deployedAddress, beaconProxyAddressOn(proxy, chainIds[1]));
-
-        DeploySuite memory cloneDeclaration = suiteOf(proxy, chainIds);
-        cloneDeclaration.mechanismData =
-            abi.encode(CLONE_PER_NETWORK_MECHANISM, LibRainDeployCloneMechanism.payload(cloneDeclaration));
-        assertEq(
-            LibRainDeployCloneMechanism.withUnrecordedNetworks(release, cloneDeclaration, chainIds).mechanismData,
-            release.mechanismData
-        );
-    }
-
     /// A per-network beacon proxy takes an extended network held to that network's beacon proxy address.
     function testPerNetworkBeaconProxyTakesAnExtendedNetworkAtItsBeaconProxyAddress() external {
         BeaconProxyDeploy memory proxy = declaredBeaconProxy(true);
@@ -471,14 +444,12 @@ contract LibRainDeployCloneMechanismBeaconProxyTest is Test {
         string[] memory networks = new string[](2);
         networks[0] = LibRainDeploy.ARBITRUM_ONE;
         networks[1] = LibRainDeploy.POLYGON;
-        DeploySuite memory onNetworks =
-            LibRainDeployCloneMechanism.withUnrecordedNetworks(release, declaredSuite, chainIds);
         vm.expectRevert(
             abi.encodeWithSelector(
                 ExtendedNetworkUnfrozen.selector, release.suite, LibRainDeploy.POLYGON, polygonAddress
             )
         );
-        sDeploy.externalCheckNetworksFrozen(release, onNetworks, networks);
+        sDeploy.externalCheckNetworksFrozen(release, declaredSuite, networks);
     }
 
     /// A per-network beacon proxy deployed locally on one chain deploys only that network's proxy, and keeps its

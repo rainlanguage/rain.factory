@@ -22,7 +22,7 @@ import {
 import {LibExtendedNetworksFixture} from "../../lib/LibExtendedNetworksFixture.sol";
 
 /// @title LibRainDeployCloneOnChainChecksReleasedTest
-/// @notice `released` returns a copy of the release with the networks it declares, leaving `d.released` unchanged.
+/// @notice `released` returns a copy of the release as recorded, leaving `d.released` unchanged.
 contract LibRainDeployCloneOnChainChecksReleasedTest is Test {
     string constant KEY = "per-network-clone@0_0_1";
 

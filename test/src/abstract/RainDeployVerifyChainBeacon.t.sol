@@ -522,7 +522,6 @@ contract RainDeployVerifyChainBeaconTest is BeaconVerifyFixture, RainDeployVerif
         DeployDeclaration memory d = declaration();
         LibRainDeployBeaconResolution.resolveBeacons(d, networks);
         suite.networks = LibRainDeploy.networkNames(networks);
-        addDeclaredNetworks(d, suite, LibRainDeploy.networkChainIds(networks));
         return deriveDeployment(d, LibRainDeployDeclaration.emptyIndex(), suite);
     }
 
