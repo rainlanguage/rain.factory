@@ -66,11 +66,9 @@ contract RainDeployVerifyChainRegistryBeaconProxyTest is PerNetworkCloneBeaconVe
 
     function liveProxySuite() internal returns (DeploySuite memory) {
         RegistryBeaconProxyParams memory params = storedParams();
-        DeploySuite memory suite =
-        LibRainDeployCloneMechanism.registryBeaconProxyCandidate(
+        DeploySuite memory suite = LibRainDeployCloneMechanism.registryBeaconProxySuite(
             LibRegistryBeaconProxyTest.declared(PROXY_SUITE, params, LibRegistryBeaconProxyTest.runtimeOf(vm, params))
-        )
-        .snapshot;
+        );
         vm.etch(suite.storedDeployedAddress, suite.storedRuntimeCode);
         vm.makePersistent(suite.storedDeployedAddress);
         return suite;

@@ -241,7 +241,7 @@ contract LibRainDeployCloneSnapshotBeaconProxyTest is Test, RainDeploySuitesBase
         address factory = address(new MockBeaconProxyFactory());
         sExternalDeployments.push(LibExternalDeployments.deployedNow(factory));
         DeploySuite memory suite =
-        LibRainDeployCloneMechanism.beaconProxyCandidate(
+        LibRainDeployCloneMechanism.beaconProxySuite(
             LibBeaconProxyTest.declared(
                 "beacon-proxy",
                 factory,
@@ -252,8 +252,7 @@ contract LibRainDeployCloneSnapshotBeaconProxyTest is Test, RainDeploySuitesBase
                 LibBeaconProxyTest.runtimeOf(vm, beacon)
             ),
             perNetworkCloneChainIds()
-        )
-        .snapshot;
+        );
         suite.networks = declaration().networks;
         return suite;
     }
@@ -386,8 +385,7 @@ contract LibRainDeployCloneSnapshotBeaconProxyTest is Test, RainDeploySuitesBase
         returns (DeploySuite memory)
     {
         DeploySuite memory suite =
-        LibRainDeployCloneMechanism.cloneCandidate(perNetworkClone("per-network-clone", bytes32(uint256(4))), chainIds)
-        .snapshot;
+        LibRainDeployCloneMechanism.cloneSuite(perNetworkClone("per-network-clone", bytes32(uint256(4))), chainIds);
         suite.networks = networks;
         return suite;
     }

@@ -97,12 +97,11 @@ contract LibRainDeployCloneOnChainChecksBroadcastSeatTest is Test {
             );
         params.beaconPerNetwork[0].chainId = 42161;
         DeploySuite memory suite =
-        LibRainDeployCloneMechanism.registryBeaconProxyCandidate(
+        LibRainDeployCloneMechanism.registryBeaconProxySuite(
             LibRegistryBeaconProxyTest.declared(
                 "registry-beacon-proxy@0_0_1", params, LibRegistryBeaconProxyTest.runtimeOf(vm, params)
             )
-        )
-        .snapshot;
+        );
         return (params, suite);
     }
 
@@ -156,12 +155,11 @@ contract LibRainDeployCloneOnChainChecksBroadcastSeatTest is Test {
             params.beaconPerNetwork[i] = LibRegistryBeaconProxyTest.onNetwork(vm, params, chainIds[i], onChain);
         }
         DeploySuite memory suite =
-        LibRainDeployCloneMechanism.registryBeaconProxyCandidate(
+        LibRainDeployCloneMechanism.registryBeaconProxySuite(
             LibRegistryBeaconProxyTest.declared(
                 "registry-beacon-proxy@0_0_1", params, LibRegistryBeaconProxyTest.runtimeOf(vm, params)
             )
-        )
-        .snapshot;
+        );
         return (params, suite);
     }
 
@@ -199,12 +197,11 @@ contract LibRainDeployCloneOnChainChecksBroadcastSeatTest is Test {
         both[1] = LibRegistryBeaconProxyTest.onNetwork(vm, params, 8453, shared);
         params.beaconPerNetwork = both;
         DeploySuite memory suite =
-        LibRainDeployCloneMechanism.registryBeaconProxyCandidate(
+        LibRainDeployCloneMechanism.registryBeaconProxySuite(
             LibRegistryBeaconProxyTest.declared(
                 "registry-beacon-proxy@0_0_1", params, LibRegistryBeaconProxyTest.runtimeOf(vm, params)
             )
-        )
-        .snapshot;
+        );
         for (uint256 i = 0; i < both.length; i++) {
             vm.expectRevert(abi.encodeWithSelector(RegistryBeaconOwnedByDeployKey.selector, both[i].chainId, shared));
             this.checkRegistryBroadcastSeatOn(suite, both[i].chainId);

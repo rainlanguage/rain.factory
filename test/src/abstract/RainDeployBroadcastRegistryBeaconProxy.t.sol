@@ -53,11 +53,9 @@ contract RainDeployBroadcastRegistryBeaconProxyTest is Test {
             LibRegistryBeaconProxyTest.onNetwork(vm, params, ARBITRUM_ONE_CHAIN_ID, arbitrumBeacon);
         params.beaconPerNetwork[1] = LibRegistryBeaconProxyTest.onNetwork(vm, params, BASE_CHAIN_ID, baseBeacon);
         sParamsData = abi.encode(params);
-        DeploySuite memory suite =
-        LibRainDeployCloneMechanism.registryBeaconProxyCandidate(
+        DeploySuite memory suite = LibRainDeployCloneMechanism.registryBeaconProxySuite(
             LibRegistryBeaconProxyTest.declared(SUITE, params, LibRegistryBeaconProxyTest.runtimeOf(vm, params))
-        )
-        .snapshot;
+        );
         suite.networks = originOwnedCloneNetworks();
         sSuiteData = abi.encode(suite);
         DeployDependency[] memory declared = LibRegistryBeaconProxyTest.dependenciesOf(params);

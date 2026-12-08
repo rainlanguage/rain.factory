@@ -231,12 +231,11 @@ contract LibRainDeployCloneSnapshotRegistryBeaconProxyTest is Test, RainDeploySu
             sExternalDeployments.push(declared[i]);
         }
         DeploySuite memory suite =
-        LibRainDeployCloneMechanism.registryBeaconProxyCandidate(
+        LibRainDeployCloneMechanism.registryBeaconProxySuite(
             LibRegistryBeaconProxyTest.declared(
                 "registry-beacon-proxy", params, LibRegistryBeaconProxyTest.runtimeOf(vm, params)
             )
-        )
-        .snapshot;
+        );
         suite.networks = declaration().networks;
         return suite;
     }

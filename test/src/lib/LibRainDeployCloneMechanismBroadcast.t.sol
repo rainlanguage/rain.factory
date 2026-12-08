@@ -215,7 +215,7 @@ contract LibRainDeployCloneMechanismBroadcastTest is ZoltuDeployOrAdopt {
         address factory = address(new MockBeaconProxyFactory());
         sDeploy.addExternalDeployment(LibExternalDeployments.deployedNow(factory));
         DeploySuite memory suite =
-        LibRainDeployCloneMechanism.beaconProxyCandidate(
+        LibRainDeployCloneMechanism.beaconProxySuite(
             LibBeaconProxyTest.declared(
                 "owned-beacon-proxy",
                 factory,
@@ -226,8 +226,7 @@ contract LibRainDeployCloneMechanismBroadcastTest is ZoltuDeployOrAdopt {
                 LibBeaconProxyTest.runtimeOf(vm, beacon)
             ),
             perNetworkCloneChainIds()
-        )
-        .snapshot;
+        );
         suite.networks = arbitrumAndPolygon();
         return suite;
     }

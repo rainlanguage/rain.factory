@@ -7,7 +7,6 @@ import {Test} from "forge-std-1.17.0/src/Test.sol";
 import {Vm} from "forge-std-1.17.0/src/Vm.sol";
 import {UpgradeableBeacon} from "@openzeppelin-contracts-5.7.0/proxy/beacon/UpgradeableBeacon.sol";
 import {
-    DeployCandidate,
     DeployDeclaration,
     DeploySuite
 } from "rain-deploy-0.1.55/src/abstract/RainDeploySuitesBase.sol";
@@ -23,7 +22,6 @@ import {
 import {ChainDeploy} from "../../../src/lib/LibRainDeployExtendedNetworks.sol";
 import {
     BEACON_PROXY_ARTIFACT_PATH,
-    BEACON_PROXY_UNANCHORABLE_REASON,
     BeaconProxyDeploy,
     LibRainDeployBeaconProxy
 } from "../../../src/lib/LibRainDeployBeaconProxy.sol";
@@ -105,9 +103,9 @@ contract LibRainDeployCloneMechanismBeaconProxyTest is Test {
     function candidateOf(BeaconProxyDeploy memory proxy, uint256[] memory chainIds)
         internal
         view
-        returns (DeployCandidate memory)
+        returns (DeploySuite memory)
     {
-        return LibRainDeployCloneMechanism.beaconProxyCandidate(proxy, chainIds);
+        return LibRainDeployCloneMechanism.beaconProxySuite(proxy, chainIds);
     }
 
     /// @param proxy The declaration.
@@ -131,7 +129,7 @@ contract LibRainDeployCloneMechanismBeaconProxyTest is Test {
 
     /// @param data The one init data for every network, set beside per-network init data.
     /// @return The candidate over `perNetworkCloneChainIds()`.
-    function externalPerNetworkCandidateWithData(bytes memory data) external returns (DeployCandidate memory) {
+    function externalPerNetworkCandidateWithData(bytes memory data) external returns (DeploySuite memory) {
         BeaconProxyDeploy memory proxy = declaredBeaconProxy(true);
         proxy.data = data;
         return candidateOf(proxy, perNetworkCloneChainIds());
@@ -156,22 +154,21 @@ contract LibRainDeployCloneMechanismBeaconProxyTest is Test {
         BeaconProxyDeploy memory proxy = declaredBeaconProxy(false);
         CloneParams memory params =
             CloneParams({factory: proxy.factory, implementation: proxy.beacon, data: proxy.data, salt: proxy.salt});
-        DeployCandidate memory candidate = candidateOf(proxy, perNetworkCloneChainIds());
+        DeploySuite memory candidate = candidateOf(proxy, perNetworkCloneChainIds());
 
-        assertEq(candidate.snapshot.suite, proxy.suite);
-        assertEq(candidate.snapshot.creationCode, LibRainDeployBeaconProxy.beaconProxyCreationCode(proxy.beacon));
-        assertEq(candidate.snapshot.storedDeployedAddress, LibRainDeployBeaconProxy.beaconProxyDeployedAddress(params));
-        assertEq(candidate.snapshot.storedRuntimeCode, proxy.runtimeCode);
-        assertEq(candidate.snapshot.storedBytecodeHash, keccak256(proxy.runtimeCode));
-        assertEq(candidate.snapshot.artifactPath, BEACON_PROXY_ARTIFACT_PATH);
-        assertEq(LibRainDeployCloneMechanism.mechanismTag(candidate.snapshot.mechanismData), BEACON_PROXY_MECHANISM);
-        assertEq(candidate.snapshot.mechanismData, abi.encode(BEACON_PROXY_MECHANISM, abi.encode(params)));
-        assertEq(LibRainDeployCloneMechanism.payload(candidate.snapshot), abi.encode(params));
-        assertEq(candidate.snapshot.dependencies.length, 2);
-        assertEq(candidate.snapshot.dependencies[0].deployedAddress, proxy.factory);
-        assertEq(candidate.snapshot.dependencies[1].deployedAddress, proxy.beacon);
-        assertEq(candidate.unanchorableReason, BEACON_PROXY_UNANCHORABLE_REASON);
-        assertNotEq(candidate.snapshot.storedDeployedAddress, LibRainDeployClone.cloneDeployedAddress(params));
+        assertEq(candidate.suite, proxy.suite);
+        assertEq(candidate.creationCode, LibRainDeployBeaconProxy.beaconProxyCreationCode(proxy.beacon));
+        assertEq(candidate.storedDeployedAddress, LibRainDeployBeaconProxy.beaconProxyDeployedAddress(params));
+        assertEq(candidate.storedRuntimeCode, proxy.runtimeCode);
+        assertEq(candidate.storedBytecodeHash, keccak256(proxy.runtimeCode));
+        assertEq(candidate.artifactPath, BEACON_PROXY_ARTIFACT_PATH);
+        assertEq(LibRainDeployCloneMechanism.mechanismTag(candidate.mechanismData), BEACON_PROXY_MECHANISM);
+        assertEq(candidate.mechanismData, abi.encode(BEACON_PROXY_MECHANISM, abi.encode(params)));
+        assertEq(LibRainDeployCloneMechanism.payload(candidate), abi.encode(params));
+        assertEq(candidate.dependencies.length, 2);
+        assertEq(candidate.dependencies[0].deployedAddress, proxy.factory);
+        assertEq(candidate.dependencies[1].deployedAddress, proxy.beacon);
+        assertNotEq(candidate.storedDeployedAddress, LibRainDeployClone.cloneDeployedAddress(params));
     }
 
     /// A per-network beacon proxy candidate carries each network's init data and address, in the
@@ -179,20 +176,19 @@ contract LibRainDeployCloneMechanismBeaconProxyTest is Test {
     function testPerNetworkBeaconProxyCandidateDerivesEveryField() external {
         BeaconProxyDeploy memory proxy = declaredBeaconProxy(true);
         uint256[] memory chainIds = perNetworkCloneChainIds();
-        DeployCandidate memory candidate = candidateOf(proxy, chainIds);
+        DeploySuite memory candidate = candidateOf(proxy, chainIds);
 
         assertEq(
-            LibRainDeployCloneMechanism.mechanismTag(candidate.snapshot.mechanismData),
+            LibRainDeployCloneMechanism.mechanismTag(candidate.mechanismData),
             BEACON_PROXY_PER_NETWORK_MECHANISM
         );
-        assertEq(candidate.snapshot.storedDeployedAddress, address(0));
-        assertEq(candidate.snapshot.creationCode, LibRainDeployBeaconProxy.beaconProxyCreationCode(proxy.beacon));
-        assertEq(candidate.snapshot.storedRuntimeCode, proxy.runtimeCode);
-        assertEq(candidate.snapshot.artifactPath, BEACON_PROXY_ARTIFACT_PATH);
-        assertEq(candidate.unanchorableReason, BEACON_PROXY_UNANCHORABLE_REASON);
+        assertEq(candidate.storedDeployedAddress, address(0));
+        assertEq(candidate.creationCode, LibRainDeployBeaconProxy.beaconProxyCreationCode(proxy.beacon));
+        assertEq(candidate.storedRuntimeCode, proxy.runtimeCode);
+        assertEq(candidate.artifactPath, BEACON_PROXY_ARTIFACT_PATH);
 
-        CloneNetworks memory clones = networksOf(candidate.snapshot);
-        assertEq(candidate.snapshot.mechanismData, abi.encode(BEACON_PROXY_PER_NETWORK_MECHANISM, abi.encode(clones)));
+        CloneNetworks memory clones = networksOf(candidate);
+        assertEq(candidate.mechanismData, abi.encode(BEACON_PROXY_PER_NETWORK_MECHANISM, abi.encode(clones)));
         assertEq(clones.factory, proxy.factory);
         assertEq(clones.implementation, proxy.beacon);
         assertEq(clones.salt, proxy.salt);
