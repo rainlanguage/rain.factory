@@ -33,6 +33,10 @@ import {BeaconDeclaredTwice, BeaconOnUncheckedNetwork} from "./LibRainDeployBeac
 /// @param suite The declared key.
 error BeaconSuiteNotReleased(string suite);
 
+/// Thrown when a chain id is not among the declared networks.
+/// @param chainId The chain id.
+error ChainIdNotDeclared(uint256 chainId);
+
 /// A beacon with every suite it names resolved on its network.
 /// @param chainId The beacon's network.
 /// @param beacon The declaration, its `beacon` and `beaconCodeHash` derived when it names `beaconSuite`.
@@ -351,10 +355,11 @@ library LibRainDeployBeaconResolution {
     }
 
     function networkName(SupportedNetwork[] memory networks, uint256 chainId) internal pure returns (string memory) {
-        uint256 i = 0;
-        while (networks[i].chainId != chainId) {
-            i++;
+        for (uint256 i = 0; i < networks.length; i++) {
+            if (networks[i].chainId == chainId) {
+                return networks[i].name;
+            }
         }
-        return networks[i].name;
+        revert ChainIdNotDeclared(chainId);
     }
 }
