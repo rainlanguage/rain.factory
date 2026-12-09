@@ -7,7 +7,6 @@ import {UpgradeableBeacon} from "@openzeppelin-contracts-5.7.0/proxy/beacon/Upgr
 import {ConfigRegistry} from "rain-deploy-0.1.57/src/concrete/ConfigRegistry.sol";
 import {IConfigRegistryV5} from "rain-deploy-0.1.57/src/interface/IConfigRegistryV5.sol";
 import {DeployDependency, LibRainDeploy, NetworkDependency} from "rain-deploy-0.1.57/src/lib/LibRainDeploy.sol";
-import {LibRainDeployBeaconResolution} from "../../src/lib/LibRainDeployBeaconResolution.sol";
 import {TestCloneFactory} from "../../src/test/TestCloneFactory.sol";
 import {
     LibRainDeployRegistryBeaconProxy,
@@ -22,6 +21,8 @@ library LibRegistryBeaconProxyTest {
     address internal constant AUTHORITY =
         address(uint160(uint256(keccak256("rain.factory.test.registry-beacon-proxy.authority"))));
     bytes32 internal constant BEACON_NAME = keccak256("rain.factory.test.registry-beacon-proxy.beacon");
+    /// The network `runtimeOnChain` declares its dependencies on; generation does not read the name.
+    string internal constant GENERATED_ON = "generated-on";
 
     /// Binds `BEACON_NAME` under `AUTHORITY` in `registry` to `beacon`.
     /// @param vm The Vm instance to prank with.
@@ -256,33 +257,20 @@ library LibRegistryBeaconProxyTest {
     /// @param params The factory call.
     /// @return The proxy's runtime code.
     function runtimeOf(Vm vm, RegistryBeaconProxyParams memory params) internal returns (bytes memory) {
-        return LibRainDeployRegistryBeaconProxy.registryBeaconProxyRuntimeCodeOnNetwork(
-            vm,
-            params,
-            networkName(params.beaconPerNetwork[0].chainId),
-            params.beaconPerNetwork[0].chainId,
-            networkDependenciesOf(params)
-        );
+        return runtimeOnChain(vm, params, dependenciesOf(params), params.beaconPerNetwork[0].chainId);
     }
 
-    /// `params`'s proxy code on `chainId`, `dependencies` declared on every supported network.
+    /// `params`'s proxy code on `chainId`, `dependencies` declared on the one network it is generated for.
     function runtimeOnChain(
         Vm vm,
         RegistryBeaconProxyParams memory params,
         DeployDependency[] memory dependencies,
         uint256 chainId
     ) internal returns (bytes memory) {
+        string[] memory networks = new string[](1);
+        networks[0] = GENERATED_ON;
         return LibRainDeployRegistryBeaconProxy.registryBeaconProxyRuntimeCodeOnNetwork(
-                vm,
-                params,
-                networkName(chainId),
-                chainId,
-                LibRainDeploy.onNetworks(dependencies, LibRainDeploy.supportedNetworks())
-            );
-    }
-
-    /// @return The name rain-deploy's supported networks give `chainId`.
-    function networkName(uint256 chainId) internal pure returns (string memory) {
-        return LibRainDeployBeaconResolution.networkName(LibRainDeploy.supportedNetworkConfigs(), chainId);
+            vm, params, GENERATED_ON, chainId, LibRainDeploy.onNetworks(dependencies, networks)
+        );
     }
 }
