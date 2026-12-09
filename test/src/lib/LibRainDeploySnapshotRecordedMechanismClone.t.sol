@@ -36,7 +36,7 @@ import {
     BYTECODE_HASH as PER_NETWORK_BYTECODE_HASH,
     MECHANISM_DATA as PER_NETWORK_MECHANISM_DATA
 } from "../../fixture-mechanism-change/generated/0_0_3/MockCloneable.sol";
-import {LibMockCloneableReleased} from "../../fixture-mechanism-change/lib/LibMockCloneableReleased.sol";
+import {LibMockCloneableReleased} from "../../fixture-mechanism-change/generated/LibMockCloneableReleased.sol";
 
 /// @title LibRainDeploySnapshotRecordedMechanismCloneTest
 /// @notice One contract's legacy untagged records, cut under Zoltu, then as a clone, then per network, each read
@@ -44,7 +44,7 @@ import {LibMockCloneableReleased} from "../../fixture-mechanism-change/lib/LibMo
 contract LibRainDeploySnapshotRecordedMechanismCloneTest is Test {
     string constant RECORD_ROOT = "test/fixture-mechanism-change/generated";
 
-    string constant LIB_DIR = "test/fixture-mechanism-change/lib";
+    string constant LIB_DIR = RECORD_ROOT;
 
     string constant FRESH_LIB_DIR = "fixture-lib/recorded-mechanism-clone-libs";
 

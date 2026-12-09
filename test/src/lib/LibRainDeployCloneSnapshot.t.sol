@@ -214,7 +214,7 @@ contract LibRainDeployCloneSnapshotTest is Test, RainDeploySuitesBase {
         "    RUNTIME_CODE as PerNetworkClone_0_0_1_RUNTIME_CODE,\n"
         "    NETWORK_DEPENDENCIES as PerNetworkClone_0_0_1_NETWORK_DEPENDENCIES,\n"
         "    MECHANISM_DATA as PerNetworkClone_0_0_1_MECHANISM_DATA\n"
-        "} from \"../generated/0_0_1/PerNetworkClone.sol\";\n\n";
+        "} from \"./0_0_1/PerNetworkClone.sol\";\n\n";
 
     /// The entry a per-network clone release contributes.
     string constant EXPECTED_PER_NETWORK_ENTRY = "        suites[0] = DeploySuite({\n"
@@ -225,7 +225,7 @@ contract LibRainDeployCloneSnapshotTest is Test, RainDeploySuitesBase {
         "            storedRuntimeCode: PerNetworkClone_0_0_1_RUNTIME_CODE,\n"
         "            artifactPath: \"rain-factory/EIP1167Clone.sol:EIP1167Clone\",\n"
         "            dependencies: abi.decode(PerNetworkClone_0_0_1_NETWORK_DEPENDENCIES, (NetworkDependency[])),\n"
-        "            mechanismData: PerNetworkClone_0_0_1_MECHANISM_DATA,\n" "            networks: new string[](0),\n"
+        "            mechanismData: PerNetworkClone_0_0_1_MECHANISM_DATA,\n" "            networks: networks,\n"
         "            describedByMeta: \"\"\n" "        });\n";
 
     /// The committed `per-network-clone` record's path, as `frozenSnapshotPaths` spells it.
@@ -326,7 +326,7 @@ contract LibRainDeployCloneSnapshotTest is Test, RainDeploySuitesBase {
             emitted,
             string.concat(
                 generatedFilePrefix(),
-                "import {DeployDependency, DeploySuite} from \"",
+                "import {DeployDependency, DeploySuite, LibRainDeploy, NetworkDependency} from \"",
                 LibRainDeploySnapshot.derivedSuitesImportPath(vm),
                 "\";\n",
                 "import {CLONE_PER_NETWORK_MECHANISM} from \"../lib/LibRainDeployCloneMechanism.sol\";\n\n",

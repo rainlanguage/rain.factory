@@ -38,6 +38,10 @@ runs = 2048
 
 [fmt]
 line_length = 120
+# Byte-compared to the raw released-lib generator output, whose import lines can exceed line_length.
+ignore = [
+  "test/fixture-mechanism-change/generated/LibMockCloneableReleased.sol",
+]
 
 # Library repo: the ICloneable* interface surface, the Lib* logic that
 # implements it, and the clone and beacon-proxy deploy mechanisms that extend
