@@ -11,7 +11,7 @@ import {
     DeployMechanismHandler,
     DeploySuite
 } from "rain-deploy-0.1.57/src/abstract/RainDeploySuitesBase.sol";
-import {DeploySuiteIndex, LibRainDeployDeclaration} from "rain-deploy-0.1.57/src/lib/LibRainDeployDeclaration.sol";
+import {DeploySuiteIndex, LibRainDeployDeclaration, LocalDeployContext} from "rain-deploy-0.1.57/src/lib/LibRainDeployDeclaration.sol";
 import {ChainBeacon, LibRainDeployBeacon} from "./LibRainDeployBeacon.sol";
 import {
     BEACON_PROXY_MECHANISM,
@@ -118,12 +118,13 @@ library LibRainDeployCloneOnChainChecks {
         DeploySuiteIndex memory index,
         DeploySuite memory suite,
         address beacon,
-        uint256 chainId
+        uint256 chainId,
+        string memory network
     ) internal returns (BeaconProbe memory) {
         Vm vm = StdConstants.VM;
         uint256 snapshotId = vm.snapshotState();
         vm.chainId(chainId);
-        handlerOf(d, suite).deployLocallyOnChain(d, index, vm, suite);
+        handlerOf(d, suite).deployLocallyOnChain(LocalDeployContext({d: d, index: index, vm: vm, network: network}), suite);
         // slither-disable-next-line low-level-calls
         (bool ownerAnswered, bytes memory owner) = beacon.staticcall(abi.encodeCall(IERC5313.owner, ()));
         // slither-disable-next-line low-level-calls
