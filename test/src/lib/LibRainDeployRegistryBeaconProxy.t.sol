@@ -62,7 +62,7 @@ contract LibRainDeployRegistryBeaconProxyTest is Test {
         returns (bytes memory)
     {
         return LibRainDeployRegistryBeaconProxy.registryBeaconProxyRuntimeCodeOnNetwork(
-            vm, params, mockDependencies(params), chainId
+            vm, params, chainId
         );
     }
 
@@ -293,7 +293,7 @@ contract LibRainDeployRegistryBeaconProxyTest is Test {
             LibRegistryBeaconProxyTest.onlyOn(vm, params, block.chainid, beaconAt, address(implementation));
 
         bytes memory generated = LibRainDeployRegistryBeaconProxy.registryBeaconProxyRuntimeCodeOnNetwork(
-            vm, params, LibRegistryBeaconProxyTest.dependenciesOf(params), block.chainid
+            vm, params, block.chainid
         );
         assertEq(registryAt.code.length, 0, "registry left behind");
         assertEq(beaconAt.code.length, 0, "beacon left behind");
@@ -710,7 +710,7 @@ contract LibRainDeployRegistryBeaconProxyTest is Test {
             vm.warp(block.timestamp + 1);
             LibRegistryBeaconProxyTest.bind(vm, params.registry, beacons[i]);
             bytes memory simulated = LibRainDeployRegistryBeaconProxy.registryBeaconProxyRuntimeCodeOnNetwork(
-                vm, params, LibRegistryBeaconProxyTest.dependenciesOf(params), chainIds[i]
+                vm, params, chainIds[i]
             );
             address deployed = this.externalDeployStep(LibRainDeploy.ARBITRUM_ONE, DEPLOYER, abi.encode(params));
             assertEq(deployed, expected);

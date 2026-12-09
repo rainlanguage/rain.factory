@@ -247,7 +247,7 @@ library LibRegistryBeaconProxyTest {
     /// @return The proxy's runtime code.
     function runtimeOf(Vm vm, RegistryBeaconProxyParams memory params) internal returns (bytes memory) {
         return LibRainDeployRegistryBeaconProxy.registryBeaconProxyRuntimeCodeOnNetwork(
-            vm, params, dependenciesOf(params), params.beaconPerNetwork[0].chainId
+            vm, params, params.beaconPerNetwork[0].chainId
         );
     }
 }

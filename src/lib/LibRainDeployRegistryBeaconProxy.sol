@@ -31,9 +31,9 @@ struct RegistryBeaconOnNetwork {
     bytes32 codeHash;
     bytes32 proxyCodeHash;
     bytes proxyRuntimeCode;
-    /// The implementation the beacon serves on this chain, so a local deploy runs the real `initialize(data)`. MUST
-    /// be among the suite's dependencies, which carry its runtime code.
+    /// The implementation the beacon serves on this chain, so a local deploy runs the real `initialize(data)`.
     address implementation;
+    bytes implementationRuntimeCode;
 }
 
 /// One contract a repo deploys as a registry beacon proxy.
@@ -98,14 +98,10 @@ library LibRainDeployRegistryBeaconProxy {
     /// @param chainId The chain id.
     error RegistryBeaconProxyCodeNotDeclared(uint256 chainId);
 
-    /// Thrown when an implementation a beacon serves is not among the suite's dependencies with runtime code.
-    /// @param implementation The implementation.
-    error RegistryBeaconProxyImplementationUndeclared(address implementation);
-
-    /// Thrown when a local deploy finds no code at the implementation the current chain's beacon serves.
+    /// Thrown when a chain's entry declares empty implementation runtime code.
     /// @param chainId The chain id.
     /// @param implementation The implementation.
-    error RegistryBeaconProxyImplementationNotPlaced(uint256 chainId, address implementation);
+    error RegistryBeaconProxyImplementationCodeNotDeclared(uint256 chainId, address implementation);
 
     /// Thrown when a local deploy finds no code at the current chain's beacon.
     /// @param chainId The chain id.
@@ -166,13 +162,11 @@ library LibRainDeployRegistryBeaconProxy {
     /// `chainId`'s beacon serving `chainId`'s implementation, deploys the creation code, then reverts the local state.
     /// @param vm The Vm instance to etch with.
     /// @param params The proxy's factory call.
-    /// @param dependencies The suite's dependencies, holding `chainId`'s implementation.
     /// @param chainId The chain whose beacon to simulate.
     /// @return The proxy's runtime code.
     function registryBeaconProxyRuntimeCodeOnNetwork(
         Vm vm,
         RegistryBeaconProxyParams memory params,
-        DeployDependency[] memory dependencies,
         uint256 chainId
     ) internal returns (bytes memory) {
         // The entry's proxy code is what this generates, so it is not validated here.
@@ -182,25 +176,17 @@ library LibRainDeployRegistryBeaconProxy {
             params,
             onNetwork.beacon,
             onNetwork.implementation,
-            implementationRuntimeCode(dependencies, onNetwork.implementation)
+            implementationRuntimeCode(onNetwork)
         );
     }
 
-    /// @param dependencies A suite's dependencies.
-    /// @param implementation An implementation its beacons serve.
-    /// @return The implementation's runtime code, refusing `RegistryBeaconProxyImplementationUndeclared` unless
-    /// `dependencies` holds it with code.
-    function implementationRuntimeCode(DeployDependency[] memory dependencies, address implementation)
-        internal
-        pure
-        returns (bytes memory)
-    {
-        for (uint256 i = 0; i < dependencies.length; i++) {
-            if (dependencies[i].deployedAddress == implementation && dependencies[i].runtimeCode.length > 0) {
-                return dependencies[i].runtimeCode;
-            }
+    /// @param onNetwork A chain's entry.
+    /// @return Its implementation runtime code, refusing `RegistryBeaconProxyImplementationCodeNotDeclared` if empty.
+    function implementationRuntimeCode(RegistryBeaconOnNetwork memory onNetwork) internal pure returns (bytes memory) {
+        if (onNetwork.implementationRuntimeCode.length == 0) {
+            revert RegistryBeaconProxyImplementationCodeNotDeclared(onNetwork.chainId, onNetwork.implementation);
         }
-        revert RegistryBeaconProxyImplementationUndeclared(implementation);
+        return onNetwork.implementationRuntimeCode;
     }
 
     /// @param vm The Vm instance to etch with.
@@ -410,9 +396,9 @@ library LibRainDeployRegistryBeaconProxy {
     }
 
     /// `registryBeaconProxyDeployStep` without the broadcast: binds the current chain id's beacon in the registry,
-    /// constructs the proxy from its creation code, then runs `initialize(data)` as the factory. The beacon and its
-    /// implementation are dependencies, placed as constructed; `RegistryBeaconProxyBeaconNotPlaced` and
-    /// `RegistryBeaconProxyImplementationNotPlaced` refuse an empty one.
+    /// etches the entry's implementation runtime code, constructs the proxy from its creation code, then runs
+    /// `initialize(data)` as the factory. The beacon is a dependency, placed as constructed;
+    /// `RegistryBeaconProxyBeaconNotPlaced` refuses an empty one.
     function registryBeaconProxyDeployStepLocally(Vm vm, address, bytes memory paramsData) internal returns (address) {
         RegistryBeaconProxyParams memory params = abi.decode(paramsData, (RegistryBeaconProxyParams));
         RegistryBeaconOnNetwork memory onNetwork = beaconOnNetwork(params, block.chainid);
@@ -420,9 +406,7 @@ library LibRainDeployRegistryBeaconProxy {
         if (onNetwork.beacon.code.length == 0) {
             revert RegistryBeaconProxyBeaconNotPlaced(block.chainid, onNetwork.beacon);
         }
-        if (onNetwork.implementation.code.length == 0) {
-            revert RegistryBeaconProxyImplementationNotPlaced(block.chainid, onNetwork.implementation);
-        }
+        vm.etch(onNetwork.implementation, implementationRuntimeCode(onNetwork));
         registerBeaconLocally(vm, params, onNetwork.beacon);
         vm.etch(proxy, registryBeaconProxyCreationCode(params));
         // slither-disable-next-line low-level-calls
