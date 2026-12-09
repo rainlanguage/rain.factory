@@ -21,7 +21,7 @@ import {
     LibRainDeployClone
 } from "../../src/lib/LibRainDeployClone.sol";
 import {ChainDeploy} from "../../src/lib/LibRainDeployExtendedNetworks.sol";
-import {LibRainDeploy} from "rain-deploy-0.1.57/src/lib/LibRainDeploy.sol";
+import {LibRainDeploy, NetworkDependency} from "rain-deploy-0.1.57/src/lib/LibRainDeploy.sol";
 import {
     exampleCloneDependencies,
     exampleCloneFactory,
@@ -31,7 +31,7 @@ import {
 import {
     BYTECODE_HASH as PER_NETWORK_CLONE_BYTECODE_HASH,
     CREATION_CODE as PER_NETWORK_CLONE_CREATION_CODE,
-    DEPENDENCIES as PER_NETWORK_CLONE_DEPENDENCIES,
+    NETWORK_DEPENDENCIES as PER_NETWORK_CLONE_NETWORK_DEPENDENCIES,
     MECHANISM_DATA as PER_NETWORK_CLONE_MECHANISM_DATA,
     RUNTIME_CODE as PER_NETWORK_CLONE_RUNTIME_CODE
 } from "../fixture-clone-per-network-record/0_0_1/PerNetworkClone.sol";
@@ -186,7 +186,7 @@ function perNetworkCloneReleased() pure returns (DeploySuite[] memory) {
         storedBytecodeHash: PER_NETWORK_CLONE_BYTECODE_HASH,
         storedRuntimeCode: PER_NETWORK_CLONE_RUNTIME_CODE,
         artifactPath: CLONE_ARTIFACT_PATH,
-        dependencies: LibRainDeploy.onNetworks(PER_NETWORK_CLONE_DEPENDENCIES, LibRainDeploy.supportedNetworks()),
+        dependencies: abi.decode(PER_NETWORK_CLONE_NETWORK_DEPENDENCIES, (NetworkDependency[])),
         mechanismData: PER_NETWORK_CLONE_MECHANISM_DATA,
         networks: new string[](0),
         describedByMeta: ""
