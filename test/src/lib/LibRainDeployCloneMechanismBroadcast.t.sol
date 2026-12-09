@@ -460,13 +460,14 @@ contract LibRainDeployCloneMechanismBroadcastTest is ZoltuDeployOrAdopt {
             dependencies
         );
 
+        Vm forkVm = Vm(address(new LocalForkVm()));
         vm.expectRevert(
             abi.encodeWithSelector(
                 LibRainDeployClone.CloneDependencyUndeclared.selector,
                 exampleCloneDependencies()[undeclared].deployedAddress
             )
         );
-        sDeploy.externalDeployAndBroadcast(Vm(address(new LocalForkVm())), arbitrumAndPolygon(), 1, suite);
+        sDeploy.externalDeployAndBroadcast(forkVm, arbitrumAndPolygon(), 1, suite);
     }
 
     function testCloneUndeclaredFactoryReverts() external {
