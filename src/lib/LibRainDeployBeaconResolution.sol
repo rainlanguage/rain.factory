@@ -115,7 +115,7 @@ library LibRainDeployBeaconResolution {
         DerivedDeploy memory derived,
         address deployedAddress
     ) internal view {
-        LibRainDeploy.checkDeclaredDependencies(network, suite.dependencies);
+        LibRainDeploy.checkNetworkDependencies(network, suite.dependencies);
         LibRainDeploy.checkDeployedCode(network, deployedAddress, LibRainDeploy.derivedBytecodeHash(derived, chainId));
     }
 

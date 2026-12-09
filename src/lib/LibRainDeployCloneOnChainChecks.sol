@@ -22,7 +22,11 @@ import {
 } from "./LibRainDeployCloneMechanism.sol";
 import {LibRainDeployExtendedNetworks} from "./LibRainDeployExtendedNetworks.sol";
 import {ResolvedBeacon} from "./LibRainDeployBeaconResolution.sol";
-import {LibRainDeployRegistryBeaconProxy} from "./LibRainDeployRegistryBeaconProxy.sol";
+import {
+    LibRainDeployRegistryBeaconProxy,
+    RegistryBeaconProxyParams
+} from "./LibRainDeployRegistryBeaconProxy.sol";
+import {LibRainDeployClone} from "./LibRainDeployClone.sol";
 
 /// @param suite The beacon proxy suite.
 /// @param network The network.
@@ -137,6 +141,29 @@ library LibRainDeployCloneOnChainChecks {
         return probe;
     }
 
+    /// Requires what `suite` deploys on `network` among `network`'s dependencies.
+    function checkDependencies(DeploySuite memory suite, string memory network, uint256 chainId) internal pure {
+        if (LibRainDeployDeclaration.mechanismIdOf(suite) == REGISTRY_BEACON_PROXY_MECHANISM) {
+            RegistryBeaconProxyParams memory params = LibRainDeployCloneMechanism.registryBeaconProxyParams(suite);
+            LibRainDeployClone.checkDependencyDeclared(network, params.factory, suite.dependencies);
+            LibRainDeployClone.checkDependencyDeclared(network, params.registry, suite.dependencies);
+            // slither-disable-next-line unused-return
+            LibRainDeployRegistryBeaconProxy.implementationRuntimeCode(
+                network,
+                suite.dependencies,
+                LibRainDeployRegistryBeaconProxy.beaconOnNetwork(params, chainId).implementation
+            );
+        } else if (LibRainDeployCloneMechanism.isPerNetwork(suite)) {
+            LibRainDeployClone.checkCloneNetwork(
+                network, chainId, LibRainDeployCloneMechanism.cloneNetworks(suite), suite.dependencies
+            );
+        } else {
+            LibRainDeployClone.checkCloneDependencies(
+                network, LibRainDeployCloneMechanism.cloneParams(suite), suite.dependencies
+            );
+        }
+    }
+
     /// Beacon proxy suites: refuses `BeaconProxyBeaconUndeclared` when no beacon `checkNetworks` resolved on
     /// `chainId` is the proxy's beacon. Registry beacon proxy suites: `checkBeacon` on `network`, then refuses
     /// `RegistryBeaconOwnedByDeployKey` when a key the script remembers, the deploy key among them, owns the beacon.
@@ -147,6 +174,7 @@ library LibRainDeployCloneOnChainChecks {
         uint256 chainId,
         address
     ) internal view {
+        checkDependencies(suite, network, chainId);
         bytes32 id = LibRainDeployDeclaration.mechanismIdOf(suite);
         if (id == REGISTRY_BEACON_PROXY_MECHANISM) {
             LibRainDeployRegistryBeaconProxy.checkBeacon(
