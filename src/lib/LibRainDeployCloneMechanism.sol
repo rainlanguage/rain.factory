@@ -264,11 +264,13 @@ library LibRainDeployCloneMechanism {
         setLayerConfig(d, config);
     }
 
-    /// The layer's `checkDeclaration`: the declared beacons and the declared extended networks.
+    /// The layer's `checkDeclaration`: the declared beacons, the declared extended networks and every suite's
+    /// dependencies on its networks.
     /// @param d The declaration.
     function checkDeclaration(DeployDeclaration memory d) internal {
         LibRainDeployBeaconDeclarationChecks.checkDeclaration(d);
         LibRainDeployCloneOnChainChecks.checkDeclarationPerNetwork(d);
+        LibRainDeployCloneOnChainChecks.checkDeclarationDependencies(d);
     }
 
     function noDeclarationCheck(DeployDeclaration memory) internal pure {}
@@ -376,14 +378,16 @@ library LibRainDeployCloneMechanism {
     {
         SupportedNetwork[] memory configs = LibRainDeploy.declaredNetworkConfigs(suite.networks);
         uint256 chainId = 0;
+        bool found = false;
         for (uint256 i = 0; i < configs.length; i++) {
             if (keccak256(bytes(configs[i].name)) == keccak256(bytes(ctx.network))) {
                 chainId = configs[i].chainId;
+                found = true;
                 break;
             }
         }
         uint256[] memory recorded = addressChainIds(suite);
-        if (chainId == 0 || (recorded.length > 0 && !contains(recorded, chainId))) {
+        if (!found || (recorded.length > 0 && !contains(recorded, chainId))) {
             return address(0);
         }
         address deployed = deployedAddress(ctx.d, suite, chainId);
