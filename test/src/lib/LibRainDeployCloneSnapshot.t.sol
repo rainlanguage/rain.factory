@@ -213,8 +213,7 @@ contract LibRainDeployCloneSnapshotTest is Test, RainDeploySuitesBase {
         "    CREATION_CODE as PerNetworkClone_0_0_1_CREATION_CODE,\n"
         "    RUNTIME_CODE as PerNetworkClone_0_0_1_RUNTIME_CODE,\n"
         "    NETWORK_DEPENDENCIES as PerNetworkClone_0_0_1_NETWORK_DEPENDENCIES,\n"
-        "    MECHANISM_DATA as PerNetworkClone_0_0_1_MECHANISM_DATA\n"
-        "} from \"./0_0_1/PerNetworkClone.sol\";\n\n";
+        "    MECHANISM_DATA as PerNetworkClone_0_0_1_MECHANISM_DATA\n" "} from \"./0_0_1/PerNetworkClone.sol\";\n\n";
 
     /// The entry a per-network clone release contributes.
     string constant EXPECTED_PER_NETWORK_ENTRY = "        suites[0] = DeploySuite({\n"
