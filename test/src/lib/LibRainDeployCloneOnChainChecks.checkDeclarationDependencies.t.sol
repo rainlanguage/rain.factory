@@ -2,6 +2,7 @@
 // SPDX-FileCopyrightText: Copyright (c) 2020 Rain Open Source Software Ltd
 pragma solidity =0.8.25;
 
+import {LibRegistryBeaconProxyTest} from "../../lib/LibRegistryBeaconProxyTest.sol";
 import {Test} from "forge-std-1.17.0/src/Test.sol";
 import {DeployDeclaration, DeploySuite} from "rain-deploy-0.1.57/src/abstract/RainDeploySuitesBase.sol";
 import {DeployDependency, LibRainDeploy, NetworkDependency} from "rain-deploy-0.1.57/src/lib/LibRainDeploy.sol";
@@ -162,7 +163,7 @@ contract LibRainDeployCloneOnChainChecksCheckDeclarationDependenciesTest is Test
                 factory: exampleCloneFactory(),
                 registry: REGISTRY,
                 authority: AUTHORITY,
-                beaconName: bytes32("beacon"),
+                beaconName: LibRegistryBeaconProxyTest.BEACON_NAME,
                 beaconPerNetwork: beaconPerNetwork,
                 data: hex"",
                 salt: bytes32(uint256(3)),
