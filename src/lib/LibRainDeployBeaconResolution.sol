@@ -234,7 +234,7 @@ library LibRainDeployBeaconResolution {
         LibRainDeployBeacon.checkTransitionMigrations(chainId, beacon);
         resolved.chainId = chainId;
         resolved.beacon = beacon;
-        resolveImplementations(d, index, resolved, network);
+        resolveImplementations(d, index, resolved);
         if (bytes(beacon.beaconSuite).length != 0) {
             checkSeatedState(d, index, resolved, network, beaconIndex);
         }
@@ -248,8 +248,7 @@ library LibRainDeployBeaconResolution {
     function resolveImplementations(
         DeployDeclaration memory d,
         DeploySuiteIndex memory index,
-        ResolvedBeacon memory resolved,
-        string memory network
+        ResolvedBeacon memory resolved
     ) internal {
         uint256 states = resolved.beacon.transitions.length + 1;
         resolved.implementations = new DeploySuite[](states);
