@@ -164,9 +164,15 @@ contract LibRainDeployCloneMechanismBeaconProxyTest is Test {
         assertEq(LibRainDeployCloneMechanism.mechanismTag(declaredSuite.mechanismData), BEACON_PROXY_MECHANISM);
         assertEq(declaredSuite.mechanismData, abi.encode(BEACON_PROXY_MECHANISM, abi.encode(params)));
         assertEq(LibRainDeployCloneMechanism.payload(declaredSuite), abi.encode(params));
-        assertEq(declaredSuite.dependencies.length, 2);
-        assertEq(declaredSuite.dependencies[0].dependency.deployedAddress, proxy.factory);
-        assertEq(declaredSuite.dependencies[1].dependency.deployedAddress, proxy.beacon);
+        assertEq(abi.encode(declaredSuite.dependencies), abi.encode(proxy.dependencies));
+        string[] memory networks = LibRainDeploy.supportedNetworks();
+        assertEq(declaredSuite.dependencies.length, 2 * networks.length);
+        for (uint256 i = 0; i < networks.length; i++) {
+            assertEq(declaredSuite.dependencies[2 * i].network, networks[i]);
+            assertEq(declaredSuite.dependencies[2 * i].dependency.deployedAddress, proxy.factory);
+            assertEq(declaredSuite.dependencies[2 * i + 1].network, networks[i]);
+            assertEq(declaredSuite.dependencies[2 * i + 1].dependency.deployedAddress, proxy.beacon);
+        }
         assertNotEq(declaredSuite.storedDeployedAddress, LibRainDeployClone.cloneDeployedAddress(params));
     }
 
