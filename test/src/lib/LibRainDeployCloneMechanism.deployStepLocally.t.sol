@@ -100,7 +100,7 @@ contract LibRainDeployCloneMechanismDeployStepLocallyTest is Test {
             initDataPerNetwork: perNetwork,
             initData: initDataOf,
             salt: SALT,
-            dependencies: dependencies
+            dependencies: LibRainDeploy.onNetworks(dependencies, LibRainDeploy.supportedNetworks())
         });
     }
 

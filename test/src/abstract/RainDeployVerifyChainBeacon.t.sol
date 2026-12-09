@@ -542,7 +542,7 @@ contract RainDeployVerifyChainBeaconTest is BeaconVerifyFixture, RainDeployVerif
     function testSuiteWithAResolvedKeyButOtherDependenciesIsDerivedAfresh() external {
         sBeacons.declare(42161, declared("beacon-implementation@0_0_1", OWNER));
         DeploySuite memory other = releasedSuites()[0];
-        other.dependencies[0].runtimeCode = hex"03";
+        other.dependencies[0].dependency.runtimeCode = hex"03";
         vm.expectCall(LibRainDeploy.ZOLTU_FACTORY, type(MockDeployableV2).creationCode, 2);
         this.externalDeriveUnlessResolved(other, arbitrum());
     }

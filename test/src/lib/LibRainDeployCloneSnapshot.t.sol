@@ -103,7 +103,7 @@ contract LibRainDeployCloneSnapshotTest is Test, RainDeploySuitesBase {
         DeploySuite memory suite = exampleCloneReleaseSuite();
         assertEq(suite.storedDeployedAddress.code.length, 0);
         for (uint256 i = 0; i < suite.dependencies.length; i++) {
-            assertEq(suite.dependencies[i].deployedAddress.code.length, 0);
+            assertEq(suite.dependencies[i].dependency.deployedAddress.code.length, 0);
         }
 
         writeRecord(CLONE_RECORD_NO_RESIDUE_ROOT, EXAMPLE_CLONE_RELEASE_TAG, EXAMPLE_CLONE_RECORD_CONTRACT, suite);
@@ -112,7 +112,7 @@ contract LibRainDeployCloneSnapshotTest is Test, RainDeploySuitesBase {
 
         assertEq(suite.storedDeployedAddress.code.length, 0);
         for (uint256 i = 0; i < suite.dependencies.length; i++) {
-            assertEq(suite.dependencies[i].deployedAddress.code.length, 0);
+            assertEq(suite.dependencies[i].dependency.deployedAddress.code.length, 0);
         }
     }
 
@@ -412,7 +412,7 @@ contract LibRainDeployCloneSnapshotTest is Test, RainDeploySuitesBase {
             storedBytecodeHash: keccak256(runtimeCode),
             storedRuntimeCode: runtimeCode,
             artifactPath: CLONE_ARTIFACT_PATH,
-            dependencies: dependencies,
+            dependencies: LibRainDeploy.onNetworks(dependencies, LibRainDeploy.supportedNetworks()),
             mechanismData: abi.encode(CLONE_PER_NETWORK_MECHANISM, abi.encode(clones)),
             networks: networks,
             describedByMeta: ""

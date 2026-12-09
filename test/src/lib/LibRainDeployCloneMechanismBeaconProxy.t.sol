@@ -163,8 +163,8 @@ contract LibRainDeployCloneMechanismBeaconProxyTest is Test {
         assertEq(declaredSuite.mechanismData, abi.encode(BEACON_PROXY_MECHANISM, abi.encode(params)));
         assertEq(LibRainDeployCloneMechanism.payload(declaredSuite), abi.encode(params));
         assertEq(declaredSuite.dependencies.length, 2);
-        assertEq(declaredSuite.dependencies[0].deployedAddress, proxy.factory);
-        assertEq(declaredSuite.dependencies[1].deployedAddress, proxy.beacon);
+        assertEq(declaredSuite.dependencies[0].dependency.deployedAddress, proxy.factory);
+        assertEq(declaredSuite.dependencies[1].dependency.deployedAddress, proxy.beacon);
         assertNotEq(declaredSuite.storedDeployedAddress, LibRainDeployClone.cloneDeployedAddress(params));
     }
 
@@ -256,7 +256,7 @@ contract LibRainDeployCloneMechanismBeaconProxyTest is Test {
         }
         assertEq(deployed[0].code, suite.storedRuntimeCode);
         address beacon = abi.decode(LibRainDeployCloneMechanism.payload(suite), (CloneParams)).implementation;
-        assertEq(beacon.code, suite.dependencies[1].runtimeCode);
+        assertEq(beacon.code, suite.dependencies[1].dependency.runtimeCode);
         assertEq(vm.load(deployed[0], ERC1967Utils.BEACON_SLOT), bytes32(uint256(uint160(beacon))), "beacon slot");
     }
 
@@ -275,8 +275,8 @@ contract LibRainDeployCloneMechanismBeaconProxyTest is Test {
     /// one reading storage is reached: the frozen runtime code is placed at the derived address.
     function testBeaconProxyLocalDerivationNeverCallsTheFactory() external {
         DeploySuite memory suite = suiteOf(declaredBeaconProxy(false), perNetworkCloneChainIds());
-        address factory = suite.dependencies[0].deployedAddress;
-        suite.dependencies[0].runtimeCode = type(MockStorageReadingBeaconProxyFactory).runtimeCode;
+        address factory = suite.dependencies[0].dependency.deployedAddress;
+        suite.dependencies[0].dependency.runtimeCode = type(MockStorageReadingBeaconProxyFactory).runtimeCode;
         vm.expectCall(factory, bytes(""), 0);
         address[] memory deployed = sDeploy.externalDeployLocally(vm, suite);
         assertEq(deployed[0], suite.storedDeployedAddress);

@@ -71,7 +71,7 @@ contract LibRainDeployCloneMechanismConfigRegistryReadTest is Test {
             initDataPerNetwork: false,
             initData: LibRainDeployClone.noInitDataPerNetwork,
             salt: bytes32(uint256(7)),
-            dependencies: dependencies
+            dependencies: LibRainDeploy.onNetworks(dependencies, LibRainDeploy.supportedNetworks())
         });
         DeploySuite memory suite = LibRainDeployCloneMechanism.cloneSuite(clone, new uint256[](0));
         string[] memory networks = new string[](1);

@@ -155,7 +155,7 @@ contract RainDeployVerifyChainClonePerNetworkExtendedTest is
         sFirstNetworkOnly = true;
         DeploySuite memory release = declaration().released[0];
         assertGt(release.dependencies.length, 0);
-        vm.etch(release.dependencies[0].deployedAddress, hex"");
+        vm.etch(release.dependencies[0].dependency.deployedAddress, hex"");
         vm.expectRevert(
             abi.encodeWithSelector(
                 UnrecordedOnNetwork.selector, "per-network-clone@0_0_1", PER_NETWORK_CLONE_POLYGON_CHAIN_ID

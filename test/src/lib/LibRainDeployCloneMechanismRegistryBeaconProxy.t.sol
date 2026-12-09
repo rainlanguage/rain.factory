@@ -240,8 +240,8 @@ contract LibRainDeployCloneMechanismRegistryBeaconProxyTest is Test {
             LibRegistryBeaconProxyTest.declared(SUITE, params, runtimeCode)
         );
         suite.networks = perNetworkCloneNetworks();
-        suite.dependencies[0].runtimeCode = hex"fe";
-        suite.dependencies[1].runtimeCode = hex"fe";
+        suite.dependencies[0].dependency.runtimeCode = hex"fe";
+        suite.dependencies[1].dependency.runtimeCode = hex"fe";
 
         vm.expectCall(params.factory, bytes(""), 0);
         vm.expectCall(params.registry, bytes(""), 0);
@@ -255,8 +255,8 @@ contract LibRainDeployCloneMechanismRegistryBeaconProxyTest is Test {
     {
         RegistryBeaconProxyParams memory params = liveParams();
         DeploySuite memory suite = suiteOf(params);
-        suite.dependencies[0].runtimeCode = hex"fe";
-        suite.dependencies[1].runtimeCode = hex"fe";
+        suite.dependencies[0].dependency.runtimeCode = hex"fe";
+        suite.dependencies[1].dependency.runtimeCode = hex"fe";
 
         vm.chainId(137);
         vm.expectCall(params.factory, bytes(""), 0);
@@ -367,7 +367,7 @@ contract LibRainDeployCloneMechanismRegistryBeaconProxyTest is Test {
             DeployDependency[] memory kept = new DeployDependency[](declared.dependencies.length - 1);
             uint256 k = 0;
             for (uint256 i = 0; i < declared.dependencies.length; i++) {
-                if (declared.dependencies[i].deployedAddress != required[missing]) {
+                if (declared.dependencies[i].dependency.deployedAddress != required[missing]) {
                     kept[k] = declared.dependencies[i];
                     k++;
                 }

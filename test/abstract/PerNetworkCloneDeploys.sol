@@ -150,8 +150,8 @@ function perNetworkCloneReleaseAddresses() pure returns (address[] memory) {
 /// @param addresses Where its clone is live.
 function etchPerNetworkCloneRelease(Vm vm, DeploySuite memory release, address[] memory addresses) {
     for (uint256 i = 0; i < release.dependencies.length; i++) {
-        vm.etch(release.dependencies[i].deployedAddress, release.dependencies[i].runtimeCode);
-        vm.makePersistent(release.dependencies[i].deployedAddress);
+        vm.etch(release.dependencies[i].dependency.deployedAddress, release.dependencies[i].dependency.runtimeCode);
+        vm.makePersistent(release.dependencies[i].dependency.deployedAddress);
     }
     for (uint256 i = 0; i < addresses.length; i++) {
         vm.etch(addresses[i], release.storedRuntimeCode);

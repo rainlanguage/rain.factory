@@ -73,7 +73,7 @@ contract LibRainDeployCloneMechanismDependencyClosureTest is Test {
             storedBytecodeHash: keccak256(type(MockCloneable).runtimeCode),
             storedRuntimeCode: type(MockCloneable).runtimeCode,
             artifactPath: "test/concrete/MockCloneable.sol:MockCloneable",
-            dependencies: implementationDependencies,
+            dependencies: LibRainDeploy.onNetworks(implementationDependencies, LibRainDeploy.supportedNetworks()),
             mechanismData: LibRainDeployZoltuMechanism.mechanismData(),
             networks: perNetworkCloneNetworks(),
             describedByMeta: ""
@@ -104,7 +104,7 @@ contract LibRainDeployCloneMechanismDependencyClosureTest is Test {
             initDataPerNetwork: false,
             initData: LibRainDeployClone.noInitDataPerNetwork,
             salt: SALT,
-            dependencies: exampleCloneDependencies()
+            dependencies: exampleCloneNetworkDependencies()
         });
         DeploySuite memory suite = LibRainDeployCloneMechanism.cloneSuite(clone, new uint256[](0));
         suite.networks = perNetworkCloneNetworks();

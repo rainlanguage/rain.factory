@@ -64,7 +64,7 @@ contract LibRainDeployCloneMechanismDeployLocallyTest is Test {
             storedBytecodeHash: keccak256(runtimeCode),
             storedRuntimeCode: runtimeCode,
             artifactPath: CLONE_ARTIFACT_PATH,
-            dependencies: dependencies,
+            dependencies: LibRainDeploy.onNetworks(dependencies, LibRainDeploy.supportedNetworks()),
             mechanismData: abi.encode(CLONE_PER_NETWORK_MECHANISM, abi.encode(clones)),
             networks: networks,
             describedByMeta: ""

@@ -67,7 +67,7 @@ contract LibRainDeploySnapshotRecordedMechanismCloneTest is Test {
             storedBytecodeHash: bytes32(0),
             storedRuntimeCode: "",
             artifactPath: CLONE_ARTIFACT_PATH,
-            dependencies: new DeployDependency[](0),
+            dependencies: new NetworkDependency[](0),
             mechanismData: "",
             networks: new string[](0),
             describedByMeta: ""

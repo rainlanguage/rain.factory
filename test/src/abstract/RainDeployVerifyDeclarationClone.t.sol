@@ -45,7 +45,7 @@ contract RainDeployVerifyDeclarationCloneTest is RainDeployDeclarationChecks {
                 initDataPerNetwork: false,
                 initData: LibRainDeployClone.noInitDataPerNetwork,
                 salt: bytes32(uint256(1)),
-                dependencies: exampleCloneDependencies()
+                dependencies: exampleCloneNetworkDependencies()
             }),
             new uint256[](0)
         );

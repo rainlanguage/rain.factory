@@ -195,11 +195,11 @@ contract LibRainDeployRegistryBeaconProxyProxyCodeRecordTest is Test {
         DeploySuite memory suite = goodSuite();
         address implementation = threeChains().beaconPerNetwork[k].implementation;
         for (uint256 i = 0; i < suite.dependencies.length; i++) {
-            if (suite.dependencies[i].deployedAddress == implementation) {
+            if (suite.dependencies[i].dependency.deployedAddress == implementation) {
                 if (empty) {
-                    suite.dependencies[i].runtimeCode = "";
+                    suite.dependencies[i].dependency.runtimeCode = "";
                 } else {
-                    suite.dependencies[i].deployedAddress = address(0xDEAD);
+                    suite.dependencies[i].dependency.deployedAddress = address(0xDEAD);
                 }
             }
         }
@@ -225,8 +225,8 @@ contract LibRainDeployRegistryBeaconProxyProxyCodeRecordTest is Test {
         RegistryBeaconProxyParams memory params = threeChains();
         assertEq(suite.dependencies.length, 5, "dependencies");
         for (uint256 i = 0; i < 3; i++) {
-            assertEq(suite.dependencies[2 + i].deployedAddress, params.beaconPerNetwork[i].implementation, "address");
-            assertEq(suite.dependencies[2 + i].runtimeCode, type(MockCloneableV2).runtimeCode, "code");
+            assertEq(suite.dependencies[2 + i].dependency.deployedAddress, params.beaconPerNetwork[i].implementation, "address");
+            assertEq(suite.dependencies[2 + i].dependency.runtimeCode, type(MockCloneableV2).runtimeCode, "code");
         }
     }
 

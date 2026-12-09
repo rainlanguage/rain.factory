@@ -133,7 +133,7 @@ contract LibRainDeployCloneMechanismTest is Test {
             initDataPerNetwork: false,
             initData: LibRainDeployClone.noInitDataPerNetwork,
             salt: TEST_SALT,
-            dependencies: dependencies
+            dependencies: LibRainDeploy.onNetworks(dependencies, LibRainDeploy.supportedNetworks())
         });
     }
 
@@ -191,8 +191,8 @@ contract LibRainDeployCloneMechanismTest is Test {
         assertEq(LibRainDeployCloneMechanism.payload(declaredSuite), abi.encode(params));
         assertEq(declaredSuite.dependencies.length, clone.dependencies.length);
         for (uint256 i = 0; i < clone.dependencies.length; i++) {
-            assertEq(declaredSuite.dependencies[i].deployedAddress, clone.dependencies[i].deployedAddress);
-            assertEq(declaredSuite.dependencies[i].runtimeCode, clone.dependencies[i].runtimeCode);
+            assertEq(declaredSuite.dependencies[i].dependency.deployedAddress, clone.dependencies[i].dependency.deployedAddress);
+            assertEq(declaredSuite.dependencies[i].dependency.runtimeCode, clone.dependencies[i].dependency.runtimeCode);
         }
     }
 
@@ -249,7 +249,7 @@ contract LibRainDeployCloneMechanismTest is Test {
             storedBytecodeHash: keccak256(type(MockDeployable).runtimeCode),
             storedRuntimeCode: type(MockDeployable).runtimeCode,
             artifactPath: "test/concrete/MockDeployable.sol:MockDeployable",
-            dependencies: new DeployDependency[](0),
+            dependencies: new NetworkDependency[](0),
             mechanismData: LibRainDeployZoltuMechanism.mechanismData(),
             networks: perNetworkCloneNetworks(),
             describedByMeta: ""
@@ -338,7 +338,7 @@ contract LibRainDeployCloneMechanismTest is Test {
 
         DeploySuite memory clone = exampleCloneSuite();
         for (uint256 i = 0; i < clone.dependencies.length; i++) {
-            vm.etch(clone.dependencies[i].deployedAddress, clone.dependencies[i].runtimeCode);
+            vm.etch(clone.dependencies[i].dependency.deployedAddress, clone.dependencies[i].dependency.runtimeCode);
         }
         deployed = runDeployStep(clone);
         assertEq(deployed, clone.storedDeployedAddress);
@@ -367,8 +367,8 @@ contract LibRainDeployCloneMechanismTest is Test {
     /// formula derives is refused as a derivation mismatch.
     function testRealFactoryLandingOffTheFormulaIsADerivationMismatch() external {
         DeploySuite memory suite = exampleCloneSuite();
-        assertEq(suite.dependencies[0].deployedAddress, exampleCloneFactory());
-        suite.dependencies[0].runtimeCode = type(MockSaltShiftingCloneFactory).runtimeCode;
+        assertEq(suite.dependencies[0].dependency.deployedAddress, exampleCloneFactory());
+        suite.dependencies[0].dependency.runtimeCode = type(MockSaltShiftingCloneFactory).runtimeCode;
         CloneParams memory shifted = LibRainDeployCloneMechanism.cloneParams(suite);
         shifted.salt ^= bytes32(uint256(1));
         address elsewhere = LibRainDeployClone.cloneDeployedAddress(shifted);

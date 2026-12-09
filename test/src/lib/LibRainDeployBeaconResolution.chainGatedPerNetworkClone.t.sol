@@ -67,7 +67,7 @@ contract LibRainDeployBeaconResolutionChainGatedPerNetworkCloneTest is BeaconVer
             storedBytecodeHash: keccak256(runtimeCode),
             storedRuntimeCode: runtimeCode,
             artifactPath: CLONE_ARTIFACT_PATH,
-            dependencies: chainGatedDependencies(),
+            dependencies: LibRainDeploy.onNetworks(chainGatedDependencies(), LibRainDeploy.supportedNetworks()),
             mechanismData: abi.encode(CLONE_PER_NETWORK_MECHANISM, abi.encode(clones)),
             networks: networks,
             describedByMeta: ""

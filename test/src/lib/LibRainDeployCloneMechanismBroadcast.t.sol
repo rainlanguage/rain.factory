@@ -77,7 +77,7 @@ contract LibRainDeployCloneMechanismBroadcastTest is ZoltuDeployOrAdopt {
             storedBytecodeHash: codeHash,
             storedRuntimeCode: "",
             artifactPath: CLONE_ARTIFACT_PATH,
-            dependencies: dependencies,
+            dependencies: LibRainDeploy.onNetworks(dependencies, LibRainDeploy.supportedNetworks()),
             mechanismData: abi.encode(CLONE_MECHANISM, abi.encode(clone)),
             networks: arbitrumAndPolygon(),
             describedByMeta: ""
@@ -109,7 +109,7 @@ contract LibRainDeployCloneMechanismBroadcastTest is ZoltuDeployOrAdopt {
             storedBytecodeHash: bytes32(0),
             storedRuntimeCode: "",
             artifactPath: CLONE_ARTIFACT_PATH,
-            dependencies: exampleCloneDependencies(),
+            dependencies: exampleCloneNetworkDependencies(),
             mechanismData: abi.encode(CLONE_PER_NETWORK_MECHANISM, abi.encode(clones)),
             networks: arbitrumAndPolygon(),
             describedByMeta: ""
@@ -124,7 +124,7 @@ contract LibRainDeployCloneMechanismBroadcastTest is ZoltuDeployOrAdopt {
             storedBytecodeHash: bytes32(0),
             storedRuntimeCode: "",
             artifactPath: "test/concrete/MockCloneable.sol:MockCloneable",
-            dependencies: new DeployDependency[](0),
+            dependencies: new NetworkDependency[](0),
             mechanismData: LibRainDeployZoltuMechanism.mechanismData(),
             networks: arbitrumAndPolygon(),
             describedByMeta: ""
@@ -182,7 +182,7 @@ contract LibRainDeployCloneMechanismBroadcastTest is ZoltuDeployOrAdopt {
             storedBytecodeHash: implementation.codehash,
             storedRuntimeCode: implementation.code,
             artifactPath: "test/concrete/MockOriginOwnedCloneable.sol:MockOriginOwnedCloneable",
-            dependencies: new DeployDependency[](0),
+            dependencies: new NetworkDependency[](0),
             mechanismData: LibRainDeployZoltuMechanism.mechanismData(),
             networks: arbitrumAndPolygon(),
             describedByMeta: ""

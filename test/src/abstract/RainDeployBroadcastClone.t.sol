@@ -72,7 +72,7 @@ contract RainDeployBroadcastCloneTest is Test {
             storedBytecodeHash: keccak256(runtimeCode),
             storedRuntimeCode: runtimeCode,
             artifactPath: CLONE_ARTIFACT_PATH,
-            dependencies: dependencies,
+            dependencies: LibRainDeploy.onNetworks(dependencies, LibRainDeploy.supportedNetworks()),
             mechanismData: abi.encode(CLONE_PER_NETWORK_MECHANISM, abi.encode(clones)),
             networks: originOwnedCloneNetworks(),
             describedByMeta: ""
@@ -174,7 +174,7 @@ contract RainDeployBroadcastCloneTest is Test {
             storedBytecodeHash: keccak256(runtimeCode),
             storedRuntimeCode: runtimeCode,
             artifactPath: CLONE_ARTIFACT_PATH,
-            dependencies: dependencies,
+            dependencies: LibRainDeploy.onNetworks(dependencies, LibRainDeploy.supportedNetworks()),
             mechanismData: abi.encode(CLONE_MECHANISM, abi.encode(params)),
             networks: originOwnedCloneNetworks(),
             describedByMeta: ""
@@ -197,7 +197,7 @@ contract RainDeployBroadcastCloneTest is Test {
         DeploySuite memory suite = singleOriginOwnedCloneSuite(address(0xB0B));
         sDeploy.externalCheckSeatsNoDeployKey(forkVm(), suite, originOwnedCloneNetworks(), vm.addr(1));
         assertEq(suite.storedDeployedAddress.code.length, 0);
-        assertEq(suite.dependencies[0].deployedAddress.code.length, 0);
-        assertEq(suite.dependencies[1].deployedAddress.code.length, 0);
+        assertEq(suite.dependencies[0].dependency.deployedAddress.code.length, 0);
+        assertEq(suite.dependencies[1].dependency.deployedAddress.code.length, 0);
     }
 }
