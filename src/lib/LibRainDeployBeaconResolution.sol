@@ -12,7 +12,11 @@ import {
 } from "rain-deploy-0.1.57/src/abstract/RainDeploySuitesBase.sol";
 import {NoDerivedDeployment} from "rain-deploy-0.1.57/src/abstract/RainDeployVerifyBase.sol";
 import {DerivedDeploy, LibRainDeploy, SupportedNetwork} from "rain-deploy-0.1.57/src/lib/LibRainDeploy.sol";
-import {DeploySuiteIndex, LibRainDeployDeclaration, LocalDeployContext} from "rain-deploy-0.1.57/src/lib/LibRainDeployDeclaration.sol";
+import {
+    DeploySuiteIndex,
+    LibRainDeployDeclaration,
+    LocalDeployContext
+} from "rain-deploy-0.1.57/src/lib/LibRainDeployDeclaration.sol";
 import {ChainBeacon, DeployBeacon, LibRainDeployBeacon} from "./LibRainDeployBeacon.sol";
 import {LibRainDeployCloneMechanism} from "./LibRainDeployCloneMechanism.sol";
 import {

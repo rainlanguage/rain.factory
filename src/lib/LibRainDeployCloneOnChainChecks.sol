@@ -11,7 +11,11 @@ import {
     DeployMechanismHandler,
     DeploySuite
 } from "rain-deploy-0.1.57/src/abstract/RainDeploySuitesBase.sol";
-import {DeploySuiteIndex, LibRainDeployDeclaration, LocalDeployContext} from "rain-deploy-0.1.57/src/lib/LibRainDeployDeclaration.sol";
+import {
+    DeploySuiteIndex,
+    LibRainDeployDeclaration,
+    LocalDeployContext
+} from "rain-deploy-0.1.57/src/lib/LibRainDeployDeclaration.sol";
 import {ChainBeacon, LibRainDeployBeacon} from "./LibRainDeployBeacon.sol";
 import {
     BEACON_PROXY_MECHANISM,
@@ -22,10 +26,7 @@ import {
 } from "./LibRainDeployCloneMechanism.sol";
 import {LibRainDeployExtendedNetworks} from "./LibRainDeployExtendedNetworks.sol";
 import {ResolvedBeacon} from "./LibRainDeployBeaconResolution.sol";
-import {
-    LibRainDeployRegistryBeaconProxy,
-    RegistryBeaconProxyParams
-} from "./LibRainDeployRegistryBeaconProxy.sol";
+import {LibRainDeployRegistryBeaconProxy, RegistryBeaconProxyParams} from "./LibRainDeployRegistryBeaconProxy.sol";
 import {LibRainDeployClone} from "./LibRainDeployClone.sol";
 
 /// @param suite The beacon proxy suite.
@@ -124,7 +125,8 @@ library LibRainDeployCloneOnChainChecks {
         Vm vm = StdConstants.VM;
         uint256 snapshotId = vm.snapshotState();
         vm.chainId(chainId);
-        handlerOf(d, suite).deployLocallyOnChain(LocalDeployContext({d: d, index: index, vm: vm, network: network}), suite);
+        handlerOf(d, suite)
+            .deployLocallyOnChain(LocalDeployContext({d: d, index: index, vm: vm, network: network}), suite);
         // slither-disable-next-line low-level-calls
         (bool ownerAnswered, bytes memory owner) = beacon.staticcall(abi.encodeCall(IERC5313.owner, ()));
         // slither-disable-next-line low-level-calls
