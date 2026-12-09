@@ -11,7 +11,7 @@ import {
     MechanismUnclaimed,
     UnexpectedMechanismData
 } from "rain-deploy-0.1.57/src/abstract/RainDeploySuitesBase.sol";
-import {DeployDependency, LibRainDeploy, SupportedNetwork} from "rain-deploy-0.1.57/src/lib/LibRainDeploy.sol";
+import {DeployDependency, LibRainDeploy, NetworkDependency, SupportedNetwork} from "rain-deploy-0.1.57/src/lib/LibRainDeploy.sol";
 import {LibRainDeployDeclaration} from "rain-deploy-0.1.57/src/lib/LibRainDeployDeclaration.sol";
 import {LibRainDeploySnapshot} from "rain-deploy-0.1.57/src/lib/LibRainDeploySnapshot.sol";
 import {
@@ -56,6 +56,8 @@ import {
 } from "../../concrete/MockStorageReadingCloneable.sol";
 import {MockStorageSource} from "../../concrete/MockStorageSource.sol";
 import {LibExternalDeployments} from "../../lib/LibExternalDeployments.sol";
+import {LibLocalDeployContexts} from "../../lib/LibLocalDeployContexts.sol";
+import {LibNetworkDependencies} from "../../lib/LibNetworkDependencies.sol";
 import {
     PER_NETWORK_CLONE_ARBITRUM_ONE_ADMIN,
     PER_NETWORK_CLONE_POLYGON_ADMIN,
@@ -269,33 +271,24 @@ contract LibRainDeployCloneMechanismTest is Test {
         assertEq(deployed[0].code, suite.storedRuntimeCode);
     }
 
-    /// A clone's factory and implementation are what its address and code are functions of, so a
-    /// suite that does not declare either is refused before an address is derived from it — by the
-    /// address derivation and the local deploy alike.
+    /// A clone's factory and implementation are what its address and code are functions of, so a suite that does
+    /// not declare either on a network is refused by that network's on-chain checks.
     function testCloneSuiteMissingADeclaredDependencyIsRefused() external {
         DeploySuite memory suite = exampleCloneSuite();
-        DeployDependency[] memory declared = suite.dependencies;
-
-        suite.dependencies = new DeployDependency[](1);
-        suite.dependencies[0] = declared[1];
-        vm.expectRevert(
-            abi.encodeWithSelector(LibRainDeployClone.CloneDependencyUndeclared.selector, declared[0].deployedAddress)
-        );
-        sDeploy.externalDeployedAddresses(suite);
-        vm.expectRevert(
-            abi.encodeWithSelector(LibRainDeployClone.CloneDependencyUndeclared.selector, declared[0].deployedAddress)
-        );
-        sDeploy.externalDeployLocally(vm, suite);
-
-        suite.dependencies[0] = declared[0];
-        vm.expectRevert(
-            abi.encodeWithSelector(LibRainDeployClone.CloneDependencyUndeclared.selector, declared[1].deployedAddress)
-        );
-        sDeploy.externalDeployedAddresses(suite);
-        vm.expectRevert(
-            abi.encodeWithSelector(LibRainDeployClone.CloneDependencyUndeclared.selector, declared[1].deployedAddress)
-        );
-        sDeploy.externalDeployLocally(vm, suite);
+        NetworkDependency[] memory declared = suite.dependencies;
+        address[] memory dependencies = new address[](2);
+        dependencies[0] = exampleCloneFactory();
+        dependencies[1] = exampleCloneImplementation();
+        SupportedNetwork[] memory configs = LibRainDeploy.declaredNetworkConfigs(suite.networks);
+        for (uint256 i = 0; i < dependencies.length; i++) {
+            suite.dependencies = LibNetworkDependencies.without(declared, dependencies[i]);
+            for (uint256 j = 0; j < configs.length; j++) {
+                vm.expectRevert(
+                    abi.encodeWithSelector(LibRainDeployClone.CloneDependencyUndeclared.selector, dependencies[i])
+                );
+                sDeploy.externalCheckOnChain(suite, configs[j].name, configs[j].chainId, suite.storedDeployedAddress);
+            }
+        }
     }
 
     /// Mechanism data shorter than an id is claimed by neither the Zoltu nor the clone layer.
@@ -367,8 +360,12 @@ contract LibRainDeployCloneMechanismTest is Test {
     /// formula derives is refused as a derivation mismatch.
     function testRealFactoryLandingOffTheFormulaIsADerivationMismatch() external {
         DeploySuite memory suite = exampleCloneSuite();
-        assertEq(suite.dependencies[0].dependency.deployedAddress, exampleCloneFactory());
-        suite.dependencies[0].dependency.runtimeCode = type(MockSaltShiftingCloneFactory).runtimeCode;
+        suite.dependencies = LibNetworkDependencies.replacing(
+            suite.dependencies,
+            DeployDependency({
+                deployedAddress: exampleCloneFactory(), runtimeCode: type(MockSaltShiftingCloneFactory).runtimeCode
+            })
+        );
         CloneParams memory shifted = LibRainDeployCloneMechanism.cloneParams(suite);
         shifted.salt ^= bytes32(uint256(1));
         address elsewhere = LibRainDeployClone.cloneDeployedAddress(shifted);
@@ -624,9 +621,7 @@ contract LibRainDeployCloneMechanismTest is Test {
         address arbitrumAddress = exampleCloneAddress(abi.encode(PER_NETWORK_CLONE_ARBITRUM_ONE_ADMIN));
         address polygonAddress = exampleCloneAddress(abi.encode(PER_NETWORK_CLONE_POLYGON_ADMIN));
         vm.chainId(137);
-        LibRainDeployCloneMechanism.deployLocallyOnChain(
-            exampleExternalsOnly(), LibRainDeployDeclaration.emptyIndex(), vm, suite
-        );
+        LibRainDeployCloneMechanism.deployLocallyOnChain(LibLocalDeployContexts.onCurrentChain(exampleExternalsOnly(), LibRainDeployDeclaration.emptyIndex(), vm), suite);
         assertEq(suite.mechanismData, mechanismData);
         assertEq(polygonAddress.code, suite.storedRuntimeCode);
         assertEq(MockCloneable(polygonAddress).sInitData(), abi.encode(PER_NETWORK_CLONE_POLYGON_ADMIN));
@@ -637,7 +632,7 @@ contract LibRainDeployCloneMechanismTest is Test {
         DeploySuite memory suite = perNetworkSuite();
         vm.chainId(8453);
         vm.expectRevert(abi.encodeWithSelector(LibRainDeployClone.CloneNetworkUndeclared.selector, 8453));
-        sDeploy.externalDeployLocallyOnChain(vm, suite);
+        sDeploy.externalDeployLocallyOnChain(vm, LibRainDeploy.BASE, suite);
     }
 
     /// Networks sharing init data share an address, and that clone is deployed once without skipping a later network's own clone.

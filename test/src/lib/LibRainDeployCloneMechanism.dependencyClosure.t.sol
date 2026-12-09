@@ -15,10 +15,12 @@ import {DeploySuiteIndex, LibRainDeployDeclaration} from "rain-deploy-0.1.57/src
 import {LibRainDeployZoltuMechanism} from "rain-deploy-0.1.57/src/lib/LibRainDeployZoltuMechanism.sol";
 import {CloneDeploy, CloneParams, LibRainDeployClone} from "../../../src/lib/LibRainDeployClone.sol";
 import {LibRainDeployCloneMechanism} from "../../../src/lib/LibRainDeployCloneMechanism.sol";
+import {LibLocalDeployContexts} from "../../lib/LibLocalDeployContexts.sol";
 import {
     exampleCloneDependencies,
     exampleCloneFactory,
-    exampleCloneImplementation
+    exampleCloneImplementation,
+    exampleCloneNetworkDependencies
 } from "../../abstract/ExampleCloneDeploys.sol";
 import {
     PER_NETWORK_CLONE_ARBITRUM_ONE_CHAIN_ID,
@@ -52,9 +54,7 @@ contract LibRainDeployCloneMechanismDependencyClosureTest is Test {
     }
 
     function externalDeployLocallyOnChain(DeploySuite memory suite, DeployDependency memory reached) external {
-        LibRainDeployCloneMechanism.deployLocallyOnChain(
-            implementationReaching(reached), LibRainDeployDeclaration.emptyIndex(), vm, suite
-        );
+        LibRainDeployCloneMechanism.deployLocallyOnChain(LibLocalDeployContexts.onCurrentChain(implementationReaching(reached), LibRainDeployDeclaration.emptyIndex(), vm), suite);
     }
 
     /// The example factory as an external deployment and the example implementation as a Zoltu release that itself
@@ -212,14 +212,14 @@ contract LibRainDeployCloneMechanismDependencyClosureTest is Test {
         DeploySuiteIndex memory index = LibRainDeployDeclaration.emptyIndex();
 
         vm.chainId(PER_NETWORK_CLONE_ARBITRUM_ONE_CHAIN_ID);
-        LibRainDeployCloneMechanism.deployLocallyOnChain(d, index, vm, oneDataSuite());
+        LibRainDeployCloneMechanism.deployLocallyOnChain(LibLocalDeployContexts.onCurrentChain(d, index, vm), oneDataSuite());
         assertTrue(index.built);
         assertEq(index.suites.length, 1);
         uint256 builtSuites = index.suites.pointer();
         uint256 builtRecorded = index.recorded.pointer();
 
         vm.chainId(PER_NETWORK_CLONE_POLYGON_CHAIN_ID);
-        LibRainDeployCloneMechanism.deployLocallyOnChain(d, index, vm, perNetworkSuite());
+        LibRainDeployCloneMechanism.deployLocallyOnChain(LibLocalDeployContexts.onCurrentChain(d, index, vm), perNetworkSuite());
         assertEq(index.suites.pointer(), builtSuites);
         assertEq(index.recorded.pointer(), builtRecorded);
     }

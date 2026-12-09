@@ -7,7 +7,8 @@ import {Test} from "forge-std-1.17.0/src/Test.sol";
 import {Vm} from "forge-std-1.17.0/src/Vm.sol";
 import {UpgradeableBeacon} from "@openzeppelin-contracts-5.7.0/proxy/beacon/UpgradeableBeacon.sol";
 import {DeploySuite} from "rain-deploy-0.1.57/src/abstract/RainDeploySuitesBase.sol";
-import {DeployDependency, LibRainDeploy} from "rain-deploy-0.1.57/src/lib/LibRainDeploy.sol";
+import {DeployDependency, LibRainDeploy, SupportedNetwork} from "rain-deploy-0.1.57/src/lib/LibRainDeploy.sol";
+import {LibNetworkDependencies} from "../../lib/LibNetworkDependencies.sol";
 import {LibRainDeployZoltuMechanism} from "rain-deploy-0.1.57/src/lib/LibRainDeployZoltuMechanism.sol";
 import {ICloneableFactoryV7} from "../../../src/interface/ICloneableFactoryV7.sol";
 import {ICLONEABLE_V2_SUCCESS} from "../../../src/interface/ICloneableV2.sol";
@@ -240,8 +241,12 @@ contract LibRainDeployCloneMechanismRegistryBeaconProxyTest is Test {
             LibRegistryBeaconProxyTest.declared(SUITE, params, runtimeCode)
         );
         suite.networks = perNetworkCloneNetworks();
-        suite.dependencies[0].dependency.runtimeCode = hex"fe";
-        suite.dependencies[1].dependency.runtimeCode = hex"fe";
+        suite.dependencies = LibNetworkDependencies.replacing(
+            suite.dependencies, DeployDependency({deployedAddress: params.factory, runtimeCode: hex"fe"})
+        );
+        suite.dependencies = LibNetworkDependencies.replacing(
+            suite.dependencies, DeployDependency({deployedAddress: params.registry, runtimeCode: hex"fe"})
+        );
 
         vm.expectCall(params.factory, bytes(""), 0);
         vm.expectCall(params.registry, bytes(""), 0);
@@ -255,13 +260,17 @@ contract LibRainDeployCloneMechanismRegistryBeaconProxyTest is Test {
     {
         RegistryBeaconProxyParams memory params = liveParams();
         DeploySuite memory suite = suiteOf(params);
-        suite.dependencies[0].dependency.runtimeCode = hex"fe";
-        suite.dependencies[1].dependency.runtimeCode = hex"fe";
+        suite.dependencies = LibNetworkDependencies.replacing(
+            suite.dependencies, DeployDependency({deployedAddress: params.factory, runtimeCode: hex"fe"})
+        );
+        suite.dependencies = LibNetworkDependencies.replacing(
+            suite.dependencies, DeployDependency({deployedAddress: params.registry, runtimeCode: hex"fe"})
+        );
 
         vm.chainId(137);
         vm.expectCall(params.factory, bytes(""), 0);
         vm.expectCall(params.registry, bytes(""), 0);
-        sDeploy.externalDeployLocallyOnChain(vm, suite);
+        sDeploy.externalDeployLocallyOnChain(vm, LibRainDeploy.POLYGON, suite);
         assertEq(suite.storedDeployedAddress.code, suite.storedRuntimeCode);
         assertEq(
             vm.load(suite.storedDeployedAddress, ERC1967Utils.BEACON_SLOT),
@@ -275,7 +284,7 @@ contract LibRainDeployCloneMechanismRegistryBeaconProxyTest is Test {
         vm.expectRevert(abi.encodeWithSelector(CloneCreationCodeMismatch.selector, SUITE));
         sDeploy.externalDeployLocally(vm, suite);
         vm.expectRevert(abi.encodeWithSelector(CloneCreationCodeMismatch.selector, SUITE));
-        sDeploy.externalDeployLocallyOnChain(vm, suite);
+        sDeploy.externalDeployLocallyOnChain(vm, LibRainDeploy.POLYGON, suite);
     }
 
     function testRegistryBeaconProxyCreationCodeOverAnotherBindingIsRefused(address otherAddress, bytes32 otherName)
@@ -364,27 +373,16 @@ contract LibRainDeployCloneMechanismRegistryBeaconProxyTest is Test {
 
         for (uint256 missing = 0; missing < required.length; missing++) {
             DeploySuite memory suite = abi.decode(abi.encode(declared), (DeploySuite));
-            DeployDependency[] memory kept = new DeployDependency[](declared.dependencies.length - 1);
-            uint256 k = 0;
-            for (uint256 i = 0; i < declared.dependencies.length; i++) {
-                if (declared.dependencies[i].dependency.deployedAddress != required[missing]) {
-                    kept[k] = declared.dependencies[i];
-                    k++;
-                }
-            }
-            assertEq(k, declared.dependencies.length - 1);
-            suite.dependencies = kept;
+            suite.dependencies = LibNetworkDependencies.without(declared.dependencies, required[missing]);
+            assertEq(suite.dependencies.length, declared.dependencies.length - LibRainDeploy.supportedNetworks().length);
 
             bytes memory refusal =
                 abi.encodeWithSelector(LibRainDeployClone.CloneDependencyUndeclared.selector, required[missing]);
-            vm.expectRevert(refusal);
-            sDeploy.externalDeployedAddress(suite, 42161);
-            vm.expectRevert(refusal);
-            sDeploy.externalDeployStepData(suite, 42161);
-            vm.expectRevert(refusal);
-            sDeploy.externalDeployLocally(vm, suite);
-            vm.expectRevert(refusal);
-            sDeploy.externalDeployLocallyOnChain(vm, suite);
+            SupportedNetwork[] memory configs = LibRainDeploy.declaredNetworkConfigs(suite.networks);
+            for (uint256 i = 0; i < configs.length; i++) {
+                vm.expectRevert(refusal);
+                sDeploy.externalCheckOnChain(suite, configs[i].name, configs[i].chainId, suite.storedDeployedAddress);
+            }
         }
     }
 }

@@ -3,14 +3,16 @@
 pragma solidity =0.8.25;
 
 import {Test} from "forge-std-1.17.0/src/Test.sol";
-import {DeployDependency, LibRainDeploy} from "rain-deploy-0.1.57/src/lib/LibRainDeploy.sol";
+import {LibRainDeploy, NetworkDependency} from "rain-deploy-0.1.57/src/lib/LibRainDeploy.sol";
 import {CloneNetworks, CloneParams, LibRainDeployClone} from "../../../src/lib/LibRainDeployClone.sol";
 import {ChainDeploy} from "../../../src/lib/LibRainDeployExtendedNetworks.sol";
 import {
     exampleCloneDependencies,
     exampleCloneFactory,
-    exampleCloneImplementation
+    exampleCloneImplementation,
+    exampleCloneNetworkDependencies
 } from "../../abstract/ExampleCloneDeploys.sol";
+import {LibNetworkDependencies} from "../../lib/LibNetworkDependencies.sol";
 
 /// @title LibRainDeployClonePerNetworkTest Tests for `LibRainDeployClone`'s per-network checks and
 /// entry resolution.
@@ -62,12 +64,21 @@ contract LibRainDeployClonePerNetworkTest is Test {
     }
 
     /// @param clones The per-network clone.
+    function externalCheckCloneNetworks(CloneNetworks memory clones) external pure {
+        LibRainDeployClone.checkCloneNetworks(clones);
+    }
+
+    /// @param network The network checked.
+    /// @param chainId Its chain id.
+    /// @param clones The per-network clone.
     /// @param dependencies The dependencies declared beside it.
-    function externalCheckCloneNetworks(CloneNetworks memory clones, DeployDependency[] memory dependencies)
-        external
-        pure
-    {
-        LibRainDeployClone.checkCloneNetworks(clones, dependencies);
+    function externalCheckCloneNetwork(
+        string memory network,
+        uint256 chainId,
+        CloneNetworks memory clones,
+        NetworkDependency[] memory dependencies
+    ) external pure {
+        LibRainDeployClone.checkCloneNetwork(network, chainId, clones, dependencies);
     }
 
     /// @param clones The per-network clone.
@@ -86,7 +97,7 @@ contract LibRainDeployClonePerNetworkTest is Test {
 
     /// A well-formed per-network clone passes.
     function testCheckCloneNetworksAcceptsDistinctChainIds() external view {
-        this.externalCheckCloneNetworks(exampleCloneNetworks(), exampleCloneDependencies());
+        this.externalCheckCloneNetworks(exampleCloneNetworks());
     }
 
     /// A per-network clone naming no network is refused.
@@ -94,7 +105,7 @@ contract LibRainDeployClonePerNetworkTest is Test {
         CloneNetworks memory clones =
             cloneNetworks(exampleCloneFactory(), exampleCloneImplementation(), new uint256[](0));
         vm.expectRevert(abi.encodeWithSelector(LibRainDeployClone.NoCloneNetworks.selector));
-        this.externalCheckCloneNetworks(clones, exampleCloneDependencies());
+        this.externalCheckCloneNetworks(clones);
     }
 
     /// A chain id named twice is refused, naming it — including when the repeat is not next to the
@@ -107,17 +118,39 @@ contract LibRainDeployClonePerNetworkTest is Test {
         chainIds[2] = 137;
         CloneNetworks memory clones = cloneNetworks(exampleCloneFactory(), exampleCloneImplementation(), chainIds);
         vm.expectRevert(abi.encodeWithSelector(LibRainDeployClone.DuplicateCloneNetwork.selector, 137));
-        this.externalCheckCloneNetworks(clones, exampleCloneDependencies());
+        this.externalCheckCloneNetworks(clones);
     }
 
-    /// The factory and the implementation MUST be declared dependencies, as for a uniform clone.
-    function testCheckCloneNetworksRefusesAnUndeclaredDependency() external {
-        DeployDependency[] memory onlyFactory = new DeployDependency[](1);
-        onlyFactory[0] = exampleCloneDependencies()[0];
+    /// The factory and the implementation MUST be declared dependencies on each network, as for a uniform clone.
+    function testCheckCloneNetworkRefusesAnUndeclaredDependency() external {
+        NetworkDependency[] memory onlyFactory =
+            LibNetworkDependencies.without(exampleCloneNetworkDependencies(), exampleCloneImplementation());
         vm.expectRevert(
             abi.encodeWithSelector(LibRainDeployClone.CloneDependencyUndeclared.selector, exampleCloneImplementation())
         );
-        this.externalCheckCloneNetworks(exampleCloneNetworks(), onlyFactory);
+        this.externalCheckCloneNetwork(LibRainDeploy.ARBITRUM_ONE, 42161, exampleCloneNetworks(), onlyFactory);
+        vm.expectRevert(
+            abi.encodeWithSelector(LibRainDeployClone.CloneDependencyUndeclared.selector, exampleCloneImplementation())
+        );
+        this.externalCheckCloneNetwork(LibRainDeploy.POLYGON, 137, exampleCloneNetworks(), onlyFactory);
+    }
+
+    /// Each network's clone is checked against that network's dependencies only: the implementation declared on
+    /// Arbitrum One alone passes there and is refused on Polygon.
+    function testCheckCloneNetworkRefusesADependencyDeclaredOnlyOnAnotherNetwork() external {
+        NetworkDependency[] memory dependencies = new NetworkDependency[](3);
+        dependencies[0] =
+            NetworkDependency({network: LibRainDeploy.ARBITRUM_ONE, dependency: exampleCloneDependencies()[0]});
+        dependencies[1] =
+            NetworkDependency({network: LibRainDeploy.ARBITRUM_ONE, dependency: exampleCloneDependencies()[1]});
+        dependencies[2] = NetworkDependency({network: LibRainDeploy.POLYGON, dependency: exampleCloneDependencies()[0]});
+        assertEq(exampleCloneDependencies()[1].deployedAddress, exampleCloneImplementation());
+
+        this.externalCheckCloneNetwork(LibRainDeploy.ARBITRUM_ONE, 42161, exampleCloneNetworks(), dependencies);
+        vm.expectRevert(
+            abi.encodeWithSelector(LibRainDeployClone.CloneDependencyUndeclared.selector, exampleCloneImplementation())
+        );
+        this.externalCheckCloneNetwork(LibRainDeploy.POLYGON, 137, exampleCloneNetworks(), dependencies);
     }
 
     /// Every entry is found by its chain id, not only the first, and a chain id with no entry is

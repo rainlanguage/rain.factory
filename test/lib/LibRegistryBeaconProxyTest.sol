@@ -9,9 +9,9 @@ import {IConfigRegistryV5} from "rain-deploy-0.1.57/src/interface/IConfigRegistr
 import {
     DeployDependency,
     LibRainDeploy,
-    NetworkDependency,
-    SupportedNetwork
+    NetworkDependency
 } from "rain-deploy-0.1.57/src/lib/LibRainDeploy.sol";
+import {LibRainDeployBeaconResolution} from "../../src/lib/LibRainDeployBeaconResolution.sol";
 import {TestCloneFactory} from "../../src/test/TestCloneFactory.sol";
 import {
     LibRainDeployRegistryBeaconProxy,
@@ -230,17 +230,6 @@ library LibRegistryBeaconProxyTest {
         return LibRainDeploy.onNetworks(dependenciesOf(params), LibRainDeploy.supportedNetworks());
     }
 
-    /// @return The name rain-deploy's supported networks give `chainId`.
-    function networkOf(uint256 chainId) internal pure returns (string memory) {
-        SupportedNetwork[] memory configs = LibRainDeploy.supportedNetworkConfigs();
-        for (uint256 i = 0; i < configs.length; i++) {
-            if (configs[i].chainId == chainId) {
-                return configs[i].name;
-            }
-        }
-        revert("unsupported chain id");
-    }
-
     /// `params` declared, its `networkDependenciesOf` its dependencies.
     /// @param suite The suite key.
     /// @param params The factory call.
@@ -274,9 +263,30 @@ library LibRegistryBeaconProxyTest {
         return LibRainDeployRegistryBeaconProxy.registryBeaconProxyRuntimeCodeOnNetwork(
             vm,
             params,
-            networkOf(params.beaconPerNetwork[0].chainId),
+            networkName(params.beaconPerNetwork[0].chainId),
             params.beaconPerNetwork[0].chainId,
             networkDependenciesOf(params)
         );
+    }
+
+    /// `params`'s proxy code on `chainId`, `dependencies` declared on every supported network.
+    function runtimeOnChain(
+        Vm vm,
+        RegistryBeaconProxyParams memory params,
+        DeployDependency[] memory dependencies,
+        uint256 chainId
+    ) internal returns (bytes memory) {
+        return LibRainDeployRegistryBeaconProxy.registryBeaconProxyRuntimeCodeOnNetwork(
+            vm,
+            params,
+            networkName(chainId),
+            chainId,
+            LibRainDeploy.onNetworks(dependencies, LibRainDeploy.supportedNetworks())
+        );
+    }
+
+    /// @return The name rain-deploy's supported networks give `chainId`.
+    function networkName(uint256 chainId) internal pure returns (string memory) {
+        return LibRainDeployBeaconResolution.networkName(LibRainDeploy.supportedNetworkConfigs(), chainId);
     }
 }

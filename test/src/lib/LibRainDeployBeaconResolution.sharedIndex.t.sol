@@ -2,10 +2,9 @@
 // SPDX-FileCopyrightText: Copyright (c) 2020 Rain Open Source Software Ltd
 pragma solidity =0.8.25;
 
-import {Vm} from "forge-std-1.17.0/src/Vm.sol";
 import {DeployDeclaration, DeploySuite} from "rain-deploy-0.1.57/src/abstract/RainDeploySuitesBase.sol";
 import {LibRainDeploy} from "rain-deploy-0.1.57/src/lib/LibRainDeploy.sol";
-import {DeploySuiteIndex} from "rain-deploy-0.1.57/src/lib/LibRainDeployDeclaration.sol";
+import {DeploySuiteIndex, LocalDeployContext} from "rain-deploy-0.1.57/src/lib/LibRainDeployDeclaration.sol";
 import {
     LibRainDeployZoltuMechanism,
     ZOLTU_MECHANISM_ID
@@ -76,27 +75,17 @@ contract LibRainDeployBeaconResolutionSharedIndexTest is BeaconVerifyFixture {
         });
     }
 
-    function sightedDeployLocally(
-        DeployDeclaration memory d,
-        DeploySuiteIndex memory index,
-        Vm localVm,
-        DeploySuite memory suite
-    ) internal returns (address[] memory) {
-        bool builtBefore = index.built;
-        address[] memory deployed = LibRainDeployZoltuMechanism.deployLocally(d, index, localVm, suite);
-        sight(false, index, builtBefore);
+    function sightedDeployLocally(LocalDeployContext memory ctx, DeploySuite memory suite) internal returns (address) {
+        bool builtBefore = ctx.index.built;
+        address deployed = LibRainDeployZoltuMechanism.deployLocally(ctx, suite);
+        sight(false, ctx.index, builtBefore);
         return deployed;
     }
 
-    function sightedDeployLocallyOnChain(
-        DeployDeclaration memory d,
-        DeploySuiteIndex memory index,
-        Vm localVm,
-        DeploySuite memory suite
-    ) internal {
-        bool builtBefore = index.built;
-        LibRainDeployZoltuMechanism.deployLocallyOnChain(d, index, localVm, suite);
-        sight(true, index, builtBefore);
+    function sightedDeployLocallyOnChain(LocalDeployContext memory ctx, DeploySuite memory suite) internal {
+        bool builtBefore = ctx.index.built;
+        LibRainDeployZoltuMechanism.deployLocallyOnChain(ctx, suite);
+        sight(true, ctx.index, builtBefore);
     }
 
     function testResolvingBeaconsAcrossNetworksBuildsOneSharedIndexOnce() external {

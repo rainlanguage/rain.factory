@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: Copyright (c) 2020 Rain Open Source Software Ltd
 pragma solidity =0.8.25;
 
-import {DeployDependency, LibRainDeploy} from "rain-deploy-0.1.57/src/lib/LibRainDeploy.sol";
+import {DeployDependency, LibRainDeploy, NetworkDependency} from "rain-deploy-0.1.57/src/lib/LibRainDeploy.sol";
 import {
     CLONE_ARTIFACT_PATH,
     CloneNetworks,
@@ -36,7 +36,8 @@ import {perNetworkCloneChainIds} from "../../abstract/PerNetworkCloneDeploys.sol
 import {
     exampleCloneDependencies,
     exampleCloneFactory,
-    exampleCloneImplementation
+    exampleCloneImplementation,
+    exampleCloneNetworkDependencies
 } from "../../abstract/ExampleCloneDeploys.sol";
 import {ExampleCloneDeploy} from "../../concrete/ExampleCloneDeploy.sol";
 import {ZoltuDeployOrAdopt} from "../../abstract/ZoltuDeployOrAdopt.sol";

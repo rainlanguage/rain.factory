@@ -9,7 +9,7 @@ import {
     DeployMechanismHandler,
     DeploySuite
 } from "rain-deploy-0.1.57/src/abstract/RainDeploySuitesBase.sol";
-import {LibRainDeploy} from "rain-deploy-0.1.57/src/lib/LibRainDeploy.sol";
+import {LibRainDeploy, NetworkDependency} from "rain-deploy-0.1.57/src/lib/LibRainDeploy.sol";
 import {LibRainDeployDeclaration} from "rain-deploy-0.1.57/src/lib/LibRainDeployDeclaration.sol";
 import {LibRainDeploySnapshot} from "rain-deploy-0.1.57/src/lib/LibRainDeploySnapshot.sol";
 import {
@@ -116,7 +116,7 @@ contract LibRainDeploySnapshotRecordedMechanismCloneTest is Test {
     /// Every entry of the committed lib resolves to its release's own mechanism and derives its recorded address.
     function testEveryEntryIsItsReleasesOwnMechanism() external view {
         DeployDeclaration memory d = declaration();
-        DeploySuite[] memory suites = LibMockCloneableReleased.releasedSuites();
+        DeploySuite[] memory suites = LibMockCloneableReleased.releasedSuites(LibRainDeploy.supportedNetworks());
         assertEq(suites.length, 3);
 
         assertEq(suites[0].suite, "mock-cloneable@0_0_1");

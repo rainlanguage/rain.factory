@@ -11,6 +11,7 @@ import {LibConfigRegistryDeploy} from "rain-deploy-0.1.57/src/generated/LibConfi
 import {RUNTIME_CODE as CONFIG_REGISTRY_RUNTIME_CODE} from "rain-deploy-0.1.57/src/generated/0_1_54/ConfigRegistry.sol";
 import {CloneDeploy, LibRainDeployClone} from "../../../src/lib/LibRainDeployClone.sol";
 import {LibRainDeployCloneMechanism} from "../../../src/lib/LibRainDeployCloneMechanism.sol";
+import {LibLocalDeployContexts} from "../../lib/LibLocalDeployContexts.sol";
 import {MockCloneFactory} from "../../concrete/MockCloneFactory.sol";
 import {MockRegistryReadingCloneable} from "../../concrete/MockRegistryReadingCloneable.sol";
 import {LibExternalDeployments} from "../../lib/LibExternalDeployments.sol";
@@ -31,9 +32,7 @@ contract LibRainDeployCloneMechanismConfigRegistryReadTest is Test {
     }
 
     function externalDeployLocallyOnChain(DeploySuite memory suite) external {
-        LibRainDeployCloneMechanism.deployLocallyOnChain(
-            declaration(), LibRainDeployDeclaration.emptyIndex(), vm, suite
-        );
+        LibRainDeployCloneMechanism.deployLocallyOnChain(LibLocalDeployContexts.onCurrentChain(declaration(), LibRainDeployDeclaration.emptyIndex(), vm), suite);
     }
 
     function declaration() internal pure returns (DeployDeclaration memory) {

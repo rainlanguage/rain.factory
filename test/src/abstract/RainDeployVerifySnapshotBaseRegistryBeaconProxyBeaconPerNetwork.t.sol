@@ -101,7 +101,7 @@ contract RainDeployVerifySnapshotBaseRegistryBeaconProxyBeaconPerNetworkTest is 
 
     /// `params`'s proxy code on `chainId`.
     function codeOn(RegistryBeaconProxyParams memory params, uint256 chainId) internal returns (bytes memory) {
-        return LibRainDeployRegistryBeaconProxy.registryBeaconProxyRuntimeCodeOnNetwork(
+        return LibRegistryBeaconProxyTest.runtimeOnChain(
             vm, params, LibRegistryBeaconProxyTest.dependenciesOf(params), chainId
         );
     }

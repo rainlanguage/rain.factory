@@ -140,6 +140,7 @@ contract RainDeployBroadcastCloneTest is Test {
         DeploySuite memory suite = originOwnedCloneSuite(address(0xB0B), address(0xB0B));
         CloneNetworks memory clones = abi.decode(LibRainDeployCloneMechanism.payload(suite), (CloneNetworks));
         address implementation = LibRainDeploy.zoltuAddress(type(MockChainGatedCloneable).creationCode);
+        address replaced = clones.implementation;
         clones.implementation = implementation;
         clones.networks[0].data = abi.encode(uint256(42161));
         clones.networks[1].data = abi.encode(uint256(8453));
@@ -153,7 +154,11 @@ contract RainDeployBroadcastCloneTest is Test {
         suite.storedBytecodeHash = keccak256(suite.storedRuntimeCode);
         DeployDependency memory chainGated =
             DeployDependency({deployedAddress: implementation, runtimeCode: type(MockChainGatedCloneable).runtimeCode});
-        suite.dependencies[1] = chainGated;
+        for (uint256 i = 0; i < suite.dependencies.length; i++) {
+            if (suite.dependencies[i].dependency.deployedAddress == replaced) {
+                suite.dependencies[i].dependency = chainGated;
+            }
+        }
         sDeploy.addExternalDeployment(chainGated);
         return suite;
     }
