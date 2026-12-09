@@ -66,22 +66,6 @@ contract LibRainDeployRegistryBeaconProxyTest is Test {
         );
     }
 
-    /// Each implementation `params`'s beacons serve, declared with `MockCloneableV2`'s runtime code.
-    function mockDependencies(RegistryBeaconProxyParams memory params)
-        internal
-        pure
-        returns (DeployDependency[] memory)
-    {
-        DeployDependency[] memory dependencies = new DeployDependency[](params.beaconPerNetwork.length);
-        for (uint256 i = 0; i < dependencies.length; i++) {
-            dependencies[i] = DeployDependency({
-                deployedAddress: params.beaconPerNetwork[i].implementation,
-                runtimeCode: type(MockCloneableV2).runtimeCode
-            });
-        }
-        return dependencies;
-    }
-
     function externalCheckBeacon(string memory network, RegistryBeaconProxyParams memory params) external view {
         LibRainDeployRegistryBeaconProxy.checkBeacon(network, block.chainid, params);
     }
@@ -120,7 +104,8 @@ contract LibRainDeployRegistryBeaconProxyTest is Test {
             codeHash: keccak256("arbitrum"),
             proxyCodeHash: bytes32(0),
             proxyRuntimeCode: "",
-            implementation: address(0x1A91)
+            implementation: address(0x1A91),
+            implementationRuntimeCode: type(MockCloneableV2).runtimeCode
         });
         beaconPerNetwork[1] = RegistryBeaconOnNetwork({
             chainId: 8453,
@@ -128,7 +113,8 @@ contract LibRainDeployRegistryBeaconProxyTest is Test {
             codeHash: keccak256("base"),
             proxyCodeHash: bytes32(0),
             proxyRuntimeCode: "",
-            implementation: address(0x1A92)
+            implementation: address(0x1A92),
+            implementationRuntimeCode: type(MockCloneableV2).runtimeCode
         });
         beaconPerNetwork[2] = RegistryBeaconOnNetwork({
             chainId: 137,
@@ -136,7 +122,8 @@ contract LibRainDeployRegistryBeaconProxyTest is Test {
             codeHash: keccak256("polygon"),
             proxyCodeHash: bytes32(0),
             proxyRuntimeCode: "",
-            implementation: address(0x1A93)
+            implementation: address(0x1A93),
+            implementationRuntimeCode: type(MockCloneableV2).runtimeCode
         });
         return beaconPerNetwork;
     }
@@ -483,7 +470,8 @@ contract LibRainDeployRegistryBeaconProxyTest is Test {
                 codeHash: keccak256("other"),
                 proxyCodeHash: bytes32(0),
                 proxyRuntimeCode: "",
-                implementation: address(0x1A94)
+                implementation: address(0x1A94),
+                implementationRuntimeCode: type(MockCloneableV2).runtimeCode
             });
         }
         RegistryBeaconOnNetwork[] memory four = new RegistryBeaconOnNetwork[](4);

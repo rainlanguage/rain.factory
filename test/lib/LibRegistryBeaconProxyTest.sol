@@ -97,7 +97,8 @@ library LibRegistryBeaconProxyTest {
             codeHash: entry.codeHash,
             proxyCodeHash: keccak256(proxyRuntimeCode),
             proxyRuntimeCode: proxyRuntimeCode,
-            implementation: entry.implementation
+            implementation: entry.implementation,
+            implementationRuntimeCode: implementationCode
         });
     }
 
@@ -124,7 +125,8 @@ library LibRegistryBeaconProxyTest {
                 codeHash: beacon.codehash,
                 proxyCodeHash: bytes32(0),
                 proxyRuntimeCode: "",
-                implementation: implementation
+                implementation: implementation,
+                implementationRuntimeCode: implementation.code
             })
         );
     }
