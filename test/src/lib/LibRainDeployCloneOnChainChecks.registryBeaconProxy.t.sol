@@ -6,6 +6,7 @@ import {Test} from "forge-std-1.17.0/src/Test.sol";
 import {UpgradeableBeacon} from "@openzeppelin-contracts-5.7.0/proxy/beacon/UpgradeableBeacon.sol";
 import {DeployDeclaration, DeploySuite} from "rain-deploy-0.1.57/src/abstract/RainDeploySuitesBase.sol";
 import {LibRainDeploy} from "rain-deploy-0.1.57/src/lib/LibRainDeploy.sol";
+import {LibRainDeployBeaconResolution} from "../../../src/lib/LibRainDeployBeaconResolution.sol";
 import {LibRainDeployCloneMechanism} from "../../../src/lib/LibRainDeployCloneMechanism.sol";
 import {
     LibRainDeployCloneOnChainChecks,
@@ -63,7 +64,13 @@ contract LibRainDeployCloneOnChainChecksRegistryBeaconProxyTest is Test {
     function checkOnChainOn(DeploySuite memory suite, uint256 chainId) external view {
         DeployDeclaration memory d;
         LibRainDeployCloneMechanism.extend(d);
-        LibRainDeployCloneOnChainChecks.checkOnChain(d, suite, "network", chainId, address(0));
+        LibRainDeployCloneOnChainChecks.checkOnChain(
+            d,
+            suite,
+            LibRainDeployBeaconResolution.networkName(LibRainDeploy.supportedNetworkConfigs(), chainId),
+            chainId,
+            address(0)
+        );
     }
 
     /// Three remembered keys' wallets.
