@@ -328,7 +328,12 @@ library LibRainDeployCloneMechanism {
             if (inPlay[i] && deployedEarlier(deployed, inPlay, i)) {
                 uint256 snapshotId = vm.snapshotState();
                 vm.chainId(chainIds[i]);
-                deployOnNetwork(LocalDeployContext({d: d, index: index, vm: vm, network: configs[i].name}), suite, chainIds[i], deployed[i]);
+                deployOnNetwork(
+                    LocalDeployContext({d: d, index: index, vm: vm, network: configs[i].name}),
+                    suite,
+                    chainIds[i],
+                    deployed[i]
+                );
                 if (!vm.revertToStateAndDelete(snapshotId)) {
                     revert CloneSnapshotRevertFailed(suite.suite, snapshotId);
                 }
@@ -337,7 +342,12 @@ library LibRainDeployCloneMechanism {
         for (uint256 i = 0; i < chainIds.length; i++) {
             if (inPlay[i] && !deployedEarlier(deployed, inPlay, i)) {
                 vm.chainId(chainIds[i]);
-                deployOnNetwork(LocalDeployContext({d: d, index: index, vm: vm, network: configs[i].name}), suite, chainIds[i], deployed[i]);
+                deployOnNetwork(
+                    LocalDeployContext({d: d, index: index, vm: vm, network: configs[i].name}),
+                    suite,
+                    chainIds[i],
+                    deployed[i]
+                );
             }
         }
         vm.chainId(callerChainId);
