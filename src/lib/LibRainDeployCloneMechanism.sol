@@ -164,7 +164,7 @@ library LibRainDeployCloneMechanism {
             deployStepData: deployStepData,
             deployStep: deployStep,
             deployStepLocally: deployStepLocally,
-            deployLocally: deployLocally,
+            deployLocally: deployLocallyOnNetwork,
             deployLocallyOnChain: deployLocallyOnChain,
             addRecordedNetworks: addRecordedNetworks,
             checkNetworkFrozen: checkNetworkFrozen,
@@ -305,10 +305,12 @@ library LibRainDeployCloneMechanism {
     /// @return The suite's address on each of its `networks`, positionally: a one-data suite's one address repeated, a
     /// per-network suite's own clone there, or zero on a network it records no clone on. Every address is left
     /// deployed, once, under the chain id of its first network.
-    function deployLocally(LocalDeployContext memory ctx, DeploySuite memory suite) internal returns (address[] memory) {
-        DeployDeclaration memory d = ctx.d;
-        Vm vm = ctx.vm;
-        uint256[] memory chainIds = LibRainDeploy.networkChainIds(LibRainDeploy.declaredNetworkConfigs(suite.networks));
+    function deployLocally(DeployDeclaration memory d, DeploySuiteIndex memory index, Vm vm, DeploySuite memory suite)
+        internal
+        returns (address[] memory)
+    {
+        SupportedNetwork[] memory configs = LibRainDeploy.declaredNetworkConfigs(suite.networks);
+        uint256[] memory chainIds = LibRainDeploy.networkChainIds(configs);
         address[] memory deployed = new address[](chainIds.length);
         bool[] memory inPlay = new bool[](chainIds.length);
         // Empty for a one-data suite, which derives on every network.
@@ -321,13 +323,12 @@ library LibRainDeployCloneMechanism {
                 deployed[i] = deployedAddress(d, suite, chainIds[i]);
             }
         }
-        LibRainDeployDeclaration.etchDependencyClosure(ctx, suite, inPlayAddresses(deployed, inPlay));
         // Before any address is left deployed, so a shared network deploys onto a fresh address as its broadcast does.
         for (uint256 i = 0; i < chainIds.length; i++) {
             if (inPlay[i] && deployedEarlier(deployed, inPlay, i)) {
                 uint256 snapshotId = vm.snapshotState();
                 vm.chainId(chainIds[i]);
-                deployParams(vm, suite, chainIds[i], deployed[i]);
+                deployOnNetwork(LocalDeployContext({d: d, index: index, vm: vm, network: configs[i].name}), suite, chainIds[i], deployed[i]);
                 if (!vm.revertToStateAndDelete(snapshotId)) {
                     revert CloneSnapshotRevertFailed(suite.suite, snapshotId);
                 }
@@ -336,10 +337,46 @@ library LibRainDeployCloneMechanism {
         for (uint256 i = 0; i < chainIds.length; i++) {
             if (inPlay[i] && !deployedEarlier(deployed, inPlay, i)) {
                 vm.chainId(chainIds[i]);
-                deployParams(vm, suite, chainIds[i], deployed[i]);
+                deployOnNetwork(LocalDeployContext({d: d, index: index, vm: vm, network: configs[i].name}), suite, chainIds[i], deployed[i]);
             }
         }
         vm.chainId(callerChainId);
+        return deployed;
+    }
+
+    /// Etches `ctx.network`'s dependency closure and deploys the suite's `deployed` address there.
+    function deployOnNetwork(LocalDeployContext memory ctx, DeploySuite memory suite, uint256 chainId, address deployed)
+        internal
+    {
+        address[] memory own = new address[](1);
+        own[0] = deployed;
+        LibRainDeployDeclaration.etchDependencyClosure(ctx, suite, own);
+        deployParams(ctx.vm, suite, chainId, deployed);
+    }
+
+    /// Deploys the suite on `ctx.network` alone, under its chain id.
+    /// @return Its address there, or zero where it records no clone on that network.
+    function deployLocallyOnNetwork(LocalDeployContext memory ctx, DeploySuite memory suite)
+        internal
+        returns (address)
+    {
+        SupportedNetwork[] memory configs = LibRainDeploy.declaredNetworkConfigs(suite.networks);
+        uint256 chainId = 0;
+        for (uint256 i = 0; i < configs.length; i++) {
+            if (keccak256(bytes(configs[i].name)) == keccak256(bytes(ctx.network))) {
+                chainId = configs[i].chainId;
+                break;
+            }
+        }
+        uint256[] memory recorded = addressChainIds(suite);
+        if (chainId == 0 || (recorded.length > 0 && !contains(recorded, chainId))) {
+            return address(0);
+        }
+        address deployed = deployedAddress(ctx.d, suite, chainId);
+        uint256 callerChainId = block.chainid;
+        ctx.vm.chainId(chainId);
+        deployOnNetwork(ctx, suite, chainId, deployed);
+        ctx.vm.chainId(callerChainId);
         return deployed;
     }
 
