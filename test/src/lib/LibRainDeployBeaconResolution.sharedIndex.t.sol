@@ -93,7 +93,7 @@ contract LibRainDeployBeaconResolutionSharedIndexTest is BeaconVerifyFixture {
         sBeacons.declare(42161, declared("beacon-implementation@0_0_1", OWNER));
         sBeacons.declare(8453, bySuite("beacon@0_0_1", OWNER));
         sBeacons.declare(8453, declared("beacon-implementation@0_0_1", OWNER));
-        IndexSightings memory s = IndexSightings({count: 0, list: new IndexSighting[](16)});
+        IndexSightings memory s = IndexSightings({count: 0, list: new IndexSighting[](256)});
         uint256 at;
         assembly ("memory-safe") {
             at := s
@@ -105,8 +105,9 @@ contract LibRainDeployBeaconResolutionSharedIndexTest is BeaconVerifyFixture {
         );
 
         assertEq(resolved.length, 4);
-        // Suite-named beacons: suite, implementation, seat probe; address-named: implementation.
-        assertEq(s.count, 8);
+        // Per beacon network: suite-named derives its suite and implementation on every suite network, then one seat
+        // probe; address-named derives its implementation on every suite network.
+        assertEq(s.count, 2 * (3 * supportedNetworks().length + 1));
         IndexSighting memory build = s.list[0];
         assertFalse(build.builtBefore);
         assertTrue(build.builtAfter);
