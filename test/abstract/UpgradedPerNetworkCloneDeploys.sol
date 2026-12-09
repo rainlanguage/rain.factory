@@ -47,7 +47,7 @@ function upgradedPerNetworkClone() pure returns (CloneDeploy memory) {
         initDataPerNetwork: true,
         initData: perNetworkCloneInitData,
         salt: bytes32(uint256(4)),
-        dependencies: upgradedCloneDependencies()
+        dependencies: LibRainDeploy.onNetworks(upgradedCloneDependencies(), LibRainDeploy.supportedNetworks())
     });
 }
 

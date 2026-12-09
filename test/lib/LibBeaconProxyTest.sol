@@ -47,7 +47,7 @@ library LibBeaconProxyTest {
             initDataPerNetwork: initDataPerNetwork,
             initData: initDataPerNetwork ? perNetworkCloneInitData : LibRainDeployClone.noInitDataPerNetwork,
             salt: salt,
-            dependencies: dependencies,
+            dependencies: LibRainDeploy.onNetworks(dependencies, LibRainDeploy.supportedNetworks()),
             runtimeCode: runtimeCode
         });
     }
@@ -89,7 +89,7 @@ library LibBeaconProxyTest {
             initDataPerNetwork: false,
             initData: LibRainDeployClone.noInitDataPerNetwork,
             salt: salt,
-            dependencies: dependencies,
+            dependencies: LibRainDeploy.onNetworks(dependencies, LibRainDeploy.supportedNetworks()),
             runtimeCode: EXAMPLE_BEACON_PROXY_RUNTIME_CODE
         });
     }

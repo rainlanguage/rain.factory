@@ -6,7 +6,12 @@ import {Vm} from "forge-std-1.17.0/src/Vm.sol";
 import {UpgradeableBeacon} from "@openzeppelin-contracts-5.7.0/proxy/beacon/UpgradeableBeacon.sol";
 import {ConfigRegistry} from "rain-deploy-0.1.57/src/concrete/ConfigRegistry.sol";
 import {IConfigRegistryV5} from "rain-deploy-0.1.57/src/interface/IConfigRegistryV5.sol";
-import {DeployDependency} from "rain-deploy-0.1.57/src/lib/LibRainDeploy.sol";
+import {
+    DeployDependency,
+    LibRainDeploy,
+    NetworkDependency,
+    SupportedNetwork
+} from "rain-deploy-0.1.57/src/lib/LibRainDeploy.sol";
 import {TestCloneFactory} from "../../src/test/TestCloneFactory.sol";
 import {
     LibRainDeployRegistryBeaconProxy,
@@ -216,7 +221,27 @@ library LibRegistryBeaconProxyTest {
         return dependencies;
     }
 
-    /// `params` declared, its `dependenciesOf` its dependencies.
+    /// `dependenciesOf(params)` on every supported network.
+    function networkDependenciesOf(RegistryBeaconProxyParams memory params)
+        internal
+        view
+        returns (NetworkDependency[] memory)
+    {
+        return LibRainDeploy.onNetworks(dependenciesOf(params), LibRainDeploy.supportedNetworks());
+    }
+
+    /// @return The name rain-deploy's supported networks give `chainId`.
+    function networkOf(uint256 chainId) internal pure returns (string memory) {
+        SupportedNetwork[] memory configs = LibRainDeploy.supportedNetworkConfigs();
+        for (uint256 i = 0; i < configs.length; i++) {
+            if (configs[i].chainId == chainId) {
+                return configs[i].name;
+            }
+        }
+        revert("unsupported chain id");
+    }
+
+    /// `params` declared, its `networkDependenciesOf` its dependencies.
     /// @param suite The suite key.
     /// @param params The factory call.
     /// @param runtimeCode The proxy's declared runtime code.
@@ -226,7 +251,7 @@ library LibRegistryBeaconProxyTest {
         view
         returns (RegistryBeaconProxyDeploy memory)
     {
-        DeployDependency[] memory dependencies = dependenciesOf(params);
+        NetworkDependency[] memory dependencies = networkDependenciesOf(params);
         return RegistryBeaconProxyDeploy({
             suite: suite,
             factory: params.factory,
@@ -247,7 +272,11 @@ library LibRegistryBeaconProxyTest {
     /// @return The proxy's runtime code.
     function runtimeOf(Vm vm, RegistryBeaconProxyParams memory params) internal returns (bytes memory) {
         return LibRainDeployRegistryBeaconProxy.registryBeaconProxyRuntimeCodeOnNetwork(
-            vm, params, dependenciesOf(params), params.beaconPerNetwork[0].chainId
+            vm,
+            params,
+            networkOf(params.beaconPerNetwork[0].chainId),
+            params.beaconPerNetwork[0].chainId,
+            networkDependenciesOf(params)
         );
     }
 }

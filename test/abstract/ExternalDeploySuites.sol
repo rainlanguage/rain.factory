@@ -8,7 +8,8 @@ import {
     RainDeploySuitesBase,
     SnapshotFile
 } from "rain-deploy-0.1.57/src/abstract/RainDeploySuitesBase.sol";
-import {LibRainDeployDeclaration} from "rain-deploy-0.1.57/src/lib/LibRainDeployDeclaration.sol";
+import {LibRainDeployDeclaration, LocalDeployContext} from "rain-deploy-0.1.57/src/lib/LibRainDeployDeclaration.sol";
+import {LibRainDeployCloneMechanism} from "../../src/lib/LibRainDeployCloneMechanism.sol";
 import {LibRainDeploySnapshot} from "rain-deploy-0.1.57/src/lib/LibRainDeploySnapshot.sol";
 import {Vm} from "forge-std-1.17.0/src/Vm.sol";
 
@@ -107,12 +108,28 @@ abstract contract ExternalDeploySuites is RainDeploySuitesBase {
         return deployStep(declaration(), suite)(stepVm, network, deployer, data);
     }
 
+    /// @return The suite's address on each of its networks, every in-play network deployed.
     function externalDeployLocally(Vm localVm, DeploySuite memory suite) external returns (address[] memory) {
-        return deployLocally(declaration(), LibRainDeployDeclaration.emptyIndex(), localVm, suite);
+        return LibRainDeployCloneMechanism.deployLocally(
+            declaration(), LibRainDeployDeclaration.emptyIndex(), localVm, suite
+        );
     }
 
-    function externalDeployLocallyOnChain(Vm localVm, DeploySuite memory suite) external {
-        deployLocallyOnChain(declaration(), LibRainDeployDeclaration.emptyIndex(), localVm, suite);
+    function externalDeployLocallyOnNetwork(Vm localVm, string memory network, DeploySuite memory suite)
+        external
+        returns (address)
+    {
+        return deployLocally(localContext(localVm, network), suite);
+    }
+
+    function externalDeployLocallyOnChain(Vm localVm, string memory network, DeploySuite memory suite) external {
+        deployLocallyOnChain(localContext(localVm, network), suite);
+    }
+
+    function localContext(Vm localVm, string memory network) internal view returns (LocalDeployContext memory) {
+        return LocalDeployContext({
+            d: declaration(), index: LibRainDeployDeclaration.emptyIndex(), vm: localVm, network: network
+        });
     }
 
     /// @return `suite` as `addRecordedNetworks` leaves it.

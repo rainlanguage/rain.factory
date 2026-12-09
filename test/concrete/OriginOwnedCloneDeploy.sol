@@ -56,7 +56,7 @@ function originOwnedCloneDeploys() pure returns (CloneDeploy[] memory) {
         initDataPerNetwork: true,
         initData: originOwnedCloneInitData,
         salt: bytes32(uint256(7)),
-        dependencies: dependencies
+        dependencies: LibRainDeploy.onNetworks(dependencies, originOwnedCloneNetworks())
     });
     return clones;
 }

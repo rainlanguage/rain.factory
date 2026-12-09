@@ -14,7 +14,7 @@ import {LibRainDeployDeclaration} from "rain-deploy-0.1.57/src/lib/LibRainDeploy
 import {LibRainDeployZoltuMechanism} from "rain-deploy-0.1.57/src/lib/LibRainDeployZoltuMechanism.sol";
 import {BeaconState, BeaconTransition, ChainBeacon, DeployBeacon} from "../../src/lib/LibRainDeployBeacon.sol";
 import {LibRainDeployCloneMechanism} from "../../src/lib/LibRainDeployCloneMechanism.sol";
-import {LibRainDeploy, SupportedNetwork} from "rain-deploy-0.1.57/src/lib/LibRainDeploy.sol";
+import {LibRainDeploy, NetworkDependency, SupportedNetwork} from "rain-deploy-0.1.57/src/lib/LibRainDeploy.sol";
 import {Prerequisite} from "rain-deploy-0.1.57/src/interface/IMigrationRegistryV5.sol";
 import {MigrationRegistry} from "rain-deploy-0.1.57/src/concrete/MigrationRegistry.sol";
 import {MockDeployable} from "../concrete/MockDeployable.sol";
@@ -81,6 +81,13 @@ abstract contract BeaconVerifyFixture is RainDeployVerifyBase {
         return dependencies;
     }
 
+    /// @return `dependency` on every supported network.
+    function everywhere(DeployDependency memory dependency) internal pure returns (NetworkDependency[] memory) {
+        DeployDependency[] memory one = new DeployDependency[](1);
+        one[0] = dependency;
+        return LibRainDeploy.onNetworks(one, LibRainDeploy.supportedNetworks());
+    }
+
     /// @return The released suites `declaration()` carries.
     function releasedSuites() internal pure virtual returns (DeploySuite[] memory) {
         DeploySuite[] memory released = new DeploySuite[](3);
@@ -90,8 +97,7 @@ abstract contract BeaconVerifyFixture is RainDeployVerifyBase {
             type(MockDeployableV2).runtimeCode,
             "test/concrete/MockDeployableV2.sol:MockDeployableV2"
         );
-        released[0].dependencies = new DeployDependency[](1);
-        released[0].dependencies[0] = DeployDependency({deployedAddress: DEPENDENCY, runtimeCode: DEPENDENCY_CODE});
+        released[0].dependencies = everywhere(DeployDependency({deployedAddress: DEPENDENCY, runtimeCode: DEPENDENCY_CODE}));
         released[1] = LibBeaconTest.zoltuSuite(
             "beacon-upgrade@0_0_1",
             type(MockDeployable).creationCode,
@@ -101,9 +107,8 @@ abstract contract BeaconVerifyFixture is RainDeployVerifyBase {
         released[2] = LibBeaconTest.beaconSuite(
             "beacon@0_0_1", LibRainDeploy.zoltuAddress(type(MockDeployableV2).creationCode), OWNER
         );
-        released[2].dependencies = new DeployDependency[](1);
-        released[2].dependencies[0] =
-            DeployDependency({deployedAddress: BEACON_DEPENDENCY, runtimeCode: BEACON_DEPENDENCY_CODE});
+        released[2].dependencies =
+            everywhere(DeployDependency({deployedAddress: BEACON_DEPENDENCY, runtimeCode: BEACON_DEPENDENCY_CODE}));
         return released;
     }
 
