@@ -118,7 +118,7 @@ contract RainDeployVerifyBaseBeaconTest is BeaconVerifyFixture {
         sBeacons.declare(8453, declared("beacon-upgrade@0_0_1", OWNER));
         sBeacons.declare(42161, declared("beacon-implementation@0_0_1", OWNER));
         vm.expectCall(LibRainDeploy.ZOLTU_FACTORY, type(MockDeployable).creationCode, 0);
-        vm.expectCall(LibRainDeploy.ZOLTU_FACTORY, type(MockDeployableV2).creationCode, 1);
+        vm.expectCall(LibRainDeploy.ZOLTU_FACTORY, type(MockDeployableV2).creationCode, uint64(supportedNetworks().length));
         this.externalResolveBeacons(arbitrum());
     }
 
