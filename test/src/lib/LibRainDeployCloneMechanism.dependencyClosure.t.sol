@@ -323,4 +323,31 @@ contract LibRainDeployCloneMechanismDependencyClosureTest is Test {
         assertEq(deployed, perNetworkAddress(PER_NETWORK_CLONE_POLYGON_CHAIN_ID));
         assertEq(polygonOnly().deployedAddress.code, polygonOnly().runtimeCode);
     }
+
+    function deployLocallyOnNetwork(DeploySuite memory suite, string memory network) internal returns (address) {
+        return LibRainDeployCloneMechanism.deployLocallyOnNetwork(
+            LocalDeployContext({
+                d: withPolygonOnly(), index: LibRainDeployDeclaration.emptyIndex(), vm: vm, network: network
+            }),
+            suite
+        );
+    }
+
+    function testCloneDeployLocallyOnAnUndeclaredNetworkDeploysNothing() external {
+        DeploySuite memory oneData = oneDataSuite();
+        DeploySuite memory perNetwork = perNetworkSuiteWithPolygonOnly();
+
+        assertEq(deployLocallyOnNetwork(oneData, LibRainDeploy.BASE), address(0));
+        assertEq(deployLocallyOnNetwork(oneData, "not-a-network"), address(0));
+        assertEq(deployLocallyOnNetwork(oneData, ""), address(0));
+        assertEq(deployLocallyOnNetwork(perNetwork, LibRainDeploy.BASE), address(0));
+        assertEq(deployLocallyOnNetwork(perNetwork, "not-a-network"), address(0));
+
+        assertEq(oneData.storedDeployedAddress.code.length, 0);
+        assertEq(perNetworkAddress(PER_NETWORK_CLONE_ARBITRUM_ONE_CHAIN_ID).code.length, 0);
+        assertEq(perNetworkAddress(PER_NETWORK_CLONE_POLYGON_CHAIN_ID).code.length, 0);
+        assertEq(exampleCloneFactory().code.length, 0);
+        assertEq(exampleCloneImplementation().code.length, 0);
+        assertEq(polygonOnly().deployedAddress.code.length, 0);
+    }
 }
