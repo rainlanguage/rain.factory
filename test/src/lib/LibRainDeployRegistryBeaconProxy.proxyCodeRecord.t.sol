@@ -248,6 +248,26 @@ contract LibRainDeployRegistryBeaconProxyProxyCodeRecordTest is Test {
         assertEq(implementation.code, params.beaconPerNetwork[k].implementationRuntimeCode, "implementation");
     }
 
+    function testDeployStepLocallyRefusesPlacedCodeThatDiffersFromTheEntry(uint8 at) external {
+        uint256 k = at % 3;
+        RegistryBeaconProxyParams memory params = threeChains();
+        address implementation = params.beaconPerNetwork[k].implementation;
+        vm.chainId(params.beaconPerNetwork[k].chainId);
+        placeDependencies(params, k);
+        bytes memory other = hex"00";
+        vm.etch(implementation, other);
+        vm.expectRevert(
+            abi.encodeWithSelector(
+                LibRainDeployRegistryBeaconProxy.RegistryBeaconProxyImplementationCodeMismatch.selector,
+                params.beaconPerNetwork[k].chainId,
+                implementation,
+                keccak256(params.beaconPerNetwork[k].implementationRuntimeCode),
+                keccak256(other)
+            )
+        );
+        this.externalDeployStepLocally(abi.encode(params));
+    }
+
     function testDeployStepLocallyRunsTheImplementationAlreadyPlaced(uint8 at) external {
         uint256 k = at % 3;
         RegistryBeaconProxyParams memory params = threeChains();

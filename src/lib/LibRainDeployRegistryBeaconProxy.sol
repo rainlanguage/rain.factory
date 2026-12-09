@@ -103,6 +103,15 @@ library LibRainDeployRegistryBeaconProxy {
     /// @param implementation The implementation.
     error RegistryBeaconProxyImplementationCodeNotDeclared(uint256 chainId, address implementation);
 
+    /// Thrown when a local deploy finds code at the implementation that differs from the entry's declared code.
+    /// @param chainId The chain id.
+    /// @param implementation The implementation.
+    /// @param expected The declared code hash.
+    /// @param actual The code hash found.
+    error RegistryBeaconProxyImplementationCodeMismatch(
+        uint256 chainId, address implementation, bytes32 expected, bytes32 actual
+    );
+
     /// Thrown when a local deploy finds no code at the current chain's beacon.
     /// @param chainId The chain id.
     /// @param beacon The beacon.
@@ -406,7 +415,14 @@ library LibRainDeployRegistryBeaconProxy {
         if (onNetwork.beacon.code.length == 0) {
             revert RegistryBeaconProxyBeaconNotPlaced(block.chainid, onNetwork.beacon);
         }
-        vm.etch(onNetwork.implementation, implementationRuntimeCode(onNetwork));
+        bytes memory implementationCode = implementationRuntimeCode(onNetwork);
+        if (onNetwork.implementation.code.length == 0) {
+            vm.etch(onNetwork.implementation, implementationCode);
+        } else if (onNetwork.implementation.codehash != keccak256(implementationCode)) {
+            revert RegistryBeaconProxyImplementationCodeMismatch(
+                block.chainid, onNetwork.implementation, keccak256(implementationCode), onNetwork.implementation.codehash
+            );
+        }
         registerBeaconLocally(vm, params, onNetwork.beacon);
         vm.etch(proxy, registryBeaconProxyCreationCode(params));
         // slither-disable-next-line low-level-calls
