@@ -3,9 +3,12 @@
 pragma solidity =0.8.25;
 
 import {Test} from "forge-std-1.17.0/src/Test.sol";
-import {DeploySuite} from "rain-deploy-0.1.56/src/abstract/RainDeploySuitesBase.sol";
-import {ConfigRegistry} from "rain-deploy-0.1.56/src/concrete/ConfigRegistry.sol";
+import {DeploySuite} from "rain-deploy-0.1.57/src/abstract/RainDeploySuitesBase.sol";
+import {ConfigRegistry} from "rain-deploy-0.1.57/src/concrete/ConfigRegistry.sol";
+import {LibRainDeploy, NetworkDependency} from "rain-deploy-0.1.57/src/lib/LibRainDeploy.sol";
+import {LibRainDeployBeaconResolution} from "../../../src/lib/LibRainDeployBeaconResolution.sol";
 import {LibRainDeployCloneMechanism} from "../../../src/lib/LibRainDeployCloneMechanism.sol";
+import {LibRainDeployCloneOnChainChecks} from "../../../src/lib/LibRainDeployCloneOnChainChecks.sol";
 import {
     LibRainDeployRegistryBeaconProxy,
     RegistryBeaconOnNetwork,
@@ -195,38 +198,54 @@ contract LibRainDeployRegistryBeaconProxyProxyCodeRecordTest is Test {
         DeploySuite memory suite = goodSuite();
         address implementation = threeChains().beaconPerNetwork[k].implementation;
         for (uint256 i = 0; i < suite.dependencies.length; i++) {
-            if (suite.dependencies[i].deployedAddress == implementation) {
+            if (suite.dependencies[i].dependency.deployedAddress == implementation) {
                 if (empty) {
-                    suite.dependencies[i].runtimeCode = "";
+                    suite.dependencies[i].dependency.runtimeCode = "";
                 } else {
-                    suite.dependencies[i].deployedAddress = address(0xDEAD);
+                    suite.dependencies[i].dependency.deployedAddress = address(0xDEAD);
                 }
             }
         }
         return suite;
     }
 
+    function externalCheckDependencies(DeploySuite memory suite, uint256 chainId) external pure {
+        LibRainDeployCloneOnChainChecks.checkDependencies(suite, networkOf(chainId), chainId);
+    }
+
+    /// @return The supported network `chainId` is.
+    function networkOf(uint256 chainId) internal pure returns (string memory) {
+        return LibRainDeployBeaconResolution.networkName(LibRainDeploy.supportedNetworkConfigs(), chainId);
+    }
+
+    /// Entry `k`'s chain refuses its implementation missing from the dependencies; another entry's chain checks only
+    /// its own implementation, so it passes.
     function testAnImplementationNotAmongTheDependenciesIsRefused(uint8 at, bool empty) external {
         uint256 k = at % 3;
         DeploySuite memory suite = withoutImplementation(k, empty);
-        uint256 chainId = threeChains().beaconPerNetwork[(k + 1) % 3].chainId;
-        bytes memory refusal = abi.encodeWithSelector(
-            LibRainDeployRegistryBeaconProxy.RegistryBeaconProxyImplementationUndeclared.selector,
-            threeChains().beaconPerNetwork[k].implementation
+        vm.expectRevert(
+            abi.encodeWithSelector(
+                LibRainDeployRegistryBeaconProxy.RegistryBeaconProxyImplementationUndeclared.selector,
+                threeChains().beaconPerNetwork[k].implementation
+            )
         );
-        vm.expectRevert(refusal);
-        this.externalExpectedBytecodeHash(suite, chainId);
-        vm.expectRevert(refusal);
-        this.externalDeployParams(suite, chainId, suite.storedDeployedAddress);
+        this.externalCheckDependencies(suite, threeChains().beaconPerNetwork[k].chainId);
+        this.externalCheckDependencies(suite, threeChains().beaconPerNetwork[(k + 1) % 3].chainId);
     }
 
+    /// Every supported network declares the factory, the registry and each entry's implementation with its code.
     function testGoodSuiteDeclaresEachImplementationWithItsCode() external view {
         DeploySuite memory suite = goodSuite();
         RegistryBeaconProxyParams memory params = threeChains();
-        assertEq(suite.dependencies.length, 5, "dependencies");
-        for (uint256 i = 0; i < 3; i++) {
-            assertEq(suite.dependencies[2 + i].deployedAddress, params.beaconPerNetwork[i].implementation, "address");
-            assertEq(suite.dependencies[2 + i].runtimeCode, type(MockCloneableV2).runtimeCode, "code");
+        string[] memory networks = LibRainDeploy.supportedNetworks();
+        assertEq(suite.dependencies.length, 5 * networks.length, "dependencies");
+        for (uint256 n = 0; n < networks.length; n++) {
+            for (uint256 i = 0; i < 3; i++) {
+                NetworkDependency memory entry = suite.dependencies[5 * n + 2 + i];
+                assertEq(entry.network, networks[n], "network");
+                assertEq(entry.dependency.deployedAddress, params.beaconPerNetwork[i].implementation, "address");
+                assertEq(entry.dependency.runtimeCode, type(MockCloneableV2).runtimeCode, "code");
+            }
         }
     }
 

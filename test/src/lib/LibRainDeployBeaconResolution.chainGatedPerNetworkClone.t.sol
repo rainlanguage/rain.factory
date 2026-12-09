@@ -6,10 +6,10 @@ import {
     DeployDeclaration,
     DeployDependency,
     DeploySuite
-} from "rain-deploy-0.1.56/src/abstract/RainDeploySuitesBase.sol";
-import {NoDerivedDeployment} from "rain-deploy-0.1.56/src/abstract/RainDeployVerifyBase.sol";
-import {DerivedDeploy, LibRainDeploy, SupportedNetwork} from "rain-deploy-0.1.56/src/lib/LibRainDeploy.sol";
-import {LibRainDeployDeclaration} from "rain-deploy-0.1.56/src/lib/LibRainDeployDeclaration.sol";
+} from "rain-deploy-0.1.57/src/abstract/RainDeploySuitesBase.sol";
+import {NoDerivedDeployment} from "rain-deploy-0.1.57/src/abstract/RainDeployVerifyBase.sol";
+import {DerivedDeploy, LibRainDeploy, SupportedNetwork} from "rain-deploy-0.1.57/src/lib/LibRainDeploy.sol";
+import {LibRainDeployDeclaration} from "rain-deploy-0.1.57/src/lib/LibRainDeployDeclaration.sol";
 import {ChainBeacon} from "../../../src/lib/LibRainDeployBeacon.sol";
 import {LibRainDeployBeaconResolution} from "../../../src/lib/LibRainDeployBeaconResolution.sol";
 import {CLONE_ARTIFACT_PATH, CloneNetworks, LibRainDeployClone} from "../../../src/lib/LibRainDeployClone.sol";
@@ -67,7 +67,7 @@ contract LibRainDeployBeaconResolutionChainGatedPerNetworkCloneTest is BeaconVer
             storedBytecodeHash: keccak256(runtimeCode),
             storedRuntimeCode: runtimeCode,
             artifactPath: CLONE_ARTIFACT_PATH,
-            dependencies: chainGatedDependencies(),
+            dependencies: LibRainDeploy.onNetworks(chainGatedDependencies(), LibRainDeploy.supportedNetworks()),
             mechanismData: abi.encode(CLONE_PER_NETWORK_MECHANISM, abi.encode(clones)),
             networks: networks,
             describedByMeta: ""

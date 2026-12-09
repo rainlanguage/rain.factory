@@ -4,9 +4,9 @@ pragma solidity =0.8.25;
 
 import {Test} from "forge-std-1.17.0/src/Test.sol";
 import {Vm} from "forge-std-1.17.0/src/Vm.sol";
-import {SuiteSeatsDeployKey} from "rain-deploy-0.1.56/src/abstract/RainDeployBroadcast.sol";
-import {DeploySuite} from "rain-deploy-0.1.56/src/abstract/RainDeploySuitesBase.sol";
-import {DeployDependency, LibRainDeploy} from "rain-deploy-0.1.56/src/lib/LibRainDeploy.sol";
+import {SuiteSeatsDeployKey} from "rain-deploy-0.1.57/src/abstract/RainDeployBroadcast.sol";
+import {DeploySuite} from "rain-deploy-0.1.57/src/abstract/RainDeploySuitesBase.sol";
+import {DeployDependency, LibRainDeploy} from "rain-deploy-0.1.57/src/lib/LibRainDeploy.sol";
 import {
     CLONE_ARTIFACT_PATH,
     CloneNetworks,
@@ -72,7 +72,7 @@ contract RainDeployBroadcastCloneTest is Test {
             storedBytecodeHash: keccak256(runtimeCode),
             storedRuntimeCode: runtimeCode,
             artifactPath: CLONE_ARTIFACT_PATH,
-            dependencies: dependencies,
+            dependencies: LibRainDeploy.onNetworks(dependencies, LibRainDeploy.supportedNetworks()),
             mechanismData: abi.encode(CLONE_PER_NETWORK_MECHANISM, abi.encode(clones)),
             networks: originOwnedCloneNetworks(),
             describedByMeta: ""
@@ -140,6 +140,7 @@ contract RainDeployBroadcastCloneTest is Test {
         DeploySuite memory suite = originOwnedCloneSuite(address(0xB0B), address(0xB0B));
         CloneNetworks memory clones = abi.decode(LibRainDeployCloneMechanism.payload(suite), (CloneNetworks));
         address implementation = LibRainDeploy.zoltuAddress(type(MockChainGatedCloneable).creationCode);
+        address replaced = clones.implementation;
         clones.implementation = implementation;
         clones.networks[0].data = abi.encode(uint256(42161));
         clones.networks[1].data = abi.encode(uint256(8453));
@@ -153,7 +154,11 @@ contract RainDeployBroadcastCloneTest is Test {
         suite.storedBytecodeHash = keccak256(suite.storedRuntimeCode);
         DeployDependency memory chainGated =
             DeployDependency({deployedAddress: implementation, runtimeCode: type(MockChainGatedCloneable).runtimeCode});
-        suite.dependencies[1] = chainGated;
+        for (uint256 i = 0; i < suite.dependencies.length; i++) {
+            if (suite.dependencies[i].dependency.deployedAddress == replaced) {
+                suite.dependencies[i].dependency = chainGated;
+            }
+        }
         sDeploy.addExternalDeployment(chainGated);
         return suite;
     }
@@ -174,7 +179,7 @@ contract RainDeployBroadcastCloneTest is Test {
             storedBytecodeHash: keccak256(runtimeCode),
             storedRuntimeCode: runtimeCode,
             artifactPath: CLONE_ARTIFACT_PATH,
-            dependencies: dependencies,
+            dependencies: LibRainDeploy.onNetworks(dependencies, LibRainDeploy.supportedNetworks()),
             mechanismData: abi.encode(CLONE_MECHANISM, abi.encode(params)),
             networks: originOwnedCloneNetworks(),
             describedByMeta: ""
@@ -197,7 +202,7 @@ contract RainDeployBroadcastCloneTest is Test {
         DeploySuite memory suite = singleOriginOwnedCloneSuite(address(0xB0B));
         sDeploy.externalCheckSeatsNoDeployKey(forkVm(), suite, originOwnedCloneNetworks(), vm.addr(1));
         assertEq(suite.storedDeployedAddress.code.length, 0);
-        assertEq(suite.dependencies[0].deployedAddress.code.length, 0);
-        assertEq(suite.dependencies[1].deployedAddress.code.length, 0);
+        assertEq(suite.dependencies[0].dependency.deployedAddress.code.length, 0);
+        assertEq(suite.dependencies[1].dependency.deployedAddress.code.length, 0);
     }
 }

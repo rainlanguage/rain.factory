@@ -3,8 +3,8 @@
 pragma solidity ^0.8.25;
 
 import {LibRainDeployCloneMechanism} from "../../src/lib/LibRainDeployCloneMechanism.sol";
-import {LibRainDeployDeclaration} from "rain-deploy-0.1.56/src/lib/LibRainDeployDeclaration.sol";
-import {LibRainDeployZoltuMechanism} from "rain-deploy-0.1.56/src/lib/LibRainDeployZoltuMechanism.sol";
+import {LibRainDeployDeclaration} from "rain-deploy-0.1.57/src/lib/LibRainDeployDeclaration.sol";
+import {LibRainDeployZoltuMechanism} from "rain-deploy-0.1.57/src/lib/LibRainDeployZoltuMechanism.sol";
 import {LibCloneReleases} from "../lib/LibCloneReleases.sol";
 import {LibExternalDeployments} from "../lib/LibExternalDeployments.sol";
 import {Vm} from "forge-std-1.17.0/src/Vm.sol";
@@ -12,7 +12,7 @@ import {
     DeployDeclaration,
     DeploySuite,
     RainDeploySuitesBase
-} from "rain-deploy-0.1.56/src/abstract/RainDeploySuitesBase.sol";
+} from "rain-deploy-0.1.57/src/abstract/RainDeploySuitesBase.sol";
 import {
     CLONE_ARTIFACT_PATH,
     CloneDeploy,
@@ -21,12 +21,17 @@ import {
     LibRainDeployClone
 } from "../../src/lib/LibRainDeployClone.sol";
 import {ChainDeploy} from "../../src/lib/LibRainDeployExtendedNetworks.sol";
-import {DeployDependency, LibRainDeploy} from "rain-deploy-0.1.56/src/lib/LibRainDeploy.sol";
-import {exampleCloneDependencies, exampleCloneFactory, exampleCloneImplementation} from "./ExampleCloneDeploys.sol";
+import {LibRainDeploy, NetworkDependency} from "rain-deploy-0.1.57/src/lib/LibRainDeploy.sol";
+import {
+    exampleCloneDependencies,
+    exampleCloneFactory,
+    exampleCloneImplementation,
+    exampleCloneNetworkDependencies
+} from "./ExampleCloneDeploys.sol";
 import {
     BYTECODE_HASH as PER_NETWORK_CLONE_BYTECODE_HASH,
     CREATION_CODE as PER_NETWORK_CLONE_CREATION_CODE,
-    DEPENDENCIES as PER_NETWORK_CLONE_DEPENDENCIES,
+    NETWORK_DEPENDENCIES as PER_NETWORK_CLONE_NETWORK_DEPENDENCIES,
     MECHANISM_DATA as PER_NETWORK_CLONE_MECHANISM_DATA,
     RUNTIME_CODE as PER_NETWORK_CLONE_RUNTIME_CODE
 } from "../fixture-clone-per-network-record/0_0_1/PerNetworkClone.sol";
@@ -91,7 +96,7 @@ function perNetworkClone(string memory suite, bytes32 salt) pure returns (CloneD
         initDataPerNetwork: true,
         initData: perNetworkCloneInitData,
         salt: salt,
-        dependencies: exampleCloneDependencies()
+        dependencies: exampleCloneNetworkDependencies()
     });
 }
 
@@ -145,8 +150,8 @@ function perNetworkCloneReleaseAddresses() pure returns (address[] memory) {
 /// @param addresses Where its clone is live.
 function etchPerNetworkCloneRelease(Vm vm, DeploySuite memory release, address[] memory addresses) {
     for (uint256 i = 0; i < release.dependencies.length; i++) {
-        vm.etch(release.dependencies[i].deployedAddress, release.dependencies[i].runtimeCode);
-        vm.makePersistent(release.dependencies[i].deployedAddress);
+        vm.etch(release.dependencies[i].dependency.deployedAddress, release.dependencies[i].dependency.runtimeCode);
+        vm.makePersistent(release.dependencies[i].dependency.deployedAddress);
     }
     for (uint256 i = 0; i < addresses.length; i++) {
         vm.etch(addresses[i], release.storedRuntimeCode);
@@ -181,7 +186,7 @@ function perNetworkCloneReleased() pure returns (DeploySuite[] memory) {
         storedBytecodeHash: PER_NETWORK_CLONE_BYTECODE_HASH,
         storedRuntimeCode: PER_NETWORK_CLONE_RUNTIME_CODE,
         artifactPath: CLONE_ARTIFACT_PATH,
-        dependencies: abi.decode(PER_NETWORK_CLONE_DEPENDENCIES, (DeployDependency[])),
+        dependencies: abi.decode(PER_NETWORK_CLONE_NETWORK_DEPENDENCIES, (NetworkDependency[])),
         mechanismData: PER_NETWORK_CLONE_MECHANISM_DATA,
         networks: new string[](0),
         describedByMeta: ""

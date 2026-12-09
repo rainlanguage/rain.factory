@@ -7,9 +7,9 @@ import {
     LibRainDeployCloneMechanism
 } from "../../../src/lib/LibRainDeployCloneMechanism.sol";
 import {UpgradeableBeacon} from "@openzeppelin-contracts-5.7.0/proxy/beacon/UpgradeableBeacon.sol";
-import {DeploySuite} from "rain-deploy-0.1.56/src/abstract/RainDeploySuitesBase.sol";
+import {DeploySuite} from "rain-deploy-0.1.57/src/abstract/RainDeploySuitesBase.sol";
 import {BeaconProxyBeaconUndeclared} from "../../../src/lib/LibRainDeployCloneOnChainChecks.sol";
-import {LibRainDeploy} from "rain-deploy-0.1.56/src/lib/LibRainDeploy.sol";
+import {LibRainDeploy} from "rain-deploy-0.1.57/src/lib/LibRainDeploy.sol";
 import {
     PER_NETWORK_CLONE_ARBITRUM_ONE_CHAIN_ID,
     PER_NETWORK_CLONE_POLYGON_CHAIN_ID,
@@ -39,8 +39,8 @@ contract RainDeployVerifyChainBeaconProxyTest is PerNetworkCloneBeaconVerifyChai
     function setUp() external {
         DeploySuite memory release = released()[0];
         for (uint256 i = 0; i < release.dependencies.length; i++) {
-            vm.etch(release.dependencies[i].deployedAddress, release.dependencies[i].runtimeCode);
-            vm.makePersistent(release.dependencies[i].deployedAddress);
+            vm.etch(release.dependencies[i].dependency.deployedAddress, release.dependencies[i].dependency.runtimeCode);
+            vm.makePersistent(release.dependencies[i].dependency.deployedAddress);
         }
         address[] memory addresses = new address[](2);
         addresses[0] = perNetworkCloneReleaseAddress(PER_NETWORK_CLONE_ARBITRUM_ONE_CHAIN_ID);

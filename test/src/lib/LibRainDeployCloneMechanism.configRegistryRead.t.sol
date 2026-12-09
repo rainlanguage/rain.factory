@@ -3,14 +3,15 @@
 pragma solidity =0.8.25;
 
 import {Test} from "forge-std-1.17.0/src/Test.sol";
-import {DeployDeclaration, DeploySuite} from "rain-deploy-0.1.56/src/abstract/RainDeploySuitesBase.sol";
-import {DeployDependency, LibRainDeploy} from "rain-deploy-0.1.56/src/lib/LibRainDeploy.sol";
-import {LibRainDeployDeclaration} from "rain-deploy-0.1.56/src/lib/LibRainDeployDeclaration.sol";
-import {IConfigRegistryV5} from "rain-deploy-0.1.56/src/interface/IConfigRegistryV5.sol";
-import {LibConfigRegistryDeploy} from "rain-deploy-0.1.56/src/lib/LibConfigRegistryDeploy.sol";
-import {RUNTIME_CODE as CONFIG_REGISTRY_RUNTIME_CODE} from "rain-deploy-0.1.56/src/generated/0_1_54/ConfigRegistry.sol";
+import {DeployDeclaration, DeploySuite} from "rain-deploy-0.1.57/src/abstract/RainDeploySuitesBase.sol";
+import {DeployDependency, LibRainDeploy} from "rain-deploy-0.1.57/src/lib/LibRainDeploy.sol";
+import {LibRainDeployDeclaration} from "rain-deploy-0.1.57/src/lib/LibRainDeployDeclaration.sol";
+import {IConfigRegistryV5} from "rain-deploy-0.1.57/src/interface/IConfigRegistryV5.sol";
+import {LibConfigRegistryDeploy} from "rain-deploy-0.1.57/src/generated/LibConfigRegistryDeploy.sol";
+import {RUNTIME_CODE as CONFIG_REGISTRY_RUNTIME_CODE} from "rain-deploy-0.1.57/src/generated/0_1_54/ConfigRegistry.sol";
 import {CloneDeploy, LibRainDeployClone} from "../../../src/lib/LibRainDeployClone.sol";
 import {LibRainDeployCloneMechanism} from "../../../src/lib/LibRainDeployCloneMechanism.sol";
+import {LibLocalDeployContexts} from "../../lib/LibLocalDeployContexts.sol";
 import {MockCloneFactory} from "../../concrete/MockCloneFactory.sol";
 import {MockRegistryReadingCloneable} from "../../concrete/MockRegistryReadingCloneable.sol";
 import {LibExternalDeployments} from "../../lib/LibExternalDeployments.sol";
@@ -32,7 +33,7 @@ contract LibRainDeployCloneMechanismConfigRegistryReadTest is Test {
 
     function externalDeployLocallyOnChain(DeploySuite memory suite) external {
         LibRainDeployCloneMechanism.deployLocallyOnChain(
-            declaration(), LibRainDeployDeclaration.emptyIndex(), vm, suite
+            LibLocalDeployContexts.onCurrentChain(declaration(), LibRainDeployDeclaration.emptyIndex(), vm), suite
         );
     }
 
@@ -71,7 +72,7 @@ contract LibRainDeployCloneMechanismConfigRegistryReadTest is Test {
             initDataPerNetwork: false,
             initData: LibRainDeployClone.noInitDataPerNetwork,
             salt: bytes32(uint256(7)),
-            dependencies: dependencies
+            dependencies: LibRainDeploy.onNetworks(dependencies, LibRainDeploy.supportedNetworks())
         });
         DeploySuite memory suite = LibRainDeployCloneMechanism.cloneSuite(clone, new uint256[](0));
         string[] memory networks = new string[](1);

@@ -4,9 +4,9 @@ pragma solidity ^0.8.25;
 
 import {Vm} from "forge-std-1.17.0/src/Vm.sol";
 import {UpgradeableBeacon} from "@openzeppelin-contracts-5.7.0/proxy/beacon/UpgradeableBeacon.sol";
-import {ConfigRegistry} from "rain-deploy-0.1.56/src/concrete/ConfigRegistry.sol";
-import {IConfigRegistryV5} from "rain-deploy-0.1.56/src/interface/IConfigRegistryV5.sol";
-import {DeployDependency} from "rain-deploy-0.1.56/src/lib/LibRainDeploy.sol";
+import {ConfigRegistry} from "rain-deploy-0.1.57/src/concrete/ConfigRegistry.sol";
+import {IConfigRegistryV5} from "rain-deploy-0.1.57/src/interface/IConfigRegistryV5.sol";
+import {DeployDependency, LibRainDeploy, NetworkDependency} from "rain-deploy-0.1.57/src/lib/LibRainDeploy.sol";
 import {TestCloneFactory} from "../../src/test/TestCloneFactory.sol";
 import {
     LibRainDeployRegistryBeaconProxy,
@@ -21,6 +21,8 @@ library LibRegistryBeaconProxyTest {
     address internal constant AUTHORITY =
         address(uint160(uint256(keccak256("rain.factory.test.registry-beacon-proxy.authority"))));
     bytes32 internal constant BEACON_NAME = keccak256("rain.factory.test.registry-beacon-proxy.beacon");
+    /// The network `runtimeOnChain` declares its dependencies on; generation does not read the name.
+    string internal constant GENERATED_ON = "generated-on";
 
     /// Binds `BEACON_NAME` under `AUTHORITY` in `registry` to `beacon`.
     /// @param vm The Vm instance to prank with.
@@ -216,7 +218,16 @@ library LibRegistryBeaconProxyTest {
         return dependencies;
     }
 
-    /// `params` declared, its `dependenciesOf` its dependencies.
+    /// `dependenciesOf(params)` on every supported network.
+    function networkDependenciesOf(RegistryBeaconProxyParams memory params)
+        internal
+        view
+        returns (NetworkDependency[] memory)
+    {
+        return LibRainDeploy.onNetworks(dependenciesOf(params), LibRainDeploy.supportedNetworks());
+    }
+
+    /// `params` declared, its `networkDependenciesOf` its dependencies.
     /// @param suite The suite key.
     /// @param params The factory call.
     /// @param runtimeCode The proxy's declared runtime code.
@@ -226,7 +237,7 @@ library LibRegistryBeaconProxyTest {
         view
         returns (RegistryBeaconProxyDeploy memory)
     {
-        DeployDependency[] memory dependencies = dependenciesOf(params);
+        NetworkDependency[] memory dependencies = networkDependenciesOf(params);
         return RegistryBeaconProxyDeploy({
             suite: suite,
             factory: params.factory,
@@ -246,8 +257,20 @@ library LibRegistryBeaconProxyTest {
     /// @param params The factory call.
     /// @return The proxy's runtime code.
     function runtimeOf(Vm vm, RegistryBeaconProxyParams memory params) internal returns (bytes memory) {
+        return runtimeOnChain(vm, params, dependenciesOf(params), params.beaconPerNetwork[0].chainId);
+    }
+
+    /// `params`'s proxy code on `chainId`, `dependencies` declared on the one network it is generated for.
+    function runtimeOnChain(
+        Vm vm,
+        RegistryBeaconProxyParams memory params,
+        DeployDependency[] memory dependencies,
+        uint256 chainId
+    ) internal returns (bytes memory) {
+        string[] memory networks = new string[](1);
+        networks[0] = GENERATED_ON;
         return LibRainDeployRegistryBeaconProxy.registryBeaconProxyRuntimeCodeOnNetwork(
-            vm, params, dependenciesOf(params), params.beaconPerNetwork[0].chainId
+            vm, params, GENERATED_ON, chainId, LibRainDeploy.onNetworks(dependencies, networks)
         );
     }
 }

@@ -19,9 +19,9 @@ import {
     LibRainDeployBeacon
 } from "../../../src/lib/LibRainDeployBeacon.sol";
 import {LibRainDeployBeaconResolution} from "../../../src/lib/LibRainDeployBeaconResolution.sol";
-import {DeployDeclaration} from "rain-deploy-0.1.56/src/abstract/RainDeploySuitesBase.sol";
-import {LibRainDeploy, SupportedNetwork} from "rain-deploy-0.1.56/src/lib/LibRainDeploy.sol";
-import {LibRainDeployDeclaration} from "rain-deploy-0.1.56/src/lib/LibRainDeployDeclaration.sol";
+import {DeployDeclaration} from "rain-deploy-0.1.57/src/abstract/RainDeploySuitesBase.sol";
+import {LibRainDeploy, SupportedNetwork} from "rain-deploy-0.1.57/src/lib/LibRainDeploy.sol";
+import {LibRainDeployDeclaration} from "rain-deploy-0.1.57/src/lib/LibRainDeployDeclaration.sol";
 import {MockDeployable} from "../../concrete/MockDeployable.sol";
 import {MockDeployableV2} from "../../concrete/MockDeployableV2.sol";
 import {LibBeaconDeclarations} from "../../lib/LibBeaconDeclarations.sol";
@@ -44,7 +44,9 @@ contract RainDeployVerifyBaseBeaconTest is BeaconVerifyFixture {
 
     function externalResolveBeaconLeavesDeclaration(DeployBeacon memory beacon) external returns (DeployBeacon memory) {
         DeployDeclaration memory d = declaration();
-        LibRainDeployBeaconResolution.resolveBeacon(d, LibRainDeployDeclaration.emptyIndex(), beacon, 42161, 0);
+        LibRainDeployBeaconResolution.resolveBeacon(
+            d, LibRainDeployDeclaration.emptyIndex(), beacon, 42161, LibRainDeploy.ARBITRUM_ONE, 0
+        );
         return beacon;
     }
 
@@ -116,7 +118,9 @@ contract RainDeployVerifyBaseBeaconTest is BeaconVerifyFixture {
         sBeacons.declare(8453, declared("beacon-upgrade@0_0_1", OWNER));
         sBeacons.declare(42161, declared("beacon-implementation@0_0_1", OWNER));
         vm.expectCall(LibRainDeploy.ZOLTU_FACTORY, type(MockDeployable).creationCode, 0);
-        vm.expectCall(LibRainDeploy.ZOLTU_FACTORY, type(MockDeployableV2).creationCode, 1);
+        vm.expectCall(
+            LibRainDeploy.ZOLTU_FACTORY, type(MockDeployableV2).creationCode, uint64(supportedNetworks().length)
+        );
         this.externalResolveBeacons(arbitrum());
     }
 

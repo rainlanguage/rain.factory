@@ -7,10 +7,10 @@ import {
     DeployDeclaration,
     DeployDependency,
     DeploySuite
-} from "rain-deploy-0.1.56/src/abstract/RainDeploySuitesBase.sol";
-import {RainDeployVerifyChain} from "rain-deploy-0.1.56/src/abstract/RainDeployVerifyChain.sol";
-import {LibRainDeploy, SupportedNetwork} from "rain-deploy-0.1.56/src/lib/LibRainDeploy.sol";
-import {LibRainDeployDeclaration} from "rain-deploy-0.1.56/src/lib/LibRainDeployDeclaration.sol";
+} from "rain-deploy-0.1.57/src/abstract/RainDeploySuitesBase.sol";
+import {RainDeployVerifyChain} from "rain-deploy-0.1.57/src/abstract/RainDeployVerifyChain.sol";
+import {LibRainDeploy, SupportedNetwork} from "rain-deploy-0.1.57/src/lib/LibRainDeploy.sol";
+import {LibRainDeployDeclaration} from "rain-deploy-0.1.57/src/lib/LibRainDeployDeclaration.sol";
 import {ICloneableFactoryV7} from "../../../src/interface/ICloneableFactoryV7.sol";
 import {
     LibRainDeployCloneMechanism,
@@ -132,7 +132,7 @@ contract RainDeployVerifyChainRegistryBeaconProxyBeaconPerNetworkTest is RainDep
         for (uint256 i = 0; i < configs.length; i++) {
             RegistryBeaconOnNetwork memory onNetwork = params.beaconPerNetwork[i];
             bindOn(params, configs[i], onNetwork.beacon);
-            bytes memory simulated = LibRainDeployRegistryBeaconProxy.registryBeaconProxyRuntimeCodeOnNetwork(
+            bytes memory simulated = LibRegistryBeaconProxyTest.runtimeOnChain(
                 vm, params, LibRegistryBeaconProxyTest.dependenciesOf(params), configs[i].chainId
             );
             address proxy = ICloneableFactoryV7(params.factory)

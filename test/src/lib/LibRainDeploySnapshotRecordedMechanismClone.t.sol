@@ -8,14 +8,14 @@ import {
     DeployDependency,
     DeployMechanismHandler,
     DeploySuite
-} from "rain-deploy-0.1.56/src/abstract/RainDeploySuitesBase.sol";
-import {LibRainDeploy} from "rain-deploy-0.1.56/src/lib/LibRainDeploy.sol";
-import {LibRainDeployDeclaration} from "rain-deploy-0.1.56/src/lib/LibRainDeployDeclaration.sol";
-import {LibRainDeploySnapshot} from "rain-deploy-0.1.56/src/lib/LibRainDeploySnapshot.sol";
+} from "rain-deploy-0.1.57/src/abstract/RainDeploySuitesBase.sol";
+import {LibRainDeploy, NetworkDependency} from "rain-deploy-0.1.57/src/lib/LibRainDeploy.sol";
+import {LibRainDeployDeclaration} from "rain-deploy-0.1.57/src/lib/LibRainDeployDeclaration.sol";
+import {LibRainDeploySnapshot} from "rain-deploy-0.1.57/src/lib/LibRainDeploySnapshot.sol";
 import {
     LibRainDeployZoltuMechanism,
     ZOLTU_MECHANISM_ID
-} from "rain-deploy-0.1.56/src/lib/LibRainDeployZoltuMechanism.sol";
+} from "rain-deploy-0.1.57/src/lib/LibRainDeployZoltuMechanism.sol";
 import {CLONE_ARTIFACT_PATH} from "../../../src/lib/LibRainDeployClone.sol";
 import {
     CLONE_MECHANISM,
@@ -36,7 +36,7 @@ import {
     BYTECODE_HASH as PER_NETWORK_BYTECODE_HASH,
     MECHANISM_DATA as PER_NETWORK_MECHANISM_DATA
 } from "../../fixture-mechanism-change/generated/0_0_3/MockCloneable.sol";
-import {LibMockCloneableReleased} from "../../fixture-mechanism-change/lib/LibMockCloneableReleased.sol";
+import {LibMockCloneableReleased} from "../../fixture-mechanism-change/generated/LibMockCloneableReleased.sol";
 
 /// @title LibRainDeploySnapshotRecordedMechanismCloneTest
 /// @notice One contract's legacy untagged records, cut under Zoltu, then as a clone, then per network, each read
@@ -44,7 +44,7 @@ import {LibMockCloneableReleased} from "../../fixture-mechanism-change/lib/LibMo
 contract LibRainDeploySnapshotRecordedMechanismCloneTest is Test {
     string constant RECORD_ROOT = "test/fixture-mechanism-change/generated";
 
-    string constant LIB_DIR = "test/fixture-mechanism-change/lib";
+    string constant LIB_DIR = RECORD_ROOT;
 
     string constant FRESH_LIB_DIR = "fixture-lib/recorded-mechanism-clone-libs";
 
@@ -67,7 +67,7 @@ contract LibRainDeploySnapshotRecordedMechanismCloneTest is Test {
             storedBytecodeHash: bytes32(0),
             storedRuntimeCode: "",
             artifactPath: CLONE_ARTIFACT_PATH,
-            dependencies: new DeployDependency[](0),
+            dependencies: new NetworkDependency[](0),
             mechanismData: "",
             networks: new string[](0),
             describedByMeta: ""
@@ -116,7 +116,7 @@ contract LibRainDeploySnapshotRecordedMechanismCloneTest is Test {
     /// Every entry of the committed lib resolves to its release's own mechanism and derives its recorded address.
     function testEveryEntryIsItsReleasesOwnMechanism() external view {
         DeployDeclaration memory d = declaration();
-        DeploySuite[] memory suites = LibMockCloneableReleased.releasedSuites();
+        DeploySuite[] memory suites = LibMockCloneableReleased.releasedSuites(LibRainDeploy.supportedNetworks());
         assertEq(suites.length, 3);
 
         assertEq(suites[0].suite, "mock-cloneable@0_0_1");

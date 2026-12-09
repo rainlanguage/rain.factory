@@ -3,9 +3,9 @@
 pragma solidity ^0.8.25;
 
 import {UpgradeableBeacon} from "@openzeppelin-contracts-5.7.0/proxy/beacon/UpgradeableBeacon.sol";
-import {DeployDeclaration, DeploySuite} from "rain-deploy-0.1.56/src/abstract/RainDeploySuitesBase.sol";
-import {LibRainDeploy} from "rain-deploy-0.1.56/src/lib/LibRainDeploy.sol";
-import {LibRainDeployDeclaration} from "rain-deploy-0.1.56/src/lib/LibRainDeployDeclaration.sol";
+import {DeployDeclaration, DeploySuite} from "rain-deploy-0.1.57/src/abstract/RainDeploySuitesBase.sol";
+import {LibRainDeploy} from "rain-deploy-0.1.57/src/lib/LibRainDeploy.sol";
+import {LibRainDeployDeclaration} from "rain-deploy-0.1.57/src/lib/LibRainDeployDeclaration.sol";
 import {LibRainDeployBeaconResolution} from "../../src/lib/LibRainDeployBeaconResolution.sol";
 import {
     PER_NETWORK_CLONE_ARBITRUM_ONE_CHAIN_ID,
@@ -20,8 +20,8 @@ abstract contract RainDeployVerifyChainBeaconPerNetworkCloneTestBase is PerNetwo
     function setUp() external {
         DeploySuite memory release = released()[0];
         for (uint256 i = 0; i < release.dependencies.length; i++) {
-            vm.etch(release.dependencies[i].deployedAddress, release.dependencies[i].runtimeCode);
-            vm.makePersistent(release.dependencies[i].deployedAddress);
+            vm.etch(release.dependencies[i].dependency.deployedAddress, release.dependencies[i].dependency.runtimeCode);
+            vm.makePersistent(release.dependencies[i].dependency.deployedAddress);
         }
         address[] memory addresses = new address[](2);
         addresses[0] = perNetworkCloneReleaseAddress(PER_NETWORK_CLONE_ARBITRUM_ONE_CHAIN_ID);
@@ -58,7 +58,12 @@ abstract contract RainDeployVerifyChainBeaconPerNetworkCloneTestBase is PerNetwo
     function externalResolveBeacon(uint256 chainId) external returns (address) {
         DeployDeclaration memory d = declaration();
         return LibRainDeployBeaconResolution.resolveBeacon(
-                d, LibRainDeployDeclaration.emptyIndex(), beacons()[0].beacon, chainId, 0
+                d,
+                LibRainDeployDeclaration.emptyIndex(),
+                beacons()[0].beacon,
+                chainId,
+                LibRainDeployBeaconResolution.networkName(LibRainDeploy.supportedNetworkConfigs(), chainId),
+                0
             ).beacon.beacon;
     }
 

@@ -6,7 +6,7 @@ import {UpgradeableBeacon} from "@openzeppelin-contracts-5.7.0/proxy/beacon/Upgr
 import {LibRainDeployClone} from "../../src/lib/LibRainDeployClone.sol";
 import {Vm} from "forge-std-1.17.0/src/Vm.sol";
 import {BeaconProxyDeploy, LibRainDeployBeaconProxy} from "../../src/lib/LibRainDeployBeaconProxy.sol";
-import {DeployDependency, LibRainDeploy} from "rain-deploy-0.1.56/src/lib/LibRainDeploy.sol";
+import {DeployDependency, LibRainDeploy} from "rain-deploy-0.1.57/src/lib/LibRainDeploy.sol";
 import {MockBeaconProxyFactory} from "../concrete/MockBeaconProxyFactory.sol";
 import {perNetworkCloneInitData} from "../abstract/PerNetworkCloneDeploys.sol";
 
@@ -47,7 +47,7 @@ library LibBeaconProxyTest {
             initDataPerNetwork: initDataPerNetwork,
             initData: initDataPerNetwork ? perNetworkCloneInitData : LibRainDeployClone.noInitDataPerNetwork,
             salt: salt,
-            dependencies: dependencies,
+            dependencies: LibRainDeploy.onNetworks(dependencies, LibRainDeploy.supportedNetworks()),
             runtimeCode: runtimeCode
         });
     }
@@ -89,7 +89,7 @@ library LibBeaconProxyTest {
             initDataPerNetwork: false,
             initData: LibRainDeployClone.noInitDataPerNetwork,
             salt: salt,
-            dependencies: dependencies,
+            dependencies: LibRainDeploy.onNetworks(dependencies, LibRainDeploy.supportedNetworks()),
             runtimeCode: EXAMPLE_BEACON_PROXY_RUNTIME_CODE
         });
     }

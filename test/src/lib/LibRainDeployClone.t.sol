@@ -9,7 +9,7 @@ import {
 } from "../../../src/lib/LibICloneableFactoryV5.sol";
 import {ICloneableFactoryV4} from "../../../src/interface/deprecated/ICloneableFactoryV4.sol";
 import {Vm, VmSafe} from "forge-std-1.17.0/src/Vm.sol";
-import {DeployDependency, LibRainDeploy, SupportedNetwork} from "rain-deploy-0.1.56/src/lib/LibRainDeploy.sol";
+import {LibRainDeploy, NetworkDependency, SupportedNetwork} from "rain-deploy-0.1.57/src/lib/LibRainDeploy.sol";
 import {
     CLONE_ARTIFACT_PATH,
     CloneParams,
@@ -327,7 +327,7 @@ contract LibRainDeployCloneTest is Test {
         bytes memory stepData,
         address expectedAddress,
         bytes32 expectedCodeHash,
-        DeployDependency[] memory dependencies
+        NetworkDependency[] memory dependencies
     ) external returns (uint256[] memory) {
         return LibRainDeploy.deployStepToNetworks(
             vm,
@@ -370,7 +370,7 @@ contract LibRainDeployCloneTest is Test {
             abi.encode(params),
             LibRainDeployClone.cloneDeployedAddress(params),
             bytes32(0),
-            new DeployDependency[](0)
+            new NetworkDependency[](0)
         );
     }
 }

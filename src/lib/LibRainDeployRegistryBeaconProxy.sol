@@ -11,9 +11,9 @@ import {ICloneableFactoryV7} from "../interface/ICloneableFactoryV7.sol";
 import {LibICloneableFactoryV7} from "./LibICloneableFactoryV7.sol";
 import {LibICloneableFactoryV5} from "./LibICloneableFactoryV5.sol";
 
-import {DeployDependency} from "rain-deploy-0.1.56/src/lib/LibRainDeploy.sol";
-import {ConfigRegistry} from "rain-deploy-0.1.56/src/concrete/ConfigRegistry.sol";
-import {IConfigRegistryV5} from "rain-deploy-0.1.56/src/interface/IConfigRegistryV5.sol";
+import {NetworkDependency} from "rain-deploy-0.1.57/src/lib/LibRainDeploy.sol";
+import {ConfigRegistry} from "rain-deploy-0.1.57/src/concrete/ConfigRegistry.sol";
+import {IConfigRegistryV5} from "rain-deploy-0.1.57/src/interface/IConfigRegistryV5.sol";
 
 /// @dev The artifact path a registry beacon proxy suite carries.
 string constant REGISTRY_BEACON_PROXY_ARTIFACT_PATH = "rain-factory/RegistryBeaconProxy.sol:RegistryBeaconProxy";
@@ -51,8 +51,8 @@ struct RegistryBeaconProxyDeploy {
     RegistryBeaconOnNetwork[] beaconPerNetwork;
     bytes data;
     bytes32 salt;
-    /// MUST include the factory and the registry.
-    DeployDependency[] dependencies;
+    /// MUST include each network's factory and registry.
+    NetworkDependency[] dependencies;
     /// The proxy's runtime code, generated into `src/generated/` and checked by `Git is clean`.
     bytes runtimeCode;
 }
@@ -166,14 +166,16 @@ library LibRainDeployRegistryBeaconProxy {
     /// `chainId`'s beacon serving `chainId`'s implementation, deploys the creation code, then reverts the local state.
     /// @param vm The Vm instance to etch with.
     /// @param params The proxy's factory call.
-    /// @param dependencies The suite's dependencies, holding `chainId`'s implementation.
-    /// @param chainId The chain whose beacon to simulate.
+    /// @param network The network whose beacon to simulate.
+    /// @param chainId `network`'s chain id.
+    /// @param dependencies The suite's per-network dependencies, holding `network`'s implementation.
     /// @return The proxy's runtime code.
     function registryBeaconProxyRuntimeCodeOnNetwork(
         Vm vm,
         RegistryBeaconProxyParams memory params,
-        DeployDependency[] memory dependencies,
-        uint256 chainId
+        string memory network,
+        uint256 chainId,
+        NetworkDependency[] memory dependencies
     ) internal returns (bytes memory) {
         // The entry's proxy code is what this generates, so it is not validated here.
         RegistryBeaconOnNetwork memory onNetwork = params.beaconPerNetwork[entryIndex(params, chainId)];
@@ -182,22 +184,27 @@ library LibRainDeployRegistryBeaconProxy {
             params,
             onNetwork.beacon,
             onNetwork.implementation,
-            implementationRuntimeCode(dependencies, onNetwork.implementation)
+            implementationRuntimeCode(network, dependencies, onNetwork.implementation)
         );
     }
 
-    /// @param dependencies A suite's dependencies.
+    /// @param network The network whose dependencies hold the implementation.
+    /// @param dependencies A suite's per-network dependencies.
     /// @param implementation An implementation its beacons serve.
     /// @return The implementation's runtime code, refusing `RegistryBeaconProxyImplementationUndeclared` unless
-    /// `dependencies` holds it with code.
-    function implementationRuntimeCode(DeployDependency[] memory dependencies, address implementation)
-        internal
-        pure
-        returns (bytes memory)
-    {
+    /// `network`'s dependencies hold it with code.
+    function implementationRuntimeCode(
+        string memory network,
+        NetworkDependency[] memory dependencies,
+        address implementation
+    ) internal pure returns (bytes memory) {
         for (uint256 i = 0; i < dependencies.length; i++) {
-            if (dependencies[i].deployedAddress == implementation && dependencies[i].runtimeCode.length > 0) {
-                return dependencies[i].runtimeCode;
+            if (
+                keccak256(bytes(dependencies[i].network)) == keccak256(bytes(network))
+                    && dependencies[i].dependency.deployedAddress == implementation
+                    && dependencies[i].dependency.runtimeCode.length > 0
+            ) {
+                return dependencies[i].dependency.runtimeCode;
             }
         }
         revert RegistryBeaconProxyImplementationUndeclared(implementation);

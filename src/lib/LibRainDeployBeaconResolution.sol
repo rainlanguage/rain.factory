@@ -6,12 +6,17 @@ import {Vm} from "forge-std-1.17.0/src/Vm.sol";
 import {StdConstants} from "forge-std-1.17.0/src/StdConstants.sol";
 import {
     DeployDeclaration,
+    DeployMechanismHandler,
     DeploySuite,
     DerivationSnapshotRevertFailed
-} from "rain-deploy-0.1.56/src/abstract/RainDeploySuitesBase.sol";
-import {NoDerivedDeployment} from "rain-deploy-0.1.56/src/abstract/RainDeployVerifyBase.sol";
-import {DerivedDeploy, LibRainDeploy, SupportedNetwork} from "rain-deploy-0.1.56/src/lib/LibRainDeploy.sol";
-import {DeploySuiteIndex, LibRainDeployDeclaration} from "rain-deploy-0.1.56/src/lib/LibRainDeployDeclaration.sol";
+} from "rain-deploy-0.1.57/src/abstract/RainDeploySuitesBase.sol";
+import {NoDerivedDeployment} from "rain-deploy-0.1.57/src/abstract/RainDeployVerifyBase.sol";
+import {DerivedDeploy, LibRainDeploy, SupportedNetwork} from "rain-deploy-0.1.57/src/lib/LibRainDeploy.sol";
+import {
+    DeploySuiteIndex,
+    LibRainDeployDeclaration,
+    LocalDeployContext
+} from "rain-deploy-0.1.57/src/lib/LibRainDeployDeclaration.sol";
 import {ChainBeacon, DeployBeacon, LibRainDeployBeacon} from "./LibRainDeployBeacon.sol";
 import {LibRainDeployCloneMechanism} from "./LibRainDeployCloneMechanism.sol";
 import {
@@ -27,6 +32,10 @@ import {BeaconDeclaredTwice, BeaconOnUncheckedNetwork} from "./LibRainDeployBeac
 /// Thrown when a suite a beacon names, as its implementation or as itself, is not released.
 /// @param suite The declared key.
 error BeaconSuiteNotReleased(string suite);
+
+/// Thrown when a chain id is not among the declared networks.
+/// @param chainId The chain id.
+error ChainIdNotDeclared(uint256 chainId);
 
 /// A beacon with every suite it names resolved on its network.
 /// @param chainId The beacon's network.
@@ -115,7 +124,7 @@ library LibRainDeployBeaconResolution {
         DerivedDeploy memory derived,
         address deployedAddress
     ) internal view {
-        LibRainDeploy.checkDeclaredDependencies(network, suite.dependencies);
+        LibRainDeploy.checkNetworkDependencies(network, suite.dependencies);
         LibRainDeploy.checkDeployedCode(network, deployedAddress, LibRainDeploy.derivedBytecodeHash(derived, chainId));
     }
 
@@ -177,8 +186,9 @@ library LibRainDeployBeaconResolution {
         for (uint256 beaconIndex = 0; beaconIndex < chainBeacons.length; beaconIndex++) {
             uint256 chainId = chainBeacons[beaconIndex].chainId;
             if (LibRainDeploy.hasChainId(networks, chainId)) {
-                ResolvedBeacon memory beacon =
-                    resolveBeacon(d, index, chainBeacons[beaconIndex].beacon, chainId, beaconIndex);
+                ResolvedBeacon memory beacon = resolveBeacon(
+                    d, index, chainBeacons[beaconIndex].beacon, chainId, networkName(networks, chainId), beaconIndex
+                );
                 for (uint256 earlier = 0; earlier < resolvedIndex; earlier++) {
                     if (resolved[earlier].chainId == chainId && resolved[earlier].beacon.beacon == beacon.beacon.beacon)
                     {
@@ -205,6 +215,7 @@ library LibRainDeployBeaconResolution {
         DeploySuiteIndex memory index,
         DeployBeacon memory declaration,
         uint256 chainId,
+        string memory network,
         uint256 beaconIndex
     ) internal returns (ResolvedBeacon memory) {
         DeployBeacon memory beacon = DeployBeacon({
@@ -233,7 +244,7 @@ library LibRainDeployBeaconResolution {
         resolved.beacon = beacon;
         resolveImplementations(d, index, resolved);
         if (bytes(beacon.beaconSuite).length != 0) {
-            checkSeatedState(d, index, resolved, beaconIndex);
+            checkSeatedState(d, index, resolved, network, beaconIndex);
         }
         return resolved;
     }
@@ -288,26 +299,31 @@ library LibRainDeployBeaconResolution {
         returns (DerivedDeploy memory)
     {
         Vm vm = StdConstants.VM;
-        uint256 snapshotId = vm.snapshotState();
-        address[] memory deployedAddresses =
-            LibRainDeployDeclaration.mechanismOf(d, suite).deployLocally(d, index, vm, suite);
-        uint256 deployed = 0;
-        while (deployed < deployedAddresses.length && deployedAddresses[deployed] == address(0)) {
-            deployed++;
+        uint256[] memory chainIds = LibRainDeploy.networkChainIds(LibRainDeploy.declaredNetworkConfigs(suite.networks));
+        address[] memory deployedAddresses = new address[](chainIds.length);
+        bytes32[] memory bytecodeHashes = new bytes32[](chainIds.length);
+        LocalDeployContext memory ctx = LocalDeployContext({d: d, index: index, vm: vm, network: ""});
+        DeployMechanismHandler memory mechanism = LibRainDeployDeclaration.mechanismOf(d, suite);
+        uint256 callerChainId = block.chainid;
+        bool anyDerived = false;
+        for (uint256 i = 0; i < chainIds.length; i++) {
+            uint256 snapshotId = vm.snapshotState();
+            vm.chainId(chainIds[i]);
+            ctx.network = suite.networks[i];
+            deployedAddresses[i] = mechanism.deployLocally(ctx, suite);
+            bytecodeHashes[i] = deployedAddresses[i].codehash;
+            anyDerived = anyDerived || deployedAddresses[i] != address(0);
+            if (!vm.revertToState(snapshotId)) {
+                revert DerivationSnapshotRevertFailed(suite.suite, snapshotId);
+            }
         }
-        if (deployed == deployedAddresses.length) {
+        vm.chainId(callerChainId);
+        if (!anyDerived) {
             revert NoDerivedDeployment(suite.suite);
         }
-        DerivedDeploy memory derivedDeploy = DerivedDeploy({
-            suite: suite.suite,
-            chainIds: LibRainDeploy.networkChainIds(LibRainDeploy.declaredNetworkConfigs(suite.networks)),
-            deployedAddresses: deployedAddresses,
-            bytecodeHashes: codeHashes(deployedAddresses)
+        return DerivedDeploy({
+            suite: suite.suite, chainIds: chainIds, deployedAddresses: deployedAddresses, bytecodeHashes: bytecodeHashes
         });
-        if (!vm.revertToState(snapshotId)) {
-            revert DerivationSnapshotRevertFailed(suite.suite, snapshotId);
-        }
-        return derivedDeploy;
     }
 
     /// Deploys the beacon's suite locally under its chain id and refuses `BeaconSeatedOwner` or
@@ -321,10 +337,11 @@ library LibRainDeployBeaconResolution {
         DeployDeclaration memory d,
         DeploySuiteIndex memory index,
         ResolvedBeacon memory resolved,
+        string memory network,
         uint256 beaconIndex
     ) internal {
         BeaconProbe memory probe = LibRainDeployCloneOnChainChecks.probeBeacon(
-            d, index, resolved.suite, resolved.beacon.beacon, resolved.chainId
+            d, index, resolved.suite, resolved.beacon.beacon, resolved.chainId, network
         );
         if (LibRainDeployCloneOnChainChecks.seatsOther(probe.ownerAnswered, probe.owner, resolved.beacon.initial.owner))
         {
@@ -337,11 +354,12 @@ library LibRainDeployBeaconResolution {
         }
     }
 
-    function codeHashes(address[] memory addresses) internal view returns (bytes32[] memory) {
-        bytes32[] memory hashes = new bytes32[](addresses.length);
-        for (uint256 i = 0; i < addresses.length; i++) {
-            hashes[i] = addresses[i].codehash;
+    function networkName(SupportedNetwork[] memory networks, uint256 chainId) internal pure returns (string memory) {
+        for (uint256 i = 0; i < networks.length; i++) {
+            if (networks[i].chainId == chainId) {
+                return networks[i].name;
+            }
         }
-        return hashes;
+        revert ChainIdNotDeclared(chainId);
     }
 }

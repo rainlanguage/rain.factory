@@ -7,19 +7,19 @@ import {
     DeployDeclaration,
     DeploySuite,
     RainDeploySuitesBase
-} from "rain-deploy-0.1.56/src/abstract/RainDeploySuitesBase.sol";
-import {LibRainDeployDeclaration} from "rain-deploy-0.1.56/src/lib/LibRainDeployDeclaration.sol";
-import {LibRainDeployZoltuMechanism} from "rain-deploy-0.1.56/src/lib/LibRainDeployZoltuMechanism.sol";
+} from "rain-deploy-0.1.57/src/abstract/RainDeploySuitesBase.sol";
+import {LibRainDeployDeclaration} from "rain-deploy-0.1.57/src/lib/LibRainDeployDeclaration.sol";
+import {LibRainDeployZoltuMechanism} from "rain-deploy-0.1.57/src/lib/LibRainDeployZoltuMechanism.sol";
 import {LibCloneReleases} from "../lib/LibCloneReleases.sol";
 import {CLONE_ARTIFACT_PATH, CloneDeploy, LibRainDeployClone} from "../../src/lib/LibRainDeployClone.sol";
-import {DeployDependency, LibRainDeploy} from "rain-deploy-0.1.56/src/lib/LibRainDeploy.sol";
+import {DeployDependency, LibRainDeploy, NetworkDependency} from "rain-deploy-0.1.57/src/lib/LibRainDeploy.sol";
 import {MockCloneFactory} from "../concrete/MockCloneFactory.sol";
 import {MockCloneable} from "../concrete/MockCloneable.sol";
 import {LibExternalDeployments} from "../lib/LibExternalDeployments.sol";
 import {
     BYTECODE_HASH as EXAMPLE_CLONE_BYTECODE_HASH,
     CREATION_CODE as EXAMPLE_CLONE_CREATION_CODE,
-    DEPENDENCIES as EXAMPLE_CLONE_DEPENDENCIES,
+    NETWORK_DEPENDENCIES as EXAMPLE_CLONE_NETWORK_DEPENDENCIES,
     DEPLOYED_ADDRESS as EXAMPLE_CLONE_DEPLOYED_ADDRESS,
     MECHANISM_DATA as EXAMPLE_CLONE_MECHANISM_DATA,
     RUNTIME_CODE as EXAMPLE_CLONE_RUNTIME_CODE
@@ -50,6 +50,11 @@ function exampleCloneDependencies() pure returns (DeployDependency[] memory) {
     return dependencies;
 }
 
+/// `exampleCloneDependencies` on every supported network.
+function exampleCloneNetworkDependencies() pure returns (NetworkDependency[] memory) {
+    return LibRainDeploy.onNetworks(exampleCloneDependencies(), LibRainDeploy.supportedNetworks());
+}
+
 string constant EXAMPLE_CLONE_RECORD_ROOT = "test/fixture-clone-record";
 
 string constant EXAMPLE_CLONE_RELEASE_TAG = "0_0_1";
@@ -67,7 +72,7 @@ function exampleCloneRelease() pure returns (CloneDeploy memory) {
         initDataPerNetwork: false,
         initData: LibRainDeployClone.noInitDataPerNetwork,
         salt: bytes32(uint256(3)),
-        dependencies: exampleCloneDependencies()
+        dependencies: exampleCloneNetworkDependencies()
     });
 }
 
@@ -81,7 +86,7 @@ function exampleCloneReleased() pure returns (DeploySuite[] memory) {
         storedBytecodeHash: EXAMPLE_CLONE_BYTECODE_HASH,
         storedRuntimeCode: EXAMPLE_CLONE_RUNTIME_CODE,
         artifactPath: CLONE_ARTIFACT_PATH,
-        dependencies: abi.decode(EXAMPLE_CLONE_DEPENDENCIES, (DeployDependency[])),
+        dependencies: abi.decode(EXAMPLE_CLONE_NETWORK_DEPENDENCIES, (NetworkDependency[])),
         mechanismData: EXAMPLE_CLONE_MECHANISM_DATA,
         networks: new string[](0),
         describedByMeta: ""
@@ -100,7 +105,7 @@ function exampleCloneDeploys() pure returns (CloneDeploy[] memory) {
         initDataPerNetwork: false,
         initData: LibRainDeployClone.noInitDataPerNetwork,
         salt: bytes32(uint256(1)),
-        dependencies: exampleCloneDependencies()
+        dependencies: exampleCloneNetworkDependencies()
     });
     clones[1] = CloneDeploy({
         suite: "example-clone-second-salt",
@@ -110,7 +115,7 @@ function exampleCloneDeploys() pure returns (CloneDeploy[] memory) {
         initDataPerNetwork: false,
         initData: LibRainDeployClone.noInitDataPerNetwork,
         salt: bytes32(uint256(2)),
-        dependencies: exampleCloneDependencies()
+        dependencies: exampleCloneNetworkDependencies()
     });
     return clones;
 }

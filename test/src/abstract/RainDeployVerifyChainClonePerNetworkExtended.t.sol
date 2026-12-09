@@ -7,11 +7,11 @@ import {
     DeploySuite,
     RainDeploySuitesBase,
     UnrecordedOnNetwork
-} from "rain-deploy-0.1.56/src/abstract/RainDeploySuitesBase.sol";
-import {RainDeployVerifyChain} from "rain-deploy-0.1.56/src/abstract/RainDeployVerifyChain.sol";
-import {LibRainDeploy} from "rain-deploy-0.1.56/src/lib/LibRainDeploy.sol";
-import {LibRainDeployDeclaration} from "rain-deploy-0.1.56/src/lib/LibRainDeployDeclaration.sol";
-import {LibRainDeployZoltuMechanism} from "rain-deploy-0.1.56/src/lib/LibRainDeployZoltuMechanism.sol";
+} from "rain-deploy-0.1.57/src/abstract/RainDeploySuitesBase.sol";
+import {RainDeployVerifyChain} from "rain-deploy-0.1.57/src/abstract/RainDeployVerifyChain.sol";
+import {LibRainDeploy} from "rain-deploy-0.1.57/src/lib/LibRainDeploy.sol";
+import {LibRainDeployDeclaration} from "rain-deploy-0.1.57/src/lib/LibRainDeployDeclaration.sol";
+import {LibRainDeployZoltuMechanism} from "rain-deploy-0.1.57/src/lib/LibRainDeployZoltuMechanism.sol";
 import {ChainDeploy, LibRainDeployExtendedNetworks} from "../../../src/lib/LibRainDeployExtendedNetworks.sol";
 import {
     ExtendedNetworkAddressMismatch,
@@ -155,7 +155,7 @@ contract RainDeployVerifyChainClonePerNetworkExtendedTest is
         sFirstNetworkOnly = true;
         DeploySuite memory release = declaration().released[0];
         assertGt(release.dependencies.length, 0);
-        vm.etch(release.dependencies[0].deployedAddress, hex"");
+        vm.etch(release.dependencies[0].dependency.deployedAddress, hex"");
         vm.expectRevert(
             abi.encodeWithSelector(
                 UnrecordedOnNetwork.selector, "per-network-clone@0_0_1", PER_NETWORK_CLONE_POLYGON_CHAIN_ID

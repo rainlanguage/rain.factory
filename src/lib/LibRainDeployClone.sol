@@ -7,7 +7,7 @@ import {console2} from "forge-std-1.17.0/src/console2.sol";
 import {ICloneableFactoryV6} from "../interface/deprecated/ICloneableFactoryV6.sol";
 import {LibICloneableFactoryV5} from "./LibICloneableFactoryV5.sol";
 
-import {DeployDependency} from "rain-deploy-0.1.56/src/lib/LibRainDeploy.sol";
+import {NetworkDependency} from "rain-deploy-0.1.57/src/lib/LibRainDeploy.sol";
 import {ChainDeploy} from "./LibRainDeployExtendedNetworks.sol";
 
 uint256 constant EIP1167_CREATION_CODE_PREFIX_LENGTH = 10;
@@ -65,7 +65,7 @@ struct CloneDeploy {
     bytes32 salt;
     /// What MUST already be on a network, with exactly this code, before the clone is broadcast
     /// there.
-    DeployDependency[] dependencies;
+    NetworkDependency[] dependencies;
 }
 
 /// @title LibRainDeployClone
@@ -145,46 +145,42 @@ library LibRainDeployClone {
         );
     }
 
-    /// Requires the clone or beacon proxy's factory AND implementation to be among the declared dependencies. For a
-    /// beacon proxy the implementation is its beacon.
-    /// @param params The clone or beacon proxy's factory call.
-    /// @param dependencies The dependencies declared beside it.
-    function checkCloneDependencies(CloneParams memory params, DeployDependency[] memory dependencies) internal pure {
-        bool factoryDeclared = false;
-        bool implementationDeclared = false;
-        for (uint256 i = 0; i < dependencies.length; i++) {
-            if (dependencies[i].deployedAddress == params.factory) {
-                factoryDeclared = true;
-            }
-            if (dependencies[i].deployedAddress == params.implementation) {
-                implementationDeclared = true;
-            }
-        }
-        if (!factoryDeclared) {
-            revert CloneDependencyUndeclared(params.factory);
-        }
-        if (!implementationDeclared) {
-            revert CloneDependencyUndeclared(params.implementation);
-        }
+    /// Requires the clone or beacon proxy's factory AND implementation among `network`'s dependencies. For a beacon
+    /// proxy the implementation is its beacon.
+    /// @param network The network being checked.
+    /// @param params The clone or beacon proxy's factory call on `network`.
+    /// @param dependencies The per-network dependencies declared beside it.
+    function checkCloneDependencies(
+        string memory network,
+        CloneParams memory params,
+        NetworkDependency[] memory dependencies
+    ) internal pure {
+        checkDependencyDeclared(network, params.factory, dependencies);
+        checkDependencyDeclared(network, params.implementation, dependencies);
     }
 
-    /// Requires `dependency` among the declared dependencies.
+    /// Requires `dependency` among `network`'s dependencies.
+    /// @param network The network being checked.
     /// @param dependency The address required.
-    /// @param dependencies The dependencies declared.
-    function checkDependencyDeclared(address dependency, DeployDependency[] memory dependencies) internal pure {
+    /// @param dependencies The per-network dependencies declared.
+    function checkDependencyDeclared(string memory network, address dependency, NetworkDependency[] memory dependencies)
+        internal
+        pure
+    {
         for (uint256 i = 0; i < dependencies.length; i++) {
-            if (dependencies[i].deployedAddress == dependency) {
+            if (
+                keccak256(bytes(dependencies[i].network)) == keccak256(bytes(network))
+                    && dependencies[i].dependency.deployedAddress == dependency
+            ) {
                 return;
             }
         }
         revert CloneDependencyUndeclared(dependency);
     }
 
-    /// Requires a per-network clone or beacon proxy to name at least one network, no chain id twice, and its
-    /// factory and implementation (for a beacon proxy, its beacon) among the declared dependencies.
+    /// Requires a per-network clone or beacon proxy to name at least one network and no chain id twice.
     /// @param clones The per-network clone or beacon proxy.
-    /// @param dependencies The dependencies declared beside it.
-    function checkCloneNetworks(CloneNetworks memory clones, DeployDependency[] memory dependencies) internal pure {
+    function checkCloneNetworks(CloneNetworks memory clones) internal pure {
         if (clones.networks.length == 0) {
             revert NoCloneNetworks();
         }
@@ -195,7 +191,20 @@ library LibRainDeployClone {
                 }
             }
         }
-        checkCloneDependencies(cloneNetworkParams(clones, 0), dependencies);
+    }
+
+    /// Requires the entry for `chainId` to have its factory and implementation among `network`'s dependencies.
+    /// @param network The network being checked.
+    /// @param chainId `network`'s chain id.
+    /// @param clones The per-network clone or beacon proxy.
+    /// @param dependencies The per-network dependencies declared beside it.
+    function checkCloneNetwork(
+        string memory network,
+        uint256 chainId,
+        CloneNetworks memory clones,
+        NetworkDependency[] memory dependencies
+    ) internal pure {
+        checkCloneDependencies(network, cloneNetworkParams(clones, cloneNetworkIndex(clones, chainId)), dependencies);
     }
 
     /// Where a chain id's entry is in a per-network clone.

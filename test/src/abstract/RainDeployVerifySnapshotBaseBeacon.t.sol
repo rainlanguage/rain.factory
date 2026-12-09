@@ -13,8 +13,8 @@ import {
     DeployDeclaration,
     DeployDependency,
     DeploySuite
-} from "rain-deploy-0.1.56/src/abstract/RainDeploySuitesBase.sol";
-import {RainDeployVerifySnapshotBase} from "rain-deploy-0.1.56/src/abstract/RainDeployVerifySnapshotBase.sol";
+} from "rain-deploy-0.1.57/src/abstract/RainDeploySuitesBase.sol";
+import {RainDeployVerifySnapshotBase} from "rain-deploy-0.1.57/src/abstract/RainDeployVerifySnapshotBase.sol";
 import {
     BeaconState,
     BeaconTransition,
@@ -23,12 +23,12 @@ import {
     LibRainDeployBeacon
 } from "../../../src/lib/LibRainDeployBeacon.sol";
 import {LibRainDeployCloneMechanism} from "../../../src/lib/LibRainDeployCloneMechanism.sol";
-import {LibRainDeploy} from "rain-deploy-0.1.56/src/lib/LibRainDeploy.sol";
-import {LibRainDeployDeclaration} from "rain-deploy-0.1.56/src/lib/LibRainDeployDeclaration.sol";
-import {LibRainDeployZoltuMechanism} from "rain-deploy-0.1.56/src/lib/LibRainDeployZoltuMechanism.sol";
+import {LibRainDeploy} from "rain-deploy-0.1.57/src/lib/LibRainDeploy.sol";
+import {LibRainDeployDeclaration} from "rain-deploy-0.1.57/src/lib/LibRainDeployDeclaration.sol";
+import {LibRainDeployZoltuMechanism} from "rain-deploy-0.1.57/src/lib/LibRainDeployZoltuMechanism.sol";
 import {LibBeaconDeclarations} from "../../lib/LibBeaconDeclarations.sol";
 import {LibBeaconTest} from "../../lib/LibBeaconTest.sol";
-import {MIGRATION_HEAD_GENESIS, Prerequisite} from "rain-deploy-0.1.56/src/interface/IMigrationRegistryV5.sol";
+import {MIGRATION_HEAD_GENESIS, Prerequisite} from "rain-deploy-0.1.57/src/interface/IMigrationRegistryV5.sol";
 import {MockDeployable} from "../../concrete/MockDeployable.sol";
 
 contract RainDeployVerifySnapshotBaseBeaconTest is RainDeployVerifySnapshotBase {
@@ -58,9 +58,10 @@ contract RainDeployVerifySnapshotBaseBeaconTest is RainDeployVerifySnapshotBase 
         released[0] = implementation("implementation@0_0_1");
         address implementationAddress = released[0].storedDeployedAddress;
         released[1] = LibBeaconTest.beaconSuite("beacon@0_0_1", implementationAddress, OWNER);
-        released[1].dependencies = new DeployDependency[](1);
-        released[1].dependencies[0] =
+        DeployDependency[] memory dependencies = new DeployDependency[](1);
+        dependencies[0] =
             DeployDependency({deployedAddress: implementationAddress, runtimeCode: type(MockDeployable).runtimeCode});
+        released[1].dependencies = LibRainDeploy.onNetworks(dependencies, LibRainDeploy.supportedNetworks());
         released[2] = LibBeaconTest.beaconSuite("deploy-key-beacon@0_0_1", implementationAddress, DEPLOY_KEY);
         released[2].dependencies = released[1].dependencies;
         return released;

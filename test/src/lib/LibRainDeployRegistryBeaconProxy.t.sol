@@ -10,8 +10,8 @@ import {REGISTRY_BEACON_PROXY_CREATION_CODE} from "../../../src/generated/Regist
 import {DelegatedBeacon, ZeroBeaconCodeSize} from "../../../src/lib/LibICloneableFactoryV5.sol";
 import {BeaconBindingTypeMismatch} from "../../../src/lib/LibICloneableFactoryV7.sol";
 import {TestCloneFactory} from "../../../src/test/TestCloneFactory.sol";
-import {DeployDependency, LibRainDeploy} from "rain-deploy-0.1.56/src/lib/LibRainDeploy.sol";
-import {IConfigRegistryV5} from "rain-deploy-0.1.56/src/interface/IConfigRegistryV5.sol";
+import {DeployDependency, LibRainDeploy} from "rain-deploy-0.1.57/src/lib/LibRainDeploy.sol";
+import {IConfigRegistryV5} from "rain-deploy-0.1.57/src/interface/IConfigRegistryV5.sol";
 import {
     LibRainDeployRegistryBeaconProxy,
     REGISTRY_BEACON_PROXY_ARTIFACT_PATH,
@@ -61,9 +61,7 @@ contract LibRainDeployRegistryBeaconProxyTest is Test {
         external
         returns (bytes memory)
     {
-        return LibRainDeployRegistryBeaconProxy.registryBeaconProxyRuntimeCodeOnNetwork(
-            vm, params, mockDependencies(params), chainId
-        );
+        return LibRegistryBeaconProxyTest.runtimeOnChain(vm, params, mockDependencies(params), chainId);
     }
 
     /// Each implementation `params`'s beacons serve, declared with `MockCloneableV2`'s runtime code.
@@ -292,7 +290,7 @@ contract LibRainDeployRegistryBeaconProxyTest is Test {
         params.beaconPerNetwork =
             LibRegistryBeaconProxyTest.onlyOn(vm, params, block.chainid, beaconAt, address(implementation));
 
-        bytes memory generated = LibRainDeployRegistryBeaconProxy.registryBeaconProxyRuntimeCodeOnNetwork(
+        bytes memory generated = LibRegistryBeaconProxyTest.runtimeOnChain(
             vm, params, LibRegistryBeaconProxyTest.dependenciesOf(params), block.chainid
         );
         assertEq(registryAt.code.length, 0, "registry left behind");
@@ -709,7 +707,7 @@ contract LibRainDeployRegistryBeaconProxyTest is Test {
             vm.chainId(chainIds[i]);
             vm.warp(block.timestamp + 1);
             LibRegistryBeaconProxyTest.bind(vm, params.registry, beacons[i]);
-            bytes memory simulated = LibRainDeployRegistryBeaconProxy.registryBeaconProxyRuntimeCodeOnNetwork(
+            bytes memory simulated = LibRegistryBeaconProxyTest.runtimeOnChain(
                 vm, params, LibRegistryBeaconProxyTest.dependenciesOf(params), chainIds[i]
             );
             address deployed = this.externalDeployStep(LibRainDeploy.ARBITRUM_ONE, DEPLOYER, abi.encode(params));

@@ -4,25 +4,26 @@ pragma solidity =0.8.25;
 
 import {
     DeployDeclaration,
-    DeployDependency,
     DeploySuite,
     ExternalDeployment
-} from "rain-deploy-0.1.56/src/abstract/RainDeploySuitesBase.sol";
+} from "rain-deploy-0.1.57/src/abstract/RainDeploySuitesBase.sol";
 import {
     RainDeployDeclarationChecks,
     UndeclaredDependency
-} from "rain-deploy-0.1.56/src/abstract/RainDeployDeclarationChecks.sol";
-import {LibRainDeployDeclaration} from "rain-deploy-0.1.56/src/lib/LibRainDeployDeclaration.sol";
-import {LibRainDeployZoltuMechanism} from "rain-deploy-0.1.56/src/lib/LibRainDeployZoltuMechanism.sol";
+} from "rain-deploy-0.1.57/src/abstract/RainDeployDeclarationChecks.sol";
+import {LibRainDeployDeclaration} from "rain-deploy-0.1.57/src/lib/LibRainDeployDeclaration.sol";
+import {LibRainDeployZoltuMechanism} from "rain-deploy-0.1.57/src/lib/LibRainDeployZoltuMechanism.sol";
 import {CloneDeploy, LibRainDeployClone} from "../../../src/lib/LibRainDeployClone.sol";
 import {LibRainDeployCloneMechanism} from "../../../src/lib/LibRainDeployCloneMechanism.sol";
 import {
     exampleCloneDependencies,
     exampleCloneFactory,
-    exampleCloneImplementation
+    exampleCloneImplementation,
+    exampleCloneNetworkDependencies
 } from "../../abstract/ExampleCloneDeploys.sol";
 import {MockCloneFactory} from "../../concrete/MockCloneFactory.sol";
 import {MockCloneable} from "../../concrete/MockCloneable.sol";
+import {LibNetworkDependencies} from "../../lib/LibNetworkDependencies.sol";
 
 /// @title RainDeployVerifyDeclarationCloneTest
 /// @notice The declaration checks over a clone release whose factory is reached only through its mechanism data.
@@ -45,14 +46,12 @@ contract RainDeployVerifyDeclarationCloneTest is RainDeployDeclarationChecks {
                 initDataPerNetwork: false,
                 initData: LibRainDeployClone.noInitDataPerNetwork,
                 salt: bytes32(uint256(1)),
-                dependencies: exampleCloneDependencies()
+                dependencies: exampleCloneNetworkDependencies()
             }),
             new uint256[](0)
         );
         if (sUndeclaredMechanismDependency) {
-            DeployDependency[] memory deps = new DeployDependency[](1);
-            deps[0] = released[0].dependencies[1];
-            released[0].dependencies = deps;
+            released[0].dependencies = LibNetworkDependencies.without(released[0].dependencies, exampleCloneFactory());
         }
         LibRainDeployDeclaration.addReleased(d, released);
         d.externalDeployments = new ExternalDeployment[](2);

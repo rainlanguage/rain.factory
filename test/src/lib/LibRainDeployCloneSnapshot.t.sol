@@ -9,15 +9,15 @@ import {
     DeploySuite,
     RainDeploySuitesBase,
     SnapshotFile
-} from "rain-deploy-0.1.56/src/abstract/RainDeploySuitesBase.sol";
+} from "rain-deploy-0.1.57/src/abstract/RainDeploySuitesBase.sol";
 import {RAIN_COPYRIGHT_TEXT, RAIN_SPDX_LICENSE_IDENTIFIER} from "rain-sol-codegen-0.1.39/src/lib/LibCodeGen.sol";
-import {LibRainDeploy} from "rain-deploy-0.1.56/src/lib/LibRainDeploy.sol";
-import {DeploySuiteIndex, LibRainDeployDeclaration} from "rain-deploy-0.1.56/src/lib/LibRainDeployDeclaration.sol";
-import {LibRainDeploySnapshot} from "rain-deploy-0.1.56/src/lib/LibRainDeploySnapshot.sol";
+import {LibRainDeploy} from "rain-deploy-0.1.57/src/lib/LibRainDeploy.sol";
+import {DeploySuiteIndex, LibRainDeployDeclaration} from "rain-deploy-0.1.57/src/lib/LibRainDeployDeclaration.sol";
+import {LibRainDeploySnapshot} from "rain-deploy-0.1.57/src/lib/LibRainDeploySnapshot.sol";
 import {
     FrozenSnapshotMechanismDataMissing,
     LibRainDeploySnapshot
-} from "rain-deploy-0.1.56/src/lib/LibRainDeploySnapshot.sol";
+} from "rain-deploy-0.1.57/src/lib/LibRainDeploySnapshot.sol";
 import {CLONE_ARTIFACT_PATH, CloneNetworks, LibRainDeployClone} from "../../../src/lib/LibRainDeployClone.sol";
 import {
     CLONE_PER_NETWORK_MECHANISM,
@@ -103,7 +103,7 @@ contract LibRainDeployCloneSnapshotTest is Test, RainDeploySuitesBase {
         DeploySuite memory suite = exampleCloneReleaseSuite();
         assertEq(suite.storedDeployedAddress.code.length, 0);
         for (uint256 i = 0; i < suite.dependencies.length; i++) {
-            assertEq(suite.dependencies[i].deployedAddress.code.length, 0);
+            assertEq(suite.dependencies[i].dependency.deployedAddress.code.length, 0);
         }
 
         writeRecord(CLONE_RECORD_NO_RESIDUE_ROOT, EXAMPLE_CLONE_RELEASE_TAG, EXAMPLE_CLONE_RECORD_CONTRACT, suite);
@@ -112,7 +112,7 @@ contract LibRainDeployCloneSnapshotTest is Test, RainDeploySuitesBase {
 
         assertEq(suite.storedDeployedAddress.code.length, 0);
         for (uint256 i = 0; i < suite.dependencies.length; i++) {
-            assertEq(suite.dependencies[i].deployedAddress.code.length, 0);
+            assertEq(suite.dependencies[i].dependency.deployedAddress.code.length, 0);
         }
     }
 
@@ -212,9 +212,8 @@ contract LibRainDeployCloneSnapshotTest is Test, RainDeploySuitesBase {
         "    BYTECODE_HASH as PerNetworkClone_0_0_1_BYTECODE_HASH,\n"
         "    CREATION_CODE as PerNetworkClone_0_0_1_CREATION_CODE,\n"
         "    RUNTIME_CODE as PerNetworkClone_0_0_1_RUNTIME_CODE,\n"
-        "    DEPENDENCIES as PerNetworkClone_0_0_1_DEPENDENCIES,\n"
-        "    MECHANISM_DATA as PerNetworkClone_0_0_1_MECHANISM_DATA\n"
-        "} from \"../generated/0_0_1/PerNetworkClone.sol\";\n\n";
+        "    NETWORK_DEPENDENCIES as PerNetworkClone_0_0_1_NETWORK_DEPENDENCIES,\n"
+        "    MECHANISM_DATA as PerNetworkClone_0_0_1_MECHANISM_DATA\n" "} from \"./0_0_1/PerNetworkClone.sol\";\n\n";
 
     /// The entry a per-network clone release contributes.
     string constant EXPECTED_PER_NETWORK_ENTRY = "        suites[0] = DeploySuite({\n"
@@ -224,8 +223,8 @@ contract LibRainDeployCloneSnapshotTest is Test, RainDeploySuitesBase {
         "            storedBytecodeHash: PerNetworkClone_0_0_1_BYTECODE_HASH,\n"
         "            storedRuntimeCode: PerNetworkClone_0_0_1_RUNTIME_CODE,\n"
         "            artifactPath: \"rain-factory/EIP1167Clone.sol:EIP1167Clone\",\n"
-        "            dependencies: abi.decode(PerNetworkClone_0_0_1_DEPENDENCIES, (DeployDependency[])),\n"
-        "            mechanismData: PerNetworkClone_0_0_1_MECHANISM_DATA,\n" "            networks: new string[](0),\n"
+        "            dependencies: abi.decode(PerNetworkClone_0_0_1_NETWORK_DEPENDENCIES, (NetworkDependency[])),\n"
+        "            mechanismData: PerNetworkClone_0_0_1_MECHANISM_DATA,\n" "            networks: networks,\n"
         "            describedByMeta: \"\"\n" "        });\n";
 
     /// The committed `per-network-clone` record's path, as `frozenSnapshotPaths` spells it.
@@ -326,7 +325,7 @@ contract LibRainDeployCloneSnapshotTest is Test, RainDeploySuitesBase {
             emitted,
             string.concat(
                 generatedFilePrefix(),
-                "import {DeployDependency, DeploySuite} from \"",
+                "import {DeployDependency, DeploySuite, LibRainDeploy, NetworkDependency} from \"",
                 LibRainDeploySnapshot.derivedSuitesImportPath(vm),
                 "\";\n",
                 "import {CLONE_PER_NETWORK_MECHANISM} from \"../lib/LibRainDeployCloneMechanism.sol\";\n\n",
@@ -412,7 +411,7 @@ contract LibRainDeployCloneSnapshotTest is Test, RainDeploySuitesBase {
             storedBytecodeHash: keccak256(runtimeCode),
             storedRuntimeCode: runtimeCode,
             artifactPath: CLONE_ARTIFACT_PATH,
-            dependencies: dependencies,
+            dependencies: LibRainDeploy.onNetworks(dependencies, LibRainDeploy.supportedNetworks()),
             mechanismData: abi.encode(CLONE_PER_NETWORK_MECHANISM, abi.encode(clones)),
             networks: networks,
             describedByMeta: ""

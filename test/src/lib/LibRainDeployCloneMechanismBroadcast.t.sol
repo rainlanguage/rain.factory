@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: Copyright (c) 2020 Rain Open Source Software Ltd
 pragma solidity =0.8.25;
 
-import {DeployDependency, LibRainDeploy} from "rain-deploy-0.1.56/src/lib/LibRainDeploy.sol";
+import {DeployDependency, LibRainDeploy, NetworkDependency} from "rain-deploy-0.1.57/src/lib/LibRainDeploy.sol";
 import {
     CLONE_ARTIFACT_PATH,
     CloneNetworks,
@@ -20,11 +20,11 @@ import {
     DeploySuite,
     UnexpectedMechanismData,
     UnrecordedOnNetwork
-} from "rain-deploy-0.1.56/src/abstract/RainDeploySuitesBase.sol";
+} from "rain-deploy-0.1.57/src/abstract/RainDeploySuitesBase.sol";
 import {
     LibRainDeployZoltuMechanism,
     ZOLTU_MECHANISM_ID
-} from "rain-deploy-0.1.56/src/lib/LibRainDeployZoltuMechanism.sol";
+} from "rain-deploy-0.1.57/src/lib/LibRainDeployZoltuMechanism.sol";
 import {LibRainDeployBeaconProxy} from "../../../src/lib/LibRainDeployBeaconProxy.sol";
 import {BeaconState, BeaconTransition, ChainBeacon, DeployBeacon} from "../../../src/lib/LibRainDeployBeacon.sol";
 import {UpgradeableBeacon} from "@openzeppelin-contracts-5.7.0/proxy/beacon/UpgradeableBeacon.sol";
@@ -36,7 +36,8 @@ import {perNetworkCloneChainIds} from "../../abstract/PerNetworkCloneDeploys.sol
 import {
     exampleCloneDependencies,
     exampleCloneFactory,
-    exampleCloneImplementation
+    exampleCloneImplementation,
+    exampleCloneNetworkDependencies
 } from "../../abstract/ExampleCloneDeploys.sol";
 import {ExampleCloneDeploy} from "../../concrete/ExampleCloneDeploy.sol";
 import {ZoltuDeployOrAdopt} from "../../abstract/ZoltuDeployOrAdopt.sol";
@@ -77,7 +78,7 @@ contract LibRainDeployCloneMechanismBroadcastTest is ZoltuDeployOrAdopt {
             storedBytecodeHash: codeHash,
             storedRuntimeCode: "",
             artifactPath: CLONE_ARTIFACT_PATH,
-            dependencies: dependencies,
+            dependencies: LibRainDeploy.onNetworks(dependencies, LibRainDeploy.supportedNetworks()),
             mechanismData: abi.encode(CLONE_MECHANISM, abi.encode(clone)),
             networks: arbitrumAndPolygon(),
             describedByMeta: ""
@@ -109,7 +110,7 @@ contract LibRainDeployCloneMechanismBroadcastTest is ZoltuDeployOrAdopt {
             storedBytecodeHash: bytes32(0),
             storedRuntimeCode: "",
             artifactPath: CLONE_ARTIFACT_PATH,
-            dependencies: exampleCloneDependencies(),
+            dependencies: exampleCloneNetworkDependencies(),
             mechanismData: abi.encode(CLONE_PER_NETWORK_MECHANISM, abi.encode(clones)),
             networks: arbitrumAndPolygon(),
             describedByMeta: ""
@@ -124,7 +125,7 @@ contract LibRainDeployCloneMechanismBroadcastTest is ZoltuDeployOrAdopt {
             storedBytecodeHash: bytes32(0),
             storedRuntimeCode: "",
             artifactPath: "test/concrete/MockCloneable.sol:MockCloneable",
-            dependencies: new DeployDependency[](0),
+            dependencies: new NetworkDependency[](0),
             mechanismData: LibRainDeployZoltuMechanism.mechanismData(),
             networks: arbitrumAndPolygon(),
             describedByMeta: ""
@@ -182,7 +183,7 @@ contract LibRainDeployCloneMechanismBroadcastTest is ZoltuDeployOrAdopt {
             storedBytecodeHash: implementation.codehash,
             storedRuntimeCode: implementation.code,
             artifactPath: "test/concrete/MockOriginOwnedCloneable.sol:MockOriginOwnedCloneable",
-            dependencies: new DeployDependency[](0),
+            dependencies: new NetworkDependency[](0),
             mechanismData: LibRainDeployZoltuMechanism.mechanismData(),
             networks: arbitrumAndPolygon(),
             describedByMeta: ""
@@ -445,36 +446,46 @@ contract LibRainDeployCloneMechanismBroadcastTest is ZoltuDeployOrAdopt {
         assertFalse(anyForkExists());
     }
 
-    function testCloneUndeclaredFactoryReverts() external {
-        CloneParams memory clone = localClone(exampleCloneFactory(), exampleCloneImplementation());
+    /// A clone whose declared dependencies are in place on the fork is refused there by its own dependency check.
+    function undeclaredRefusedOnTheFork(uint256 kept, uint256 undeclared) internal {
+        address factory = LibRainDeploy.etchAndDeployZoltu(vm, type(MockCloneFactory).creationCode);
+        address implementation = LibRainDeploy.etchAndDeployZoltu(vm, type(MockCloneable).creationCode);
+        CloneParams memory clone = localClone(factory, implementation);
         DeployDependency[] memory dependencies = new DeployDependency[](1);
-        dependencies[0] = exampleCloneDependencies()[1];
-        DeploySuite memory suite =
-            cloneSuite(clone, LibRainDeployClone.cloneDeployedAddress(clone), bytes32(0), dependencies);
+        dependencies[0] = exampleCloneDependencies()[kept];
+        DeploySuite memory suite = cloneSuite(
+            clone,
+            LibRainDeployClone.cloneDeployedAddress(clone),
+            LibRainDeployClone.cloneDeployedCodehash(implementation),
+            dependencies
+        );
 
-        vm.expectRevert(abi.encodeWithSelector(LibRainDeployClone.CloneDependencyUndeclared.selector, clone.factory));
-        sDeploy.externalDeployAndBroadcast(vm, arbitrumAndPolygon(), 1, suite);
+        Vm forkVm = Vm(address(new LocalForkVm()));
+        vm.expectRevert(
+            abi.encodeWithSelector(
+                LibRainDeployClone.CloneDependencyUndeclared.selector,
+                exampleCloneDependencies()[undeclared].deployedAddress
+            )
+        );
+        sDeploy.externalDeployAndBroadcast(forkVm, arbitrumAndPolygon(), 1, suite);
+    }
+
+    function testCloneUndeclaredFactoryReverts() external {
+        undeclaredRefusedOnTheFork(1, 0);
     }
 
     function testCloneUndeclaredImplementationReverts() external {
-        CloneParams memory clone = localClone(exampleCloneFactory(), exampleCloneImplementation());
-        DeployDependency[] memory dependencies = new DeployDependency[](1);
-        dependencies[0] = exampleCloneDependencies()[0];
-        DeploySuite memory suite =
-            cloneSuite(clone, LibRainDeployClone.cloneDeployedAddress(clone), bytes32(0), dependencies);
-
-        vm.expectRevert(
-            abi.encodeWithSelector(LibRainDeployClone.CloneDependencyUndeclared.selector, clone.implementation)
-        );
-        sDeploy.externalDeployAndBroadcast(vm, arbitrumAndPolygon(), 1, suite);
+        undeclaredRefusedOnTheFork(0, 1);
     }
 
-    function testCloneUndeclaredDependencyRefusedBeforeTheAddress() external {
+    /// The address derivation is structural, so a stale address is refused before any dependency is looked at.
+    function testCloneStaleAddressRefusedBeforeTheDependencies() external {
         CloneParams memory clone = localClone(exampleCloneFactory(), exampleCloneImplementation());
-        address stale = address(uint160(LibRainDeployClone.cloneDeployedAddress(clone)) + 1);
+        address derived = LibRainDeployClone.cloneDeployedAddress(clone);
+        address stale = address(uint160(derived) + 1);
         DeploySuite memory suite = cloneSuite(clone, stale, bytes32(0), new DeployDependency[](0));
 
-        vm.expectRevert(abi.encodeWithSelector(LibRainDeployClone.CloneDependencyUndeclared.selector, clone.factory));
+        vm.expectRevert(abi.encodeWithSelector(LibRainDeploy.UnexpectedDeployedAddress.selector, stale, derived));
         sDeploy.externalDeployAndBroadcast(vm, arbitrumAndPolygon(), 1, suite);
     }
 
