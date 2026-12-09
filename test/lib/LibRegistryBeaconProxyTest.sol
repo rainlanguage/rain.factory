@@ -6,11 +6,7 @@ import {Vm} from "forge-std-1.17.0/src/Vm.sol";
 import {UpgradeableBeacon} from "@openzeppelin-contracts-5.7.0/proxy/beacon/UpgradeableBeacon.sol";
 import {ConfigRegistry} from "rain-deploy-0.1.57/src/concrete/ConfigRegistry.sol";
 import {IConfigRegistryV5} from "rain-deploy-0.1.57/src/interface/IConfigRegistryV5.sol";
-import {
-    DeployDependency,
-    LibRainDeploy,
-    NetworkDependency
-} from "rain-deploy-0.1.57/src/lib/LibRainDeploy.sol";
+import {DeployDependency, LibRainDeploy, NetworkDependency} from "rain-deploy-0.1.57/src/lib/LibRainDeploy.sol";
 import {LibRainDeployBeaconResolution} from "../../src/lib/LibRainDeployBeaconResolution.sol";
 import {TestCloneFactory} from "../../src/test/TestCloneFactory.sol";
 import {
@@ -277,12 +273,12 @@ library LibRegistryBeaconProxyTest {
         uint256 chainId
     ) internal returns (bytes memory) {
         return LibRainDeployRegistryBeaconProxy.registryBeaconProxyRuntimeCodeOnNetwork(
-            vm,
-            params,
-            networkName(chainId),
-            chainId,
-            LibRainDeploy.onNetworks(dependencies, LibRainDeploy.supportedNetworks())
-        );
+                vm,
+                params,
+                networkName(chainId),
+                chainId,
+                LibRainDeploy.onNetworks(dependencies, LibRainDeploy.supportedNetworks())
+            );
     }
 
     /// @return The name rain-deploy's supported networks give `chainId`.

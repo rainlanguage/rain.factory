@@ -11,7 +11,12 @@ import {
     MechanismUnclaimed,
     UnexpectedMechanismData
 } from "rain-deploy-0.1.57/src/abstract/RainDeploySuitesBase.sol";
-import {DeployDependency, LibRainDeploy, NetworkDependency, SupportedNetwork} from "rain-deploy-0.1.57/src/lib/LibRainDeploy.sol";
+import {
+    DeployDependency,
+    LibRainDeploy,
+    NetworkDependency,
+    SupportedNetwork
+} from "rain-deploy-0.1.57/src/lib/LibRainDeploy.sol";
 import {LibRainDeployDeclaration} from "rain-deploy-0.1.57/src/lib/LibRainDeployDeclaration.sol";
 import {LibRainDeploySnapshot} from "rain-deploy-0.1.57/src/lib/LibRainDeploySnapshot.sol";
 import {
@@ -193,7 +198,10 @@ contract LibRainDeployCloneMechanismTest is Test {
         assertEq(LibRainDeployCloneMechanism.payload(declaredSuite), abi.encode(params));
         assertEq(declaredSuite.dependencies.length, clone.dependencies.length);
         for (uint256 i = 0; i < clone.dependencies.length; i++) {
-            assertEq(declaredSuite.dependencies[i].dependency.deployedAddress, clone.dependencies[i].dependency.deployedAddress);
+            assertEq(
+                declaredSuite.dependencies[i].dependency.deployedAddress,
+                clone.dependencies[i].dependency.deployedAddress
+            );
             assertEq(declaredSuite.dependencies[i].dependency.runtimeCode, clone.dependencies[i].dependency.runtimeCode);
         }
     }
@@ -621,7 +629,10 @@ contract LibRainDeployCloneMechanismTest is Test {
         address arbitrumAddress = exampleCloneAddress(abi.encode(PER_NETWORK_CLONE_ARBITRUM_ONE_ADMIN));
         address polygonAddress = exampleCloneAddress(abi.encode(PER_NETWORK_CLONE_POLYGON_ADMIN));
         vm.chainId(137);
-        LibRainDeployCloneMechanism.deployLocallyOnChain(LibLocalDeployContexts.onCurrentChain(exampleExternalsOnly(), LibRainDeployDeclaration.emptyIndex(), vm), suite);
+        LibRainDeployCloneMechanism.deployLocallyOnChain(
+            LibLocalDeployContexts.onCurrentChain(exampleExternalsOnly(), LibRainDeployDeclaration.emptyIndex(), vm),
+            suite
+        );
         assertEq(suite.mechanismData, mechanismData);
         assertEq(polygonAddress.code, suite.storedRuntimeCode);
         assertEq(MockCloneable(polygonAddress).sInitData(), abi.encode(PER_NETWORK_CLONE_POLYGON_ADMIN));

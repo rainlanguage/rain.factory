@@ -58,7 +58,9 @@ abstract contract RainDeployVerifyChainBeaconPerNetworkCloneTestBase is PerNetwo
     function externalResolveBeacon(uint256 chainId) external returns (address) {
         DeployDeclaration memory d = declaration();
         return LibRainDeployBeaconResolution.resolveBeacon(
-                d, LibRainDeployDeclaration.emptyIndex(), beacons()[0].beacon,
+                d,
+                LibRainDeployDeclaration.emptyIndex(),
+                beacons()[0].beacon,
                 chainId,
                 LibRainDeployBeaconResolution.networkName(LibRainDeploy.supportedNetworkConfigs(), chainId),
                 0

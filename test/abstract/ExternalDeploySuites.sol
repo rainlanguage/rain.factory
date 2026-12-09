@@ -110,9 +110,10 @@ abstract contract ExternalDeploySuites is RainDeploySuitesBase {
 
     /// @return The suite's address on each of its networks, every in-play network deployed.
     function externalDeployLocally(Vm localVm, DeploySuite memory suite) external returns (address[] memory) {
-        return LibRainDeployCloneMechanism.deployLocally(
-            declaration(), LibRainDeployDeclaration.emptyIndex(), localVm, suite
-        );
+        return
+            LibRainDeployCloneMechanism.deployLocally(
+                declaration(), LibRainDeployDeclaration.emptyIndex(), localVm, suite
+            );
     }
 
     function externalDeployLocallyOnNetwork(Vm localVm, string memory network, DeploySuite memory suite)

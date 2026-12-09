@@ -10,8 +10,12 @@ import {
     DeploySuite,
     ExternalDeployment
 } from "rain-deploy-0.1.57/src/abstract/RainDeploySuitesBase.sol";
-import {LibRainDeploy} from "rain-deploy-0.1.57/src/lib/LibRainDeploy.sol";
-import {DeploySuiteIndex, LibRainDeployDeclaration} from "rain-deploy-0.1.57/src/lib/LibRainDeployDeclaration.sol";
+import {LibRainDeploy, NetworkDependency} from "rain-deploy-0.1.57/src/lib/LibRainDeploy.sol";
+import {
+    DeploySuiteIndex,
+    LibRainDeployDeclaration,
+    LocalDeployContext
+} from "rain-deploy-0.1.57/src/lib/LibRainDeployDeclaration.sol";
 import {LibRainDeployZoltuMechanism} from "rain-deploy-0.1.57/src/lib/LibRainDeployZoltuMechanism.sol";
 import {CloneDeploy, CloneParams, LibRainDeployClone} from "../../../src/lib/LibRainDeployClone.sol";
 import {LibRainDeployCloneMechanism} from "../../../src/lib/LibRainDeployCloneMechanism.sol";
@@ -33,6 +37,7 @@ import {
 import {MockCloneFactory} from "../../concrete/MockCloneFactory.sol";
 import {MockCloneable} from "../../concrete/MockCloneable.sol";
 import {MockDeployable} from "../../concrete/MockDeployable.sol";
+import {MockDeployableV2} from "../../concrete/MockDeployableV2.sol";
 import {LibSuiteIndexPointers} from "../../lib/LibSuiteIndexPointers.sol";
 
 /// @title LibRainDeployCloneMechanismDependencyClosureTest
@@ -54,7 +59,12 @@ contract LibRainDeployCloneMechanismDependencyClosureTest is Test {
     }
 
     function externalDeployLocallyOnChain(DeploySuite memory suite, DeployDependency memory reached) external {
-        LibRainDeployCloneMechanism.deployLocallyOnChain(LibLocalDeployContexts.onCurrentChain(implementationReaching(reached), LibRainDeployDeclaration.emptyIndex(), vm), suite);
+        LibRainDeployCloneMechanism.deployLocallyOnChain(
+            LibLocalDeployContexts.onCurrentChain(
+                implementationReaching(reached), LibRainDeployDeclaration.emptyIndex(), vm
+            ),
+            suite
+        );
     }
 
     /// The example factory as an external deployment and the example implementation as a Zoltu release that itself
@@ -212,14 +222,18 @@ contract LibRainDeployCloneMechanismDependencyClosureTest is Test {
         DeploySuiteIndex memory index = LibRainDeployDeclaration.emptyIndex();
 
         vm.chainId(PER_NETWORK_CLONE_ARBITRUM_ONE_CHAIN_ID);
-        LibRainDeployCloneMechanism.deployLocallyOnChain(LibLocalDeployContexts.onCurrentChain(d, index, vm), oneDataSuite());
+        LibRainDeployCloneMechanism.deployLocallyOnChain(
+            LibLocalDeployContexts.onCurrentChain(d, index, vm), oneDataSuite()
+        );
         assertTrue(index.built);
         assertEq(index.suites.length, 1);
         uint256 builtSuites = index.suites.pointer();
         uint256 builtRecorded = index.recorded.pointer();
 
         vm.chainId(PER_NETWORK_CLONE_POLYGON_CHAIN_ID);
-        LibRainDeployCloneMechanism.deployLocallyOnChain(LibLocalDeployContexts.onCurrentChain(d, index, vm), perNetworkSuite());
+        LibRainDeployCloneMechanism.deployLocallyOnChain(
+            LibLocalDeployContexts.onCurrentChain(d, index, vm), perNetworkSuite()
+        );
         assertEq(index.suites.pointer(), builtSuites);
         assertEq(index.recorded.pointer(), builtRecorded);
     }
@@ -232,5 +246,81 @@ contract LibRainDeployCloneMechanismDependencyClosureTest is Test {
         vm.chainId(PER_NETWORK_CLONE_POLYGON_CHAIN_ID);
         vm.expectRevert(abi.encodeWithSelector(DependencyCycle.selector, suite.suite));
         this.externalDeployLocallyOnChain(suite, reached);
+    }
+
+    /// The example declaration with `MockDeployableV2` an external deployment too.
+    function withPolygonOnly() internal view returns (DeployDeclaration memory) {
+        DeployDeclaration memory d = implementationReaching(mockDeployable());
+        ExternalDeployment[] memory externals = new ExternalDeployment[](d.externalDeployments.length + 1);
+        for (uint256 i = 0; i < d.externalDeployments.length; i++) {
+            externals[i] = d.externalDeployments[i];
+        }
+        externals[d.externalDeployments.length] = ExternalDeployment({
+            deployedAddress: polygonOnly().deployedAddress, codeHash: keccak256(polygonOnly().runtimeCode)
+        });
+        d.externalDeployments = externals;
+        return d;
+    }
+
+    function polygonOnly() internal pure returns (DeployDependency memory) {
+        return DeployDependency({
+            deployedAddress: LibRainDeploy.zoltuAddress(type(MockDeployableV2).creationCode),
+            runtimeCode: type(MockDeployableV2).runtimeCode
+        });
+    }
+
+    /// `perNetworkSuite` with `polygonOnly` declared a dependency on Polygon alone.
+    function perNetworkSuiteWithPolygonOnly() internal view returns (DeploySuite memory) {
+        DeploySuite memory suite = perNetworkSuite();
+        NetworkDependency[] memory dependencies = new NetworkDependency[](suite.dependencies.length + 1);
+        for (uint256 i = 0; i < suite.dependencies.length; i++) {
+            dependencies[i] = suite.dependencies[i];
+        }
+        dependencies[suite.dependencies.length] =
+            NetworkDependency({network: LibRainDeploy.POLYGON, dependency: polygonOnly()});
+        suite.dependencies = dependencies;
+        return suite;
+    }
+
+    function testCloneDeployLocallyOnChainEtchesOnlyThatNetworksDependencies() external {
+        DeployDeclaration memory d = withPolygonOnly();
+        DeploySuite memory suite = perNetworkSuiteWithPolygonOnly();
+
+        vm.chainId(PER_NETWORK_CLONE_ARBITRUM_ONE_CHAIN_ID);
+        LibRainDeployCloneMechanism.deployLocallyOnChain(
+            LibLocalDeployContexts.onCurrentChain(d, LibRainDeployDeclaration.emptyIndex(), vm), suite
+        );
+        assertEq(perNetworkAddress(PER_NETWORK_CLONE_ARBITRUM_ONE_CHAIN_ID).code, suite.storedRuntimeCode);
+        assertEq(polygonOnly().deployedAddress.code.length, 0);
+
+        vm.chainId(PER_NETWORK_CLONE_POLYGON_CHAIN_ID);
+        LibRainDeployCloneMechanism.deployLocallyOnChain(
+            LibLocalDeployContexts.onCurrentChain(d, LibRainDeployDeclaration.emptyIndex(), vm), suite
+        );
+        assertEq(polygonOnly().deployedAddress.code, polygonOnly().runtimeCode);
+    }
+
+    function testCloneDeployLocallyOnNetworkEtchesOnlyThatNetworksDependencies() external {
+        DeployDeclaration memory d = withPolygonOnly();
+        DeploySuite memory suite = perNetworkSuiteWithPolygonOnly();
+
+        address deployed = LibRainDeployCloneMechanism.deployLocallyOnNetwork(
+            LocalDeployContext({
+                d: d, index: LibRainDeployDeclaration.emptyIndex(), vm: vm, network: LibRainDeploy.ARBITRUM_ONE
+            }),
+            suite
+        );
+        assertEq(deployed, perNetworkAddress(PER_NETWORK_CLONE_ARBITRUM_ONE_CHAIN_ID));
+        assertEq(deployed.code, suite.storedRuntimeCode);
+        assertEq(polygonOnly().deployedAddress.code.length, 0);
+
+        deployed = LibRainDeployCloneMechanism.deployLocallyOnNetwork(
+            LocalDeployContext({
+                d: d, index: LibRainDeployDeclaration.emptyIndex(), vm: vm, network: LibRainDeploy.POLYGON
+            }),
+            suite
+        );
+        assertEq(deployed, perNetworkAddress(PER_NETWORK_CLONE_POLYGON_CHAIN_ID));
+        assertEq(polygonOnly().deployedAddress.code, polygonOnly().runtimeCode);
     }
 }

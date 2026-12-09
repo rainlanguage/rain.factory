@@ -225,7 +225,11 @@ contract LibRainDeployRegistryBeaconProxyProxyCodeRecordTest is Test {
         RegistryBeaconProxyParams memory params = threeChains();
         assertEq(suite.dependencies.length, 5, "dependencies");
         for (uint256 i = 0; i < 3; i++) {
-            assertEq(suite.dependencies[2 + i].dependency.deployedAddress, params.beaconPerNetwork[i].implementation, "address");
+            assertEq(
+                suite.dependencies[2 + i].dependency.deployedAddress,
+                params.beaconPerNetwork[i].implementation,
+                "address"
+            );
             assertEq(suite.dependencies[2 + i].dependency.runtimeCode, type(MockCloneableV2).runtimeCode, "code");
         }
     }

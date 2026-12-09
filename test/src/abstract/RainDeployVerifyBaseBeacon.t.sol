@@ -44,7 +44,9 @@ contract RainDeployVerifyBaseBeaconTest is BeaconVerifyFixture {
 
     function externalResolveBeaconLeavesDeclaration(DeployBeacon memory beacon) external returns (DeployBeacon memory) {
         DeployDeclaration memory d = declaration();
-        LibRainDeployBeaconResolution.resolveBeacon(d, LibRainDeployDeclaration.emptyIndex(), beacon, 42161, LibRainDeploy.ARBITRUM_ONE, 0);
+        LibRainDeployBeaconResolution.resolveBeacon(
+            d, LibRainDeployDeclaration.emptyIndex(), beacon, 42161, LibRainDeploy.ARBITRUM_ONE, 0
+        );
         return beacon;
     }
 

@@ -61,9 +61,7 @@ contract LibRainDeployRegistryBeaconProxyTest is Test {
         external
         returns (bytes memory)
     {
-        return LibRegistryBeaconProxyTest.runtimeOnChain(
-            vm, params, mockDependencies(params), chainId
-        );
+        return LibRegistryBeaconProxyTest.runtimeOnChain(vm, params, mockDependencies(params), chainId);
     }
 
     /// Each implementation `params`'s beacons serve, declared with `MockCloneableV2`'s runtime code.

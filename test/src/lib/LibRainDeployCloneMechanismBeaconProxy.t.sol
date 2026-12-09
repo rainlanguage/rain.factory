@@ -280,7 +280,9 @@ contract LibRainDeployCloneMechanismBeaconProxyTest is Test {
         address factory = suite.dependencies[0].dependency.deployedAddress;
         suite.dependencies = LibNetworkDependencies.replacing(
             suite.dependencies,
-            DeployDependency({deployedAddress: factory, runtimeCode: type(MockStorageReadingBeaconProxyFactory).runtimeCode})
+            DeployDependency({
+                deployedAddress: factory, runtimeCode: type(MockStorageReadingBeaconProxyFactory).runtimeCode
+            })
         );
         vm.expectCall(factory, bytes(""), 0);
         address[] memory deployed = sDeploy.externalDeployLocally(vm, suite);
@@ -466,7 +468,9 @@ contract LibRainDeployCloneMechanismBeaconProxyTest is Test {
         bytes memory mechanismData = suite.mechanismData;
 
         vm.chainId(chainIds[1]);
-        LibRainDeployCloneMechanism.deployLocallyOnChain(LibLocalDeployContexts.onCurrentChain(externalsOnly(), LibRainDeployDeclaration.emptyIndex(), vm), suite);
+        LibRainDeployCloneMechanism.deployLocallyOnChain(
+            LibLocalDeployContexts.onCurrentChain(externalsOnly(), LibRainDeployDeclaration.emptyIndex(), vm), suite
+        );
         assertEq(suite.mechanismData, mechanismData);
         assertEq(beaconProxyAddressOn(proxy, chainIds[1]).code, suite.storedRuntimeCode);
         assertEq(beaconProxyAddressOn(proxy, chainIds[0]).code.length, 0);

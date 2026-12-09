@@ -32,7 +32,9 @@ contract LibRainDeployCloneMechanismConfigRegistryReadTest is Test {
     }
 
     function externalDeployLocallyOnChain(DeploySuite memory suite) external {
-        LibRainDeployCloneMechanism.deployLocallyOnChain(LibLocalDeployContexts.onCurrentChain(declaration(), LibRainDeployDeclaration.emptyIndex(), vm), suite);
+        LibRainDeployCloneMechanism.deployLocallyOnChain(
+            LibLocalDeployContexts.onCurrentChain(declaration(), LibRainDeployDeclaration.emptyIndex(), vm), suite
+        );
     }
 
     function declaration() internal pure returns (DeployDeclaration memory) {

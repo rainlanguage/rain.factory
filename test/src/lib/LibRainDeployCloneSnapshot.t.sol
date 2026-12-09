@@ -224,7 +224,7 @@ contract LibRainDeployCloneSnapshotTest is Test, RainDeploySuitesBase {
         "            storedBytecodeHash: PerNetworkClone_0_0_1_BYTECODE_HASH,\n"
         "            storedRuntimeCode: PerNetworkClone_0_0_1_RUNTIME_CODE,\n"
         "            artifactPath: \"rain-factory/EIP1167Clone.sol:EIP1167Clone\",\n"
-        "            dependencies: abi.decode(PerNetworkClone_0_0_1_DEPENDENCIES, (DeployDependency[])),\n"
+        "            dependencies: LibRainDeploy.onNetworks(PerNetworkClone_0_0_1_DEPENDENCIES, networks),\n"
         "            mechanismData: PerNetworkClone_0_0_1_MECHANISM_DATA,\n" "            networks: new string[](0),\n"
         "            describedByMeta: \"\"\n" "        });\n";
 

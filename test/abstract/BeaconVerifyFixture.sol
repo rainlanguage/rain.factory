@@ -97,7 +97,8 @@ abstract contract BeaconVerifyFixture is RainDeployVerifyBase {
             type(MockDeployableV2).runtimeCode,
             "test/concrete/MockDeployableV2.sol:MockDeployableV2"
         );
-        released[0].dependencies = everywhere(DeployDependency({deployedAddress: DEPENDENCY, runtimeCode: DEPENDENCY_CODE}));
+        released[0].dependencies =
+            everywhere(DeployDependency({deployedAddress: DEPENDENCY, runtimeCode: DEPENDENCY_CODE}));
         released[1] = LibBeaconTest.zoltuSuite(
             "beacon-upgrade@0_0_1",
             type(MockDeployable).creationCode,
