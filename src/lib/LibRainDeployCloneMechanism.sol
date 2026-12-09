@@ -12,7 +12,7 @@ import {
     DeploySuite
 } from "rain-deploy-0.1.57/src/abstract/RainDeploySuitesBase.sol";
 import {LibRainDeploy, SupportedNetwork} from "rain-deploy-0.1.57/src/lib/LibRainDeploy.sol";
-import {DeploySuiteIndex, LibRainDeployDeclaration} from "rain-deploy-0.1.57/src/lib/LibRainDeployDeclaration.sol";
+import {DeploySuiteIndex, LibRainDeployDeclaration, LocalDeployContext} from "rain-deploy-0.1.57/src/lib/LibRainDeployDeclaration.sol";
 import {ChainDeploy, LibRainDeployExtendedNetworks} from "./LibRainDeployExtendedNetworks.sol";
 import {ChainBeacon} from "./LibRainDeployBeacon.sol";
 import {LibRainDeploySnapshot} from "rain-deploy-0.1.57/src/lib/LibRainDeploySnapshot.sol";
@@ -305,10 +305,9 @@ library LibRainDeployCloneMechanism {
     /// @return The suite's address on each of its `networks`, positionally: a one-data suite's one address repeated, a
     /// per-network suite's own clone there, or zero on a network it records no clone on. Every address is left
     /// deployed, once, under the chain id of its first network.
-    function deployLocally(DeployDeclaration memory d, DeploySuiteIndex memory index, Vm vm, DeploySuite memory suite)
-        internal
-        returns (address[] memory)
-    {
+    function deployLocally(LocalDeployContext memory ctx, DeploySuite memory suite) internal returns (address[] memory) {
+        DeployDeclaration memory d = ctx.d;
+        Vm vm = ctx.vm;
         uint256[] memory chainIds = LibRainDeploy.networkChainIds(LibRainDeploy.declaredNetworkConfigs(suite.networks));
         address[] memory deployed = new address[](chainIds.length);
         bool[] memory inPlay = new bool[](chainIds.length);
@@ -322,7 +321,7 @@ library LibRainDeployCloneMechanism {
                 deployed[i] = deployedAddress(d, suite, chainIds[i]);
             }
         }
-        LibRainDeployDeclaration.etchDependencyClosure(d, index, vm, suite, inPlayAddresses(deployed, inPlay));
+        LibRainDeployDeclaration.etchDependencyClosure(ctx, suite, inPlayAddresses(deployed, inPlay));
         // Before any address is left deployed, so a shared network deploys onto a fresh address as its broadcast does.
         for (uint256 i = 0; i < chainIds.length; i++) {
             if (inPlay[i] && deployedEarlier(deployed, inPlay, i)) {
@@ -391,16 +390,11 @@ library LibRainDeployCloneMechanism {
     }
 
     /// Deploys the suite's clone, beacon proxy or registry beacon proxy on `block.chainid` alone.
-    function deployLocallyOnChain(
-        DeployDeclaration memory d,
-        DeploySuiteIndex memory index,
-        Vm vm,
-        DeploySuite memory suite
-    ) internal {
+    function deployLocallyOnChain(LocalDeployContext memory ctx, DeploySuite memory suite) internal {
         address[] memory own = new address[](1);
-        own[0] = deployedAddress(d, suite, block.chainid);
-        LibRainDeployDeclaration.etchDependencyClosure(d, index, vm, suite, own);
-        deployParams(vm, suite, block.chainid, own[0]);
+        own[0] = deployedAddress(ctx.d, suite, block.chainid);
+        LibRainDeployDeclaration.etchDependencyClosure(ctx, suite, own);
+        deployParams(ctx.vm, suite, block.chainid, own[0]);
     }
 
     /// Appends a per-network release's extended networks record, read under the root in its own handler's config.
@@ -473,41 +467,29 @@ library LibRainDeployCloneMechanism {
     }
 
     /// @param suite A registry beacon proxy suite.
-    /// @return Its factory call, its factory, registry and every implementation its beacons serve checked among its
-    /// dependencies.
+    /// @return Its factory call.
     function registryBeaconProxyParams(DeploySuite memory suite)
         internal
         pure
         returns (RegistryBeaconProxyParams memory)
     {
-        RegistryBeaconProxyParams memory params = abi.decode(payload(suite), (RegistryBeaconProxyParams));
-        LibRainDeployClone.checkDependencyDeclared(params.factory, suite.dependencies);
-        LibRainDeployClone.checkDependencyDeclared(params.registry, suite.dependencies);
-        for (uint256 i = 0; i < params.beaconPerNetwork.length; i++) {
-            // slither-disable-next-line unused-return
-            LibRainDeployRegistryBeaconProxy.implementationRuntimeCode(
-                suite.dependencies, params.beaconPerNetwork[i].implementation
-            );
-        }
-        return params;
+        return abi.decode(payload(suite), (RegistryBeaconProxyParams));
     }
 
     /// @param suite A clone or beacon proxy suite that is not per network.
-    /// @return Its factory call, its dependencies checked against it.
+    /// @return Its factory call.
     function cloneParams(DeploySuite memory suite) internal pure returns (CloneParams memory) {
-        CloneParams memory params = abi.decode(payload(suite), (CloneParams));
-        LibRainDeployClone.checkCloneDependencies(params, suite.dependencies);
-        return params;
+        return abi.decode(payload(suite), (CloneParams));
     }
 
     /// @param suite A per-network clone or beacon proxy suite.
-    /// @return Its networks, refusing a stored deployed address and checking its networks and dependencies.
+    /// @return Its networks, refusing a stored deployed address and checking its networks.
     function cloneNetworks(DeploySuite memory suite) internal pure returns (CloneNetworks memory) {
         if (suite.storedDeployedAddress != address(0)) {
             revert UnexpectedStoredDeployedAddress(suite.suite, suite.storedDeployedAddress);
         }
         CloneNetworks memory clones = abi.decode(payload(suite), (CloneNetworks));
-        LibRainDeployClone.checkCloneNetworks(clones, suite.dependencies);
+        LibRainDeployClone.checkCloneNetworks(clones);
         return clones;
     }
 
@@ -637,7 +619,7 @@ library LibRainDeployCloneMechanism {
             networks[recorded + i] = extended[i];
         }
         clones.networks = networks;
-        LibRainDeployClone.checkCloneNetworks(clones, suite.dependencies);
+        LibRainDeployClone.checkCloneNetworks(clones);
         for (uint256 i = recorded; i < networks.length; i++) {
             address derived = paramsAddress(suite, LibRainDeployClone.cloneNetworkParams(clones, i));
             if (derived != networks[i].deployedAddress) {
