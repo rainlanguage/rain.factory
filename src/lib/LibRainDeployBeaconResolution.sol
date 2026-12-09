@@ -270,11 +270,7 @@ library LibRainDeployBeaconResolution {
     /// @param key The key a beacon names.
     /// @return The released suite, resolved by its form on every declared network.
     /// @return The suite's derivation.
-    function resolveReleased(
-        DeployDeclaration memory d,
-        DeploySuiteIndex memory index,
-        string memory key
-    )
+    function resolveReleased(DeployDeclaration memory d, DeploySuiteIndex memory index, string memory key)
         internal
         returns (DeploySuite memory, DerivedDeploy memory)
     {
@@ -290,11 +286,7 @@ library LibRainDeployBeaconResolution {
     /// @param index `d`'s suite index.
     /// @param suite The suite.
     /// @return The addresses and code hash the suite's mechanism produces.
-    function deriveDeployment(
-        DeployDeclaration memory d,
-        DeploySuiteIndex memory index,
-        DeploySuite memory suite
-    )
+    function deriveDeployment(DeployDeclaration memory d, DeploySuiteIndex memory index, DeploySuite memory suite)
         internal
         returns (DerivedDeploy memory)
     {
