@@ -130,11 +130,11 @@ library LibRainDeployCloneSnapshot {
             ),
             LibCodeGen.bytesConstantString(
                 vm,
-                "/// @dev What MUST already be on a network before this release can be\n"
-                "/// broadcast there: an address, and the runtime code that belongs at it.\n"
-                "/// `abi.encode`d as a `DeployDependency[]` because Solidity has no\n"
+                "/// @dev What MUST already be on each network before this release can be\n"
+                "/// broadcast there: a network, an address, and the runtime code that belongs at it.\n"
+                "/// `abi.encode`d as a `NetworkDependency[]` because Solidity has no\n"
                 "/// file-scope constant of dynamic array type.",
-                "DEPENDENCIES",
+                LibRainDeploySnapshot.NETWORK_DEPENDENCIES_NAME,
                 abi.encode(suite.dependencies)
             ),
             LibCodeGen.bytesConstantString(vm, mechanismDataComment, "MECHANISM_DATA", mechanismData)
