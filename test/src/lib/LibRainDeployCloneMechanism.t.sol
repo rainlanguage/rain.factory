@@ -308,7 +308,7 @@ contract LibRainDeployCloneMechanismTest is Test {
         vm.expectRevert(abi.encodeWithSelector(MechanismUnclaimed.selector, suite.suite));
         sDeploy.externalDeployedAddresses(suite);
         vm.expectRevert(abi.encodeWithSelector(MechanismUnclaimed.selector, suite.suite));
-        sDeploy.externalDeployLocally(vm, suite);
+        sDeploy.externalDeployLocallyOnNetwork(vm, LibRainDeploy.ARBITRUM_ONE, suite);
         vm.expectRevert(abi.encodeWithSelector(MechanismUnclaimed.selector, suite.suite));
         sDeploy.externalDeployStepData(suite, 42161);
     }
@@ -324,7 +324,7 @@ contract LibRainDeployCloneMechanismTest is Test {
         vm.expectRevert(abi.encodeWithSelector(UnexpectedMechanismData.selector, suite.suite));
         sDeploy.externalDeployedAddresses(suite);
         vm.expectRevert(abi.encodeWithSelector(UnexpectedMechanismData.selector, suite.suite));
-        sDeploy.externalDeployLocally(vm, suite);
+        sDeploy.externalDeployLocallyOnNetwork(vm, LibRainDeploy.ARBITRUM_ONE, suite);
         vm.expectRevert(abi.encodeWithSelector(UnexpectedMechanismData.selector, suite.suite));
         sDeploy.externalDeployStepData(suite, 42161);
     }
