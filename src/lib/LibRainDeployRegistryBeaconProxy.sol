@@ -296,7 +296,7 @@ library LibRainDeployRegistryBeaconProxy {
     }
 
     /// Refuses `RegistryBeaconProxyBeaconMismatch` unless the binding on the current network resolves to the
-    /// beacon declared on `chainId`, and `RegistryBeaconProxyImplementationMismatch` unless it serves its implementation.
+    /// beacon declared on `chainId`, and `RegistryBeaconProxyImplementationMismatch` unless it serves `implementation`.
     /// @param network The network.
     /// @param chainId The network's chain id.
     /// @param params The proxy's factory call.
