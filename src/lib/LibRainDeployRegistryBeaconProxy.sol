@@ -5,6 +5,7 @@ pragma solidity ^0.8.25;
 import {Vm, VmSafe} from "forge-std-1.17.0/src/Vm.sol";
 import {console2} from "forge-std-1.17.0/src/console2.sol";
 import {IERC5313} from "@openzeppelin-contracts-5.7.0/interfaces/IERC5313.sol";
+import {IBeacon} from "@openzeppelin-contracts-5.7.0/proxy/beacon/IBeacon.sol";
 import {UpgradeableBeacon} from "@openzeppelin-contracts-5.7.0/proxy/beacon/UpgradeableBeacon.sol";
 import {ERC1967Utils} from "@openzeppelin-contracts-5.7.0/proxy/ERC1967/ERC1967Utils.sol";
 import {ICloneableFactoryV7} from "../interface/ICloneableFactoryV7.sol";
@@ -33,6 +34,7 @@ struct RegistryBeaconOnNetwork {
     bytes proxyRuntimeCode;
     /// The implementation the beacon serves on this chain, so a local deploy runs the real `initialize(data)`. MUST
     /// be among the suite's dependencies, which carry its runtime code.
+    /// Broadcast is refused until the beacon's `implementation()` is this address.
     address implementation;
 }
 
@@ -128,6 +130,13 @@ library LibRainDeployRegistryBeaconProxy {
     /// @param expected The declared code hash.
     /// @param actual The beacon's code hash.
     error RegistryBeaconProxyBeaconCodeHashMismatch(string network, address beacon, bytes32 expected, bytes32 actual);
+
+    /// Thrown when the beacon on a network does not serve the declared implementation.
+    /// @param network The network.
+    /// @param beacon The beacon.
+    /// @param expected The declared implementation.
+    /// @param actual The implementation the beacon serves.
+    error RegistryBeaconProxyImplementationMismatch(string network, address beacon, address expected, address actual);
 
     /// Thrown when a registry beacon proxy deployed on the fork answers `owner()` with the deploy key.
     /// @param network The network.
@@ -287,7 +296,7 @@ library LibRainDeployRegistryBeaconProxy {
     }
 
     /// Refuses `RegistryBeaconProxyBeaconMismatch` unless the binding on the current network resolves to the
-    /// beacon declared on `chainId`.
+    /// beacon declared on `chainId`, and `RegistryBeaconProxyImplementationMismatch` unless it serves its implementation.
     /// @param network The network.
     /// @param chainId The network's chain id.
     /// @param params The proxy's factory call.
@@ -303,6 +312,12 @@ library LibRainDeployRegistryBeaconProxy {
         if (onNetwork.beacon.codehash != onNetwork.codeHash) {
             revert RegistryBeaconProxyBeaconCodeHashMismatch(
                 network, onNetwork.beacon, onNetwork.codeHash, onNetwork.beacon.codehash
+            );
+        }
+        address implementation = IBeacon(onNetwork.beacon).implementation();
+        if (implementation != onNetwork.implementation) {
+            revert RegistryBeaconProxyImplementationMismatch(
+                network, onNetwork.beacon, onNetwork.implementation, implementation
             );
         }
     }
