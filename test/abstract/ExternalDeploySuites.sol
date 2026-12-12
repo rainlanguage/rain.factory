@@ -7,10 +7,10 @@ import {
     DeploySuite,
     RainDeploySuitesBase,
     SnapshotFile
-} from "rain-deploy-0.1.57/src/abstract/RainDeploySuitesBase.sol";
-import {LibRainDeployDeclaration, LocalDeployContext} from "rain-deploy-0.1.57/src/lib/LibRainDeployDeclaration.sol";
+} from "rain-deploy-0.1.58/src/abstract/RainDeploySuitesBase.sol";
+import {LibRainDeployDeclaration, LocalDeployContext} from "rain-deploy-0.1.58/src/lib/LibRainDeployDeclaration.sol";
 import {LibRainDeployCloneMechanism} from "../../src/lib/LibRainDeployCloneMechanism.sol";
-import {LibRainDeploySnapshot} from "rain-deploy-0.1.57/src/lib/LibRainDeploySnapshot.sol";
+import {LibRainDeploySnapshot} from "rain-deploy-0.1.58/src/lib/LibRainDeploySnapshot.sol";
 import {Vm} from "forge-std-1.17.0/src/Vm.sol";
 
 /// @title ExternalDeploySuites

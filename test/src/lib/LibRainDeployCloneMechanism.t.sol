@@ -10,19 +10,19 @@ import {
     DeploySuite,
     MechanismUnclaimed,
     UnexpectedMechanismData
-} from "rain-deploy-0.1.57/src/abstract/RainDeploySuitesBase.sol";
+} from "rain-deploy-0.1.58/src/abstract/RainDeploySuitesBase.sol";
 import {
     DeployDependency,
     LibRainDeploy,
     NetworkDependency,
     SupportedNetwork
-} from "rain-deploy-0.1.57/src/lib/LibRainDeploy.sol";
-import {LibRainDeployDeclaration} from "rain-deploy-0.1.57/src/lib/LibRainDeployDeclaration.sol";
-import {LibRainDeploySnapshot} from "rain-deploy-0.1.57/src/lib/LibRainDeploySnapshot.sol";
+} from "rain-deploy-0.1.58/src/lib/LibRainDeploy.sol";
+import {LibRainDeployDeclaration} from "rain-deploy-0.1.58/src/lib/LibRainDeployDeclaration.sol";
+import {LibRainDeploySnapshot} from "rain-deploy-0.1.58/src/lib/LibRainDeploySnapshot.sol";
 import {
     LibRainDeployZoltuMechanism,
     ZOLTU_MECHANISM_ID
-} from "rain-deploy-0.1.57/src/lib/LibRainDeployZoltuMechanism.sol";
+} from "rain-deploy-0.1.58/src/lib/LibRainDeployZoltuMechanism.sol";
 import {
     CLONE_ARTIFACT_PATH,
     CloneDeploy,
