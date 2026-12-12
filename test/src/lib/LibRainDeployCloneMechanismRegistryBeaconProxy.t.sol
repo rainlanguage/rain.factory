@@ -374,7 +374,7 @@ contract LibRainDeployCloneMechanismRegistryBeaconProxyTest is Test {
         for (uint256 missing = 0; missing < required.length; missing++) {
             DeploySuite memory suite = abi.decode(abi.encode(declared), (DeploySuite));
             suite.dependencies = LibNetworkDependencies.without(declared.dependencies, required[missing]);
-            assertEq(suite.dependencies.length, declared.dependencies.length - LibRainDeploy.supportedNetworks().length);
+            assertEq(suite.dependencies.length, declared.dependencies.length - 1);
 
             bytes memory refusal =
                 abi.encodeWithSelector(LibRainDeployClone.CloneDependencyUndeclared.selector, required[missing]);

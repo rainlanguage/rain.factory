@@ -67,8 +67,7 @@ contract LibRainDeployCloneOnChainChecksCheckDeclarationDependenciesTest is Test
         NetworkDependency[] memory dependencies = new NetworkDependency[](2);
         dependencies[0] =
             NetworkDependency({networks: perNetworkCloneNetworks(), dependency: exampleCloneDependencies()[0]});
-        dependencies[1] =
-            on(LibRainDeploy.ARBITRUM_ONE, exampleCloneDependencies())[1];
+        dependencies[1] = on(LibRainDeploy.ARBITRUM_ONE, exampleCloneDependencies())[1];
         return dependencies;
     }
 
