@@ -10,13 +10,13 @@ import {
     DeployDeclaration,
     DeployMechanismHandler,
     DeploySuite
-} from "rain-deploy-0.1.57/src/abstract/RainDeploySuitesBase.sol";
+} from "rain-deploy-0.1.58/src/abstract/RainDeploySuitesBase.sol";
 import {
     DeploySuiteIndex,
     LibRainDeployDeclaration,
     LocalDeployContext
-} from "rain-deploy-0.1.57/src/lib/LibRainDeployDeclaration.sol";
-import {LibRainDeploy, SupportedNetwork} from "rain-deploy-0.1.57/src/lib/LibRainDeploy.sol";
+} from "rain-deploy-0.1.58/src/lib/LibRainDeployDeclaration.sol";
+import {LibRainDeploy, SupportedNetwork} from "rain-deploy-0.1.58/src/lib/LibRainDeploy.sol";
 import {ChainBeacon, LibRainDeployBeacon} from "./LibRainDeployBeacon.sol";
 import {
     BEACON_PROXY_MECHANISM,

@@ -4,8 +4,8 @@ pragma solidity =0.8.25;
 
 import {LibRegistryBeaconProxyTest} from "../../lib/LibRegistryBeaconProxyTest.sol";
 import {Test} from "forge-std-1.17.0/src/Test.sol";
-import {DeployDeclaration, DeploySuite} from "rain-deploy-0.1.57/src/abstract/RainDeploySuitesBase.sol";
-import {DeployDependency, LibRainDeploy, NetworkDependency} from "rain-deploy-0.1.57/src/lib/LibRainDeploy.sol";
+import {DeployDeclaration, DeploySuite} from "rain-deploy-0.1.58/src/abstract/RainDeploySuitesBase.sol";
+import {DeployDependency, LibRainDeploy, NetworkDependency} from "rain-deploy-0.1.58/src/lib/LibRainDeploy.sol";
 import {CloneDeploy, LibRainDeployClone} from "../../../src/lib/LibRainDeployClone.sol";
 import {
     BEACON_PROXY_MECHANISM,
@@ -64,12 +64,10 @@ contract LibRainDeployCloneOnChainChecksCheckDeclarationDependenciesTest is Test
 
     /// Both example clone dependencies on Arbitrum One, and the factory alone on Polygon.
     function implementationOnArbitrumOnly() internal pure returns (NetworkDependency[] memory) {
-        NetworkDependency[] memory dependencies = new NetworkDependency[](3);
+        NetworkDependency[] memory dependencies = new NetworkDependency[](2);
         dependencies[0] =
-            NetworkDependency({network: LibRainDeploy.ARBITRUM_ONE, dependency: exampleCloneDependencies()[0]});
-        dependencies[1] =
-            NetworkDependency({network: LibRainDeploy.ARBITRUM_ONE, dependency: exampleCloneDependencies()[1]});
-        dependencies[2] = NetworkDependency({network: LibRainDeploy.POLYGON, dependency: exampleCloneDependencies()[0]});
+            NetworkDependency({networks: perNetworkCloneNetworks(), dependency: exampleCloneDependencies()[0]});
+        dependencies[1] = on(LibRainDeploy.ARBITRUM_ONE, exampleCloneDependencies())[1];
         return dependencies;
     }
 

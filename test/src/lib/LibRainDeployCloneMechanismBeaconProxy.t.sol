@@ -6,10 +6,10 @@ import {ERC1967Utils} from "@openzeppelin-contracts-5.7.0/proxy/ERC1967/ERC1967U
 import {Test} from "forge-std-1.17.0/src/Test.sol";
 import {Vm} from "forge-std-1.17.0/src/Vm.sol";
 import {UpgradeableBeacon} from "@openzeppelin-contracts-5.7.0/proxy/beacon/UpgradeableBeacon.sol";
-import {DeployDeclaration, DeploySuite} from "rain-deploy-0.1.57/src/abstract/RainDeploySuitesBase.sol";
-import {DeployDependency, LibRainDeploy, SupportedNetwork} from "rain-deploy-0.1.57/src/lib/LibRainDeploy.sol";
-import {LibRainDeployDeclaration} from "rain-deploy-0.1.57/src/lib/LibRainDeployDeclaration.sol";
-import {LibRainDeployZoltuMechanism} from "rain-deploy-0.1.57/src/lib/LibRainDeployZoltuMechanism.sol";
+import {DeployDeclaration, DeploySuite} from "rain-deploy-0.1.58/src/abstract/RainDeploySuitesBase.sol";
+import {DeployDependency, LibRainDeploy, SupportedNetwork} from "rain-deploy-0.1.58/src/lib/LibRainDeploy.sol";
+import {LibRainDeployDeclaration} from "rain-deploy-0.1.58/src/lib/LibRainDeployDeclaration.sol";
+import {LibRainDeployZoltuMechanism} from "rain-deploy-0.1.58/src/lib/LibRainDeployZoltuMechanism.sol";
 import {
     CLONE_ARTIFACT_PATH,
     CloneNetworks,
@@ -166,13 +166,11 @@ contract LibRainDeployCloneMechanismBeaconProxyTest is Test {
         assertEq(LibRainDeployCloneMechanism.payload(declaredSuite), abi.encode(params));
         assertEq(abi.encode(declaredSuite.dependencies), abi.encode(proxy.dependencies));
         string[] memory networks = LibRainDeploy.supportedNetworks();
-        assertEq(declaredSuite.dependencies.length, 2 * networks.length);
-        for (uint256 i = 0; i < networks.length; i++) {
-            assertEq(declaredSuite.dependencies[2 * i].network, networks[i]);
-            assertEq(declaredSuite.dependencies[2 * i].dependency.deployedAddress, proxy.factory);
-            assertEq(declaredSuite.dependencies[2 * i + 1].network, networks[i]);
-            assertEq(declaredSuite.dependencies[2 * i + 1].dependency.deployedAddress, proxy.beacon);
-        }
+        assertEq(declaredSuite.dependencies.length, 2);
+        assertEq(declaredSuite.dependencies[0].networks, networks);
+        assertEq(declaredSuite.dependencies[0].dependency.deployedAddress, proxy.factory);
+        assertEq(declaredSuite.dependencies[1].networks, networks);
+        assertEq(declaredSuite.dependencies[1].dependency.deployedAddress, proxy.beacon);
         assertNotEq(declaredSuite.storedDeployedAddress, LibRainDeployClone.cloneDeployedAddress(params));
     }
 

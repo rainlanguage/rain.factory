@@ -9,15 +9,15 @@ import {
     DeploySuite,
     RainDeploySuitesBase,
     SnapshotFile
-} from "rain-deploy-0.1.57/src/abstract/RainDeploySuitesBase.sol";
+} from "rain-deploy-0.1.58/src/abstract/RainDeploySuitesBase.sol";
 import {RAIN_COPYRIGHT_TEXT, RAIN_SPDX_LICENSE_IDENTIFIER} from "rain-sol-codegen-0.1.39/src/lib/LibCodeGen.sol";
-import {LibRainDeploy} from "rain-deploy-0.1.57/src/lib/LibRainDeploy.sol";
-import {DeploySuiteIndex, LibRainDeployDeclaration} from "rain-deploy-0.1.57/src/lib/LibRainDeployDeclaration.sol";
-import {LibRainDeploySnapshot} from "rain-deploy-0.1.57/src/lib/LibRainDeploySnapshot.sol";
+import {LibRainDeploy} from "rain-deploy-0.1.58/src/lib/LibRainDeploy.sol";
+import {DeploySuiteIndex, LibRainDeployDeclaration} from "rain-deploy-0.1.58/src/lib/LibRainDeployDeclaration.sol";
+import {LibRainDeploySnapshot} from "rain-deploy-0.1.58/src/lib/LibRainDeploySnapshot.sol";
 import {
     FrozenSnapshotMechanismDataMissing,
     LibRainDeploySnapshot
-} from "rain-deploy-0.1.57/src/lib/LibRainDeploySnapshot.sol";
+} from "rain-deploy-0.1.58/src/lib/LibRainDeploySnapshot.sol";
 import {CLONE_ARTIFACT_PATH, CloneNetworks, LibRainDeployClone} from "../../../src/lib/LibRainDeployClone.sol";
 import {
     CLONE_PER_NETWORK_MECHANISM,
@@ -33,6 +33,7 @@ import {MockCloneFactory} from "../../concrete/MockCloneFactory.sol";
 import {MockSnapshotDeletingCloneable} from "../../concrete/MockSnapshotDeletingCloneable.sol";
 import {LibExternalDeployments} from "../../lib/LibExternalDeployments.sol";
 import {LibSuiteIndexPointers} from "../../lib/LibSuiteIndexPointers.sol";
+import {DEPENDENCIES as EXAMPLE_CLONE_DEPENDENCIES} from "../../fixture-clone-record/0_0_1/ExampleClone.sol";
 import {
     EXAMPLE_CLONE_RECORD_CONTRACT,
     EXAMPLE_CLONE_RECORD_ROOT,
@@ -139,6 +140,28 @@ contract LibRainDeployCloneSnapshotTest is Test, RainDeploySuitesBase {
         );
     }
 
+    string constant CLONE_RECORD_DEPENDENCIES_ROOT = "fixture-lib/snapshot-clone/clone-record-dependencies";
+
+    /// The `DEPENDENCIES` a clone record emits decodes back to the suite's dependencies.
+    function testCloneRecordDependenciesDecodeToTheSuiteDependencies() external {
+        DeploySuite memory suite = exampleCloneReleaseSuite();
+        string memory written = writeRecord(
+            CLONE_RECORD_DEPENDENCIES_ROOT, EXAMPLE_CLONE_RELEASE_TAG, EXAMPLE_CLONE_RECORD_CONTRACT, suite
+        );
+        string memory record = vm.readFile(written);
+        //forge-lint: disable-next-line(unsafe-cheatcode)
+        vm.removeDir(CLONE_RECORD_DEPENDENCIES_ROOT, true);
+
+        string memory declared = vm.split(record, "\nbytes constant DEPENDENCIES =\n    hex\"")[1];
+        bytes memory encoded = vm.parseBytes(string.concat("0x", vm.split(declared, "\"")[0]));
+
+        assertGt(suite.dependencies.length, 0);
+        assertEq(abi.encode(LibRainDeploy.decodedDependencies(encoded)), abi.encode(suite.dependencies));
+        assertEq(
+            abi.encode(LibRainDeploy.decodedDependencies(EXAMPLE_CLONE_DEPENDENCIES)), abi.encode(suite.dependencies)
+        );
+    }
+
     /// The per-network writer records each network's address from the LOCAL deploy, not from the
     /// addresses the suite's `CloneNetworks` claims.
     function testPerNetworkCloneWriterRecordsTheDeployNotTheSuiteClaims() external {
@@ -212,7 +235,7 @@ contract LibRainDeployCloneSnapshotTest is Test, RainDeploySuitesBase {
         "    BYTECODE_HASH as PerNetworkClone_0_0_1_BYTECODE_HASH,\n"
         "    CREATION_CODE as PerNetworkClone_0_0_1_CREATION_CODE,\n"
         "    RUNTIME_CODE as PerNetworkClone_0_0_1_RUNTIME_CODE,\n"
-        "    NETWORK_DEPENDENCIES as PerNetworkClone_0_0_1_NETWORK_DEPENDENCIES,\n"
+        "    DEPENDENCIES as PerNetworkClone_0_0_1_DEPENDENCIES,\n"
         "    MECHANISM_DATA as PerNetworkClone_0_0_1_MECHANISM_DATA\n" "} from \"./0_0_1/PerNetworkClone.sol\";\n\n";
 
     /// The entry a per-network clone release contributes.
@@ -223,7 +246,7 @@ contract LibRainDeployCloneSnapshotTest is Test, RainDeploySuitesBase {
         "            storedBytecodeHash: PerNetworkClone_0_0_1_BYTECODE_HASH,\n"
         "            storedRuntimeCode: PerNetworkClone_0_0_1_RUNTIME_CODE,\n"
         "            artifactPath: \"rain-factory/EIP1167Clone.sol:EIP1167Clone\",\n"
-        "            dependencies: abi.decode(PerNetworkClone_0_0_1_NETWORK_DEPENDENCIES, (NetworkDependency[])),\n"
+        "            dependencies: LibRainDeploy.decodedDependencies(PerNetworkClone_0_0_1_DEPENDENCIES),\n"
         "            mechanismData: PerNetworkClone_0_0_1_MECHANISM_DATA,\n" "            networks: networks,\n"
         "            describedByMeta: \"\"\n" "        });\n";
 

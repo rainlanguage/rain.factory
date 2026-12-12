@@ -3,9 +3,9 @@
 pragma solidity =0.8.25;
 
 import {Test} from "forge-std-1.17.0/src/Test.sol";
-import {DeploySuite} from "rain-deploy-0.1.57/src/abstract/RainDeploySuitesBase.sol";
-import {ConfigRegistry} from "rain-deploy-0.1.57/src/concrete/ConfigRegistry.sol";
-import {LibRainDeploy, NetworkDependency} from "rain-deploy-0.1.57/src/lib/LibRainDeploy.sol";
+import {DeploySuite} from "rain-deploy-0.1.58/src/abstract/RainDeploySuitesBase.sol";
+import {ConfigRegistry} from "rain-deploy-0.1.58/src/concrete/ConfigRegistry.sol";
+import {LibRainDeploy, NetworkDependency} from "rain-deploy-0.1.58/src/lib/LibRainDeploy.sol";
 import {LibRainDeployBeaconResolution} from "../../../src/lib/LibRainDeployBeaconResolution.sol";
 import {LibRainDeployCloneMechanism} from "../../../src/lib/LibRainDeployCloneMechanism.sol";
 import {LibRainDeployCloneOnChainChecks} from "../../../src/lib/LibRainDeployCloneOnChainChecks.sol";
@@ -238,14 +238,12 @@ contract LibRainDeployRegistryBeaconProxyProxyCodeRecordTest is Test {
         DeploySuite memory suite = goodSuite();
         RegistryBeaconProxyParams memory params = threeChains();
         string[] memory networks = LibRainDeploy.supportedNetworks();
-        assertEq(suite.dependencies.length, 5 * networks.length, "dependencies");
-        for (uint256 n = 0; n < networks.length; n++) {
-            for (uint256 i = 0; i < 3; i++) {
-                NetworkDependency memory entry = suite.dependencies[5 * n + 2 + i];
-                assertEq(entry.network, networks[n], "network");
-                assertEq(entry.dependency.deployedAddress, params.beaconPerNetwork[i].implementation, "address");
-                assertEq(entry.dependency.runtimeCode, type(MockCloneableV2).runtimeCode, "code");
-            }
+        assertEq(suite.dependencies.length, 5, "dependencies");
+        for (uint256 i = 0; i < 3; i++) {
+            NetworkDependency memory entry = suite.dependencies[2 + i];
+            assertEq(entry.networks, networks, "networks");
+            assertEq(entry.dependency.deployedAddress, params.beaconPerNetwork[i].implementation, "address");
+            assertEq(entry.dependency.runtimeCode, type(MockCloneableV2).runtimeCode, "code");
         }
     }
 

@@ -3,8 +3,8 @@
 pragma solidity =0.8.25;
 
 import {Test} from "forge-std-1.17.0/src/Test.sol";
-import {DeploySuite} from "rain-deploy-0.1.57/src/abstract/RainDeploySuitesBase.sol";
-import {LibRainDeploy, NetworkDependency} from "rain-deploy-0.1.57/src/lib/LibRainDeploy.sol";
+import {DeploySuite} from "rain-deploy-0.1.58/src/abstract/RainDeploySuitesBase.sol";
+import {LibRainDeploy, NetworkDependency} from "rain-deploy-0.1.58/src/lib/LibRainDeploy.sol";
 import {CloneDeploy, LibRainDeployClone} from "../../../src/lib/LibRainDeployClone.sol";
 import {LibRainDeployCloneMechanism} from "../../../src/lib/LibRainDeployCloneMechanism.sol";
 import {LibRainDeployCloneOnChainChecks} from "../../../src/lib/LibRainDeployCloneOnChainChecks.sol";
@@ -25,12 +25,12 @@ contract LibRainDeployCloneOnChainChecksCheckDependenciesTest is Test {
     /// The example one-data clone on Arbitrum One and Polygon, its factory declared on both and its implementation
     /// on Arbitrum One alone.
     function implementationOnArbitrumOnly() internal view returns (DeploySuite memory) {
-        NetworkDependency[] memory dependencies = new NetworkDependency[](3);
+        string[] memory arbitrumOne = new string[](1);
+        arbitrumOne[0] = LibRainDeploy.ARBITRUM_ONE;
+        NetworkDependency[] memory dependencies = new NetworkDependency[](2);
         dependencies[0] =
-            NetworkDependency({network: LibRainDeploy.ARBITRUM_ONE, dependency: exampleCloneDependencies()[0]});
-        dependencies[1] =
-            NetworkDependency({network: LibRainDeploy.ARBITRUM_ONE, dependency: exampleCloneDependencies()[1]});
-        dependencies[2] = NetworkDependency({network: LibRainDeploy.POLYGON, dependency: exampleCloneDependencies()[0]});
+            NetworkDependency({networks: perNetworkCloneNetworks(), dependency: exampleCloneDependencies()[0]});
+        dependencies[1] = NetworkDependency({networks: arbitrumOne, dependency: exampleCloneDependencies()[1]});
         DeploySuite memory suite = LibRainDeployCloneMechanism.cloneSuite(
             CloneDeploy({
                 suite: "one-data",
