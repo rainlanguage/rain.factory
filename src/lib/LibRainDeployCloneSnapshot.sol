@@ -7,7 +7,9 @@ import {LibCodeGen} from "rain-sol-codegen-0.1.39/src/lib/LibCodeGen.sol";
 import {LibFs} from "rain-sol-codegen-0.1.39/src/lib/LibFs.sol";
 import {DeployDeclaration, DeploySuite, SnapshotFile} from "rain-deploy-0.1.58/src/abstract/RainDeploySuitesBase.sol";
 import {DeploySuiteIndex} from "rain-deploy-0.1.58/src/lib/LibRainDeployDeclaration.sol";
+import {LibRainDeploy} from "rain-deploy-0.1.58/src/lib/LibRainDeploy.sol";
 import {
+    DEPENDENCIES_COMMENT,
     FrozenSnapshotMechanismDataAmbiguous,
     FrozenSnapshotMechanismDataMissing,
     FrozenSnapshotUnreadable,
@@ -129,13 +131,7 @@ library LibRainDeployCloneSnapshot {
                 vm, "/// @dev The runtime bytecode of the contract.", "RUNTIME_CODE", runtime.code
             ),
             LibCodeGen.bytesConstantString(
-                vm,
-                "/// @dev What MUST already be on each network before this release can be\n"
-                "/// broadcast there: a network, an address, and the runtime code that belongs at it.\n"
-                "/// `abi.encode`d as a `NetworkDependency[]` because Solidity has no\n"
-                "/// file-scope constant of dynamic array type.",
-                LibRainDeploySnapshot.NETWORK_DEPENDENCIES_NAME,
-                abi.encode(suite.dependencies)
+                vm, DEPENDENCIES_COMMENT, "DEPENDENCIES", LibRainDeploy.encodedDependencies(suite.dependencies)
             ),
             LibCodeGen.bytesConstantString(vm, mechanismDataComment, "MECHANISM_DATA", mechanismData)
         );

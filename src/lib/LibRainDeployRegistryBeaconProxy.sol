@@ -11,7 +11,7 @@ import {ICloneableFactoryV7} from "../interface/ICloneableFactoryV7.sol";
 import {LibICloneableFactoryV7} from "./LibICloneableFactoryV7.sol";
 import {LibICloneableFactoryV5} from "./LibICloneableFactoryV5.sol";
 
-import {NetworkDependency} from "rain-deploy-0.1.58/src/lib/LibRainDeploy.sol";
+import {LibRainDeploy, NetworkDependency} from "rain-deploy-0.1.58/src/lib/LibRainDeploy.sol";
 import {ConfigRegistry} from "rain-deploy-0.1.58/src/concrete/ConfigRegistry.sol";
 import {IConfigRegistryV5} from "rain-deploy-0.1.58/src/interface/IConfigRegistryV5.sol";
 
@@ -200,7 +200,7 @@ library LibRainDeployRegistryBeaconProxy {
     ) internal pure returns (bytes memory) {
         for (uint256 i = 0; i < dependencies.length; i++) {
             if (
-                keccak256(bytes(dependencies[i].network)) == keccak256(bytes(network))
+                LibRainDeploy.requiredOn(dependencies[i], network)
                     && dependencies[i].dependency.deployedAddress == implementation
                     && dependencies[i].dependency.runtimeCode.length > 0
             ) {
