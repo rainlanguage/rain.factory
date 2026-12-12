@@ -33,6 +33,7 @@ import {MockCloneFactory} from "../../concrete/MockCloneFactory.sol";
 import {MockSnapshotDeletingCloneable} from "../../concrete/MockSnapshotDeletingCloneable.sol";
 import {LibExternalDeployments} from "../../lib/LibExternalDeployments.sol";
 import {LibSuiteIndexPointers} from "../../lib/LibSuiteIndexPointers.sol";
+import {DEPENDENCIES as EXAMPLE_CLONE_DEPENDENCIES} from "../../fixture-clone-record/0_0_1/ExampleClone.sol";
 import {
     EXAMPLE_CLONE_RECORD_CONTRACT,
     EXAMPLE_CLONE_RECORD_ROOT,
@@ -136,6 +137,28 @@ contract LibRainDeployCloneSnapshotTest is Test, RainDeploySuitesBase {
                     EXAMPLE_CLONE_RECORD_ROOT, EXAMPLE_CLONE_RELEASE_TAG, EXAMPLE_CLONE_RECORD_CONTRACT
                 )
             )
+        );
+    }
+
+    string constant CLONE_RECORD_DEPENDENCIES_ROOT = "fixture-lib/snapshot-clone/clone-record-dependencies";
+
+    /// The `DEPENDENCIES` a clone record emits decodes back to the suite's dependencies.
+    function testCloneRecordDependenciesDecodeToTheSuiteDependencies() external {
+        DeploySuite memory suite = exampleCloneReleaseSuite();
+        string memory written = writeRecord(
+            CLONE_RECORD_DEPENDENCIES_ROOT, EXAMPLE_CLONE_RELEASE_TAG, EXAMPLE_CLONE_RECORD_CONTRACT, suite
+        );
+        string memory record = vm.readFile(written);
+        //forge-lint: disable-next-line(unsafe-cheatcode)
+        vm.removeDir(CLONE_RECORD_DEPENDENCIES_ROOT, true);
+
+        string memory declared = vm.split(record, "\nbytes constant DEPENDENCIES =\n    hex\"")[1];
+        bytes memory encoded = vm.parseBytes(string.concat("0x", vm.split(declared, "\"")[0]));
+
+        assertGt(suite.dependencies.length, 0);
+        assertEq(abi.encode(LibRainDeploy.decodedDependencies(encoded)), abi.encode(suite.dependencies));
+        assertEq(
+            abi.encode(LibRainDeploy.decodedDependencies(EXAMPLE_CLONE_DEPENDENCIES)), abi.encode(suite.dependencies)
         );
     }
 
