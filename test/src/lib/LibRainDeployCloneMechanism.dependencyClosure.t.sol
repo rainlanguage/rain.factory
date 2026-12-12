@@ -276,8 +276,9 @@ contract LibRainDeployCloneMechanismDependencyClosureTest is Test {
         for (uint256 i = 0; i < suite.dependencies.length; i++) {
             dependencies[i] = suite.dependencies[i];
         }
-        dependencies[suite.dependencies.length] =
-            NetworkDependency({network: LibRainDeploy.POLYGON, dependency: polygonOnly()});
+        string[] memory polygon = new string[](1);
+        polygon[0] = LibRainDeploy.POLYGON;
+        dependencies[suite.dependencies.length] = NetworkDependency({networks: polygon, dependency: polygonOnly()});
         suite.dependencies = dependencies;
         return suite;
     }

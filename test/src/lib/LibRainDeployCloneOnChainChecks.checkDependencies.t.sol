@@ -25,12 +25,12 @@ contract LibRainDeployCloneOnChainChecksCheckDependenciesTest is Test {
     /// The example one-data clone on Arbitrum One and Polygon, its factory declared on both and its implementation
     /// on Arbitrum One alone.
     function implementationOnArbitrumOnly() internal view returns (DeploySuite memory) {
-        NetworkDependency[] memory dependencies = new NetworkDependency[](3);
+        string[] memory arbitrumOne = new string[](1);
+        arbitrumOne[0] = LibRainDeploy.ARBITRUM_ONE;
+        NetworkDependency[] memory dependencies = new NetworkDependency[](2);
         dependencies[0] =
-            NetworkDependency({network: LibRainDeploy.ARBITRUM_ONE, dependency: exampleCloneDependencies()[0]});
-        dependencies[1] =
-            NetworkDependency({network: LibRainDeploy.ARBITRUM_ONE, dependency: exampleCloneDependencies()[1]});
-        dependencies[2] = NetworkDependency({network: LibRainDeploy.POLYGON, dependency: exampleCloneDependencies()[0]});
+            NetworkDependency({networks: perNetworkCloneNetworks(), dependency: exampleCloneDependencies()[0]});
+        dependencies[1] = NetworkDependency({networks: arbitrumOne, dependency: exampleCloneDependencies()[1]});
         DeploySuite memory suite = LibRainDeployCloneMechanism.cloneSuite(
             CloneDeploy({
                 suite: "one-data",

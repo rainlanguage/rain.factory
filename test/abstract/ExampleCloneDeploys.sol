@@ -19,7 +19,7 @@ import {LibExternalDeployments} from "../lib/LibExternalDeployments.sol";
 import {
     BYTECODE_HASH as EXAMPLE_CLONE_BYTECODE_HASH,
     CREATION_CODE as EXAMPLE_CLONE_CREATION_CODE,
-    NETWORK_DEPENDENCIES as EXAMPLE_CLONE_NETWORK_DEPENDENCIES,
+    DEPENDENCIES as EXAMPLE_CLONE_DEPENDENCIES,
     DEPLOYED_ADDRESS as EXAMPLE_CLONE_DEPLOYED_ADDRESS,
     MECHANISM_DATA as EXAMPLE_CLONE_MECHANISM_DATA,
     RUNTIME_CODE as EXAMPLE_CLONE_RUNTIME_CODE
@@ -86,7 +86,7 @@ function exampleCloneReleased() pure returns (DeploySuite[] memory) {
         storedBytecodeHash: EXAMPLE_CLONE_BYTECODE_HASH,
         storedRuntimeCode: EXAMPLE_CLONE_RUNTIME_CODE,
         artifactPath: CLONE_ARTIFACT_PATH,
-        dependencies: abi.decode(EXAMPLE_CLONE_NETWORK_DEPENDENCIES, (NetworkDependency[])),
+        dependencies: LibRainDeploy.decodedDependencies(EXAMPLE_CLONE_DEPENDENCIES),
         mechanismData: EXAMPLE_CLONE_MECHANISM_DATA,
         networks: new string[](0),
         describedByMeta: ""

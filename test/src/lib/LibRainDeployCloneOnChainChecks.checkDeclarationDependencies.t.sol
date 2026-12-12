@@ -64,12 +64,11 @@ contract LibRainDeployCloneOnChainChecksCheckDeclarationDependenciesTest is Test
 
     /// Both example clone dependencies on Arbitrum One, and the factory alone on Polygon.
     function implementationOnArbitrumOnly() internal pure returns (NetworkDependency[] memory) {
-        NetworkDependency[] memory dependencies = new NetworkDependency[](3);
+        NetworkDependency[] memory dependencies = new NetworkDependency[](2);
         dependencies[0] =
-            NetworkDependency({network: LibRainDeploy.ARBITRUM_ONE, dependency: exampleCloneDependencies()[0]});
+            NetworkDependency({networks: perNetworkCloneNetworks(), dependency: exampleCloneDependencies()[0]});
         dependencies[1] =
-            NetworkDependency({network: LibRainDeploy.ARBITRUM_ONE, dependency: exampleCloneDependencies()[1]});
-        dependencies[2] = NetworkDependency({network: LibRainDeploy.POLYGON, dependency: exampleCloneDependencies()[0]});
+            on(LibRainDeploy.ARBITRUM_ONE, exampleCloneDependencies())[1];
         return dependencies;
     }
 

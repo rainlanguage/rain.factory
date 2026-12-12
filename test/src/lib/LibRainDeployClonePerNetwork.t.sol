@@ -138,12 +138,14 @@ contract LibRainDeployClonePerNetworkTest is Test {
     /// Each network's clone is checked against that network's dependencies only: the implementation declared on
     /// Arbitrum One alone passes there and is refused on Polygon.
     function testCheckCloneNetworkRefusesADependencyDeclaredOnlyOnAnotherNetwork() external {
-        NetworkDependency[] memory dependencies = new NetworkDependency[](3);
-        dependencies[0] =
-            NetworkDependency({network: LibRainDeploy.ARBITRUM_ONE, dependency: exampleCloneDependencies()[0]});
-        dependencies[1] =
-            NetworkDependency({network: LibRainDeploy.ARBITRUM_ONE, dependency: exampleCloneDependencies()[1]});
-        dependencies[2] = NetworkDependency({network: LibRainDeploy.POLYGON, dependency: exampleCloneDependencies()[0]});
+        string[] memory both = new string[](2);
+        both[0] = LibRainDeploy.ARBITRUM_ONE;
+        both[1] = LibRainDeploy.POLYGON;
+        string[] memory arbitrumOne = new string[](1);
+        arbitrumOne[0] = LibRainDeploy.ARBITRUM_ONE;
+        NetworkDependency[] memory dependencies = new NetworkDependency[](2);
+        dependencies[0] = NetworkDependency({networks: both, dependency: exampleCloneDependencies()[0]});
+        dependencies[1] = NetworkDependency({networks: arbitrumOne, dependency: exampleCloneDependencies()[1]});
         assertEq(exampleCloneDependencies()[1].deployedAddress, exampleCloneImplementation());
 
         this.externalCheckCloneNetwork(LibRainDeploy.ARBITRUM_ONE, 42161, exampleCloneNetworks(), dependencies);

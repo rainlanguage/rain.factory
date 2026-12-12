@@ -31,7 +31,7 @@ import {
 import {
     BYTECODE_HASH as PER_NETWORK_CLONE_BYTECODE_HASH,
     CREATION_CODE as PER_NETWORK_CLONE_CREATION_CODE,
-    NETWORK_DEPENDENCIES as PER_NETWORK_CLONE_NETWORK_DEPENDENCIES,
+    DEPENDENCIES as PER_NETWORK_CLONE_DEPENDENCIES,
     MECHANISM_DATA as PER_NETWORK_CLONE_MECHANISM_DATA,
     RUNTIME_CODE as PER_NETWORK_CLONE_RUNTIME_CODE
 } from "../fixture-clone-per-network-record/0_0_1/PerNetworkClone.sol";
@@ -186,7 +186,7 @@ function perNetworkCloneReleased() pure returns (DeploySuite[] memory) {
         storedBytecodeHash: PER_NETWORK_CLONE_BYTECODE_HASH,
         storedRuntimeCode: PER_NETWORK_CLONE_RUNTIME_CODE,
         artifactPath: CLONE_ARTIFACT_PATH,
-        dependencies: abi.decode(PER_NETWORK_CLONE_NETWORK_DEPENDENCIES, (NetworkDependency[])),
+        dependencies: LibRainDeploy.decodedDependencies(PER_NETWORK_CLONE_DEPENDENCIES),
         mechanismData: PER_NETWORK_CLONE_MECHANISM_DATA,
         networks: new string[](0),
         describedByMeta: ""

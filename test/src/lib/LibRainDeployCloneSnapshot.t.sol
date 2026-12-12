@@ -212,7 +212,7 @@ contract LibRainDeployCloneSnapshotTest is Test, RainDeploySuitesBase {
         "    BYTECODE_HASH as PerNetworkClone_0_0_1_BYTECODE_HASH,\n"
         "    CREATION_CODE as PerNetworkClone_0_0_1_CREATION_CODE,\n"
         "    RUNTIME_CODE as PerNetworkClone_0_0_1_RUNTIME_CODE,\n"
-        "    NETWORK_DEPENDENCIES as PerNetworkClone_0_0_1_NETWORK_DEPENDENCIES,\n"
+        "    DEPENDENCIES as PerNetworkClone_0_0_1_DEPENDENCIES,\n"
         "    MECHANISM_DATA as PerNetworkClone_0_0_1_MECHANISM_DATA\n" "} from \"./0_0_1/PerNetworkClone.sol\";\n\n";
 
     /// The entry a per-network clone release contributes.
@@ -223,7 +223,7 @@ contract LibRainDeployCloneSnapshotTest is Test, RainDeploySuitesBase {
         "            storedBytecodeHash: PerNetworkClone_0_0_1_BYTECODE_HASH,\n"
         "            storedRuntimeCode: PerNetworkClone_0_0_1_RUNTIME_CODE,\n"
         "            artifactPath: \"rain-factory/EIP1167Clone.sol:EIP1167Clone\",\n"
-        "            dependencies: abi.decode(PerNetworkClone_0_0_1_NETWORK_DEPENDENCIES, (NetworkDependency[])),\n"
+        "            dependencies: LibRainDeploy.decodedDependencies(PerNetworkClone_0_0_1_DEPENDENCIES),\n"
         "            mechanismData: PerNetworkClone_0_0_1_MECHANISM_DATA,\n" "            networks: networks,\n"
         "            describedByMeta: \"\"\n" "        });\n";
 
