@@ -63,7 +63,7 @@ library LibMockCloneableReleased {
             storedBytecodeHash: MockCloneable_0_0_1_BYTECODE_HASH,
             storedRuntimeCode: MockCloneable_0_0_1_RUNTIME_CODE,
             artifactPath: "rain-factory/EIP1167Clone.sol:EIP1167Clone",
-            dependencies: LibRainDeploy.onNetworks(MockCloneable_0_0_1_DEPENDENCIES, networks),
+            dependencies: LibRainDeploy.decodedDependencies(MockCloneable_0_0_1_DEPENDENCIES),
             mechanismData: LibRainDeployZoltuMechanism.mechanismData(),
             networks: networks,
             describedByMeta: ""
@@ -75,7 +75,7 @@ library LibMockCloneableReleased {
             storedBytecodeHash: MockCloneable_0_0_2_BYTECODE_HASH,
             storedRuntimeCode: MockCloneable_0_0_2_RUNTIME_CODE,
             artifactPath: "rain-factory/EIP1167Clone.sol:EIP1167Clone",
-            dependencies: LibRainDeploy.onNetworks(MockCloneable_0_0_2_DEPENDENCIES, networks),
+            dependencies: LibRainDeploy.decodedDependencies(MockCloneable_0_0_2_DEPENDENCIES),
             mechanismData: abi.encode(CLONE_MECHANISM, MockCloneable_0_0_2_MECHANISM_DATA),
             networks: networks,
             describedByMeta: ""
@@ -87,7 +87,7 @@ library LibMockCloneableReleased {
             storedBytecodeHash: MockCloneable_0_0_3_BYTECODE_HASH,
             storedRuntimeCode: MockCloneable_0_0_3_RUNTIME_CODE,
             artifactPath: "rain-factory/EIP1167Clone.sol:EIP1167Clone",
-            dependencies: LibRainDeploy.onNetworks(MockCloneable_0_0_3_DEPENDENCIES, networks),
+            dependencies: LibRainDeploy.decodedDependencies(MockCloneable_0_0_3_DEPENDENCIES),
             mechanismData: abi.encode(CLONE_PER_NETWORK_MECHANISM, MockCloneable_0_0_3_MECHANISM_DATA),
             networks: networks,
             describedByMeta: ""
