@@ -93,12 +93,12 @@ contract LibRainDeployRegistryBeaconProxyTest is Test {
         return LibRainDeployRegistryBeaconProxy.beaconOnNetwork(params, chainId);
     }
 
-    function externalOnNetwork(RegistryBeaconProxyParams memory params, uint256 chainId)
+    function externalNarrowedToNetwork(RegistryBeaconProxyParams memory params, uint256 chainId)
         external
         pure
         returns (RegistryBeaconProxyParams memory)
     {
-        return LibRainDeployRegistryBeaconProxy.onNetwork(params, chainId);
+        return LibRainDeployRegistryBeaconProxy.narrowedToNetwork(params, chainId);
     }
 
     function liveParams(address implementation, bytes memory data) internal returns (RegistryBeaconProxyParams memory) {
@@ -519,7 +519,7 @@ contract LibRainDeployRegistryBeaconProxyTest is Test {
         this.externalBeaconOnNetwork(params, chainId);
     }
 
-    function testOnNetworkNarrowsToEachChainsOwnEntryLeavingEveryOtherFieldUnchanged() external {
+    function testNarrowedToNetworkNarrowsToEachChainsOwnEntryLeavingEveryOtherFieldUnchanged() external {
         RegistryBeaconProxyParams memory params = unlivedThreeChains();
         bytes memory before = abi.encode(params);
         for (uint256 i = 0; i < params.beaconPerNetwork.length; i++) {
@@ -527,13 +527,14 @@ contract LibRainDeployRegistryBeaconProxyTest is Test {
             expected.beaconPerNetwork = new RegistryBeaconOnNetwork[](1);
             expected.beaconPerNetwork[0] = params.beaconPerNetwork[i];
             assertEq(
-                abi.encode(this.externalOnNetwork(params, params.beaconPerNetwork[i].chainId)), abi.encode(expected)
+                abi.encode(this.externalNarrowedToNetwork(params, params.beaconPerNetwork[i].chainId)),
+                abi.encode(expected)
             );
         }
         assertEq(abi.encode(params), before);
     }
 
-    function testOnNetworkRefusesAChainNotListed(uint256 chainId) external {
+    function testNarrowedToNetworkRefusesAChainNotListed(uint256 chainId) external {
         RegistryBeaconProxyParams memory params = unlivedParams();
         params.beaconPerNetwork = threeChains();
         vm.assume(chainId != 42161 && chainId != 8453 && chainId != 137);
@@ -542,27 +543,27 @@ contract LibRainDeployRegistryBeaconProxyTest is Test {
                 LibRainDeployRegistryBeaconProxy.RegistryBeaconProxyNoBeaconOnNetwork.selector, chainId
             )
         );
-        this.externalOnNetwork(params, chainId);
+        this.externalNarrowedToNetwork(params, chainId);
     }
 
-    function testOnNetworkRefusesAnEmptyList(uint256 chainId) external {
+    function testNarrowedToNetworkRefusesAnEmptyList(uint256 chainId) external {
         vm.expectRevert(
             abi.encodeWithSelector(
                 LibRainDeployRegistryBeaconProxy.RegistryBeaconProxyNoBeaconOnNetwork.selector, chainId
             )
         );
-        this.externalOnNetwork(unlivedParams(), chainId);
+        this.externalNarrowedToNetwork(unlivedParams(), chainId);
     }
 
     /// A chain listed twice is refused whether the entries agree or not, and wherever the second one sits.
-    function testOnNetworkRefusesAChainListedTwice(uint8 duplicated, uint8 at, bool same) external {
+    function testNarrowedToNetworkRefusesAChainListedTwice(uint8 duplicated, uint8 at, bool same) external {
         (RegistryBeaconProxyParams memory params, uint256 chainId) = listedTwice(duplicated, at, same);
         vm.expectRevert(
             abi.encodeWithSelector(
                 LibRainDeployRegistryBeaconProxy.RegistryBeaconProxyBeaconListedTwice.selector, chainId
             )
         );
-        this.externalOnNetwork(params, chainId);
+        this.externalNarrowedToNetwork(params, chainId);
     }
 
     /// Three chains, each binding the name to its own live beacon: on each the check passes, and refuses a binding to

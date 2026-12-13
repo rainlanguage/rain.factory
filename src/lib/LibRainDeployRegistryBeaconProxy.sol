@@ -349,7 +349,7 @@ library LibRainDeployRegistryBeaconProxy {
     /// @param params The proxy's factory call.
     /// @param chainId The chain id.
     /// @return `params` with `beaconPerNetwork` narrowed to `chainId`'s one entry.
-    function onNetwork(RegistryBeaconProxyParams memory params, uint256 chainId)
+    function narrowedToNetwork(RegistryBeaconProxyParams memory params, uint256 chainId)
         internal
         pure
         returns (RegistryBeaconProxyParams memory)
