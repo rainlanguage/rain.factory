@@ -511,7 +511,9 @@ contract LibRainDeployRegistryBeaconProxyTest is Test {
     function testBeaconOnNetworkRefusesAChainListedTwice(uint8 duplicated, uint8 at, bool same) external {
         (RegistryBeaconProxyParams memory params, uint256 chainId) = listedTwice(duplicated, at, same);
         vm.expectRevert(
-            abi.encodeWithSelector(LibRainDeployRegistryBeaconProxy.RegistryBeaconProxyBeaconListedTwice.selector, chainId)
+            abi.encodeWithSelector(
+                LibRainDeployRegistryBeaconProxy.RegistryBeaconProxyBeaconListedTwice.selector, chainId
+            )
         );
         this.externalBeaconOnNetwork(params, chainId);
     }
@@ -555,7 +557,9 @@ contract LibRainDeployRegistryBeaconProxyTest is Test {
     function testOnNetworkRefusesAChainListedTwice(uint8 duplicated, uint8 at, bool same) external {
         (RegistryBeaconProxyParams memory params, uint256 chainId) = listedTwice(duplicated, at, same);
         vm.expectRevert(
-            abi.encodeWithSelector(LibRainDeployRegistryBeaconProxy.RegistryBeaconProxyBeaconListedTwice.selector, chainId)
+            abi.encodeWithSelector(
+                LibRainDeployRegistryBeaconProxy.RegistryBeaconProxyBeaconListedTwice.selector, chainId
+            )
         );
         this.externalOnNetwork(params, chainId);
     }
