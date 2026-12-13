@@ -5,6 +5,7 @@ pragma solidity ^0.8.25;
 import {Vm} from "forge-std-1.17.0/src/Vm.sol";
 import {StdConstants} from "forge-std-1.17.0/src/StdConstants.sol";
 import {IERC5313} from "@openzeppelin-contracts-5.7.0/interfaces/IERC5313.sol";
+import {LibRainDeployMemory} from "rain-deploy-0.1.59/src/lib/LibRainDeployMemory.sol";
 import {IBeacon} from "@openzeppelin-contracts-5.7.0/proxy/beacon/IBeacon.sol";
 import {
     DeployDeclaration,
@@ -158,12 +159,14 @@ library LibRainDeployCloneOnChainChecks {
             ) {
                 continue;
             }
+            uint256 pointer = LibRainDeployMemory.freeMemoryPointer();
             SupportedNetwork[] memory configs = LibRainDeploy.declaredNetworkConfigs(suites[i].networks);
             for (uint256 j = 0; j < configs.length; j++) {
                 if (coversChain(suites[i], configs[j].chainId)) {
                     checkDependencies(suites[i], configs[j].name, configs[j].chainId);
                 }
             }
+            LibRainDeployMemory.reclaim(pointer);
         }
     }
 
