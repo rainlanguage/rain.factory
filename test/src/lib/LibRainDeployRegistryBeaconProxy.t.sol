@@ -92,6 +92,14 @@ contract LibRainDeployRegistryBeaconProxyTest is Test {
         return LibRainDeployRegistryBeaconProxy.beaconOnNetwork(params, chainId);
     }
 
+    function externalOnNetwork(RegistryBeaconProxyParams memory params, uint256 chainId)
+        external
+        pure
+        returns (RegistryBeaconProxyParams memory)
+    {
+        return LibRainDeployRegistryBeaconProxy.onNetwork(params, chainId);
+    }
+
     function liveParams(address implementation, bytes memory data) internal returns (RegistryBeaconProxyParams memory) {
         return LibRegistryBeaconProxyTest.live(vm, implementation, address(this), data, TEST_SALT);
     }
@@ -470,8 +478,12 @@ contract LibRainDeployRegistryBeaconProxyTest is Test {
         this.externalBeaconOnNetwork(unlivedParams(), chainId);
     }
 
-    /// A chain listed twice is refused whether the entries agree or not, and wherever the second one sits.
-    function testBeaconOnNetworkRefusesAChainListedTwice(uint8 duplicated, uint8 at, bool same) external {
+    /// `threeChains` with entry `duplicated % 3`'s chain listed again at `at % 4`, the second entry the same or not.
+    function listedTwice(uint8 duplicated, uint8 at, bool same)
+        internal
+        pure
+        returns (RegistryBeaconProxyParams memory, uint256)
+    {
         RegistryBeaconOnNetwork[] memory three = threeChains();
         RegistryBeaconOnNetwork memory twice = three[duplicated % 3];
         if (!same) {
@@ -492,12 +504,60 @@ contract LibRainDeployRegistryBeaconProxyTest is Test {
         }
         RegistryBeaconProxyParams memory params = unlivedParams();
         params.beaconPerNetwork = four;
+        return (params, twice.chainId);
+    }
+
+    /// A chain listed twice is refused whether the entries agree or not, and wherever the second one sits.
+    function testBeaconOnNetworkRefusesAChainListedTwice(uint8 duplicated, uint8 at, bool same) external {
+        (RegistryBeaconProxyParams memory params, uint256 chainId) = listedTwice(duplicated, at, same);
+        vm.expectRevert(
+            abi.encodeWithSelector(LibRainDeployRegistryBeaconProxy.RegistryBeaconProxyBeaconListedTwice.selector, chainId)
+        );
+        this.externalBeaconOnNetwork(params, chainId);
+    }
+
+    function testOnNetworkNarrowsToEachChainsOwnEntryLeavingEveryOtherFieldUnchanged() external {
+        RegistryBeaconProxyParams memory params = unlivedThreeChains();
+        bytes memory before = abi.encode(params);
+        for (uint256 i = 0; i < params.beaconPerNetwork.length; i++) {
+            RegistryBeaconProxyParams memory expected = copy(params);
+            expected.beaconPerNetwork = new RegistryBeaconOnNetwork[](1);
+            expected.beaconPerNetwork[0] = params.beaconPerNetwork[i];
+            assertEq(
+                abi.encode(this.externalOnNetwork(params, params.beaconPerNetwork[i].chainId)), abi.encode(expected)
+            );
+        }
+        assertEq(abi.encode(params), before);
+    }
+
+    function testOnNetworkRefusesAChainNotListed(uint256 chainId) external {
+        RegistryBeaconProxyParams memory params = unlivedParams();
+        params.beaconPerNetwork = threeChains();
+        vm.assume(chainId != 42161 && chainId != 8453 && chainId != 137);
         vm.expectRevert(
             abi.encodeWithSelector(
-                LibRainDeployRegistryBeaconProxy.RegistryBeaconProxyBeaconListedTwice.selector, twice.chainId
+                LibRainDeployRegistryBeaconProxy.RegistryBeaconProxyNoBeaconOnNetwork.selector, chainId
             )
         );
-        this.externalBeaconOnNetwork(params, twice.chainId);
+        this.externalOnNetwork(params, chainId);
+    }
+
+    function testOnNetworkRefusesAnEmptyList(uint256 chainId) external {
+        vm.expectRevert(
+            abi.encodeWithSelector(
+                LibRainDeployRegistryBeaconProxy.RegistryBeaconProxyNoBeaconOnNetwork.selector, chainId
+            )
+        );
+        this.externalOnNetwork(unlivedParams(), chainId);
+    }
+
+    /// A chain listed twice is refused whether the entries agree or not, and wherever the second one sits.
+    function testOnNetworkRefusesAChainListedTwice(uint8 duplicated, uint8 at, bool same) external {
+        (RegistryBeaconProxyParams memory params, uint256 chainId) = listedTwice(duplicated, at, same);
+        vm.expectRevert(
+            abi.encodeWithSelector(LibRainDeployRegistryBeaconProxy.RegistryBeaconProxyBeaconListedTwice.selector, chainId)
+        );
+        this.externalOnNetwork(params, chainId);
     }
 
     /// Three chains, each binding the name to its own live beacon: on each the check passes, and refuses a binding to

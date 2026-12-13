@@ -178,7 +178,33 @@ contract LibRainDeployCloneMechanismRegistryBeaconProxyTest is Test {
         assertEq(sDeploy.externalMechanismOf(suiteOf(liveParams())), REGISTRY_BEACON_PROXY_MECHANISM);
     }
 
-    function testRegistryBeaconProxyAddressAndStepDataAreTheSameOnEveryNetwork(uint256 chainId) external {
+    function onlyEntry(RegistryBeaconProxyParams memory params, uint256 i)
+        internal
+        pure
+        returns (RegistryBeaconProxyParams memory)
+    {
+        RegistryBeaconProxyParams memory narrowed = abi.decode(abi.encode(params), (RegistryBeaconProxyParams));
+        narrowed.beaconPerNetwork = new RegistryBeaconOnNetwork[](1);
+        narrowed.beaconPerNetwork[0] = params.beaconPerNetwork[i];
+        return narrowed;
+    }
+
+    function containsWord(bytes memory data, bytes32 word) internal pure returns (bool) {
+        for (uint256 i = 0; i + 32 <= data.length; i++) {
+            bytes32 at;
+            assembly ("memory-safe") {
+                at := mload(add(add(data, 0x20), i))
+            }
+            if (at == word) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    function testRegistryBeaconProxyAddressIsTheSameOnEveryNetworkAndStepDataIsEachNetworksOwnEntry(uint256 chainId)
+        external
+    {
         RegistryBeaconProxyParams memory params = liveParams();
         DeploySuite memory suite = suiteOf(params);
         address expected = LibRainDeployRegistryBeaconProxy.registryBeaconProxyDeployedAddress(params);
@@ -190,7 +216,12 @@ contract LibRainDeployCloneMechanismRegistryBeaconProxyTest is Test {
         for (uint256 i = 0; i < chainIds.length; i++) {
             assertEq(sDeploy.externalDeployedAddress(suite, chainIds[i]), expected);
             assertEq(sDeploy.externalRecordedAddress(suite, chainIds[i]), expected);
-            assertEq(sDeploy.externalDeployStepData(suite, chainIds[i]), abi.encode(params));
+        }
+        for (uint256 i = 0; i < params.beaconPerNetwork.length; i++) {
+            assertEq(
+                sDeploy.externalDeployStepData(suite, params.beaconPerNetwork[i].chainId),
+                abi.encode(onlyEntry(params, i))
+            );
         }
 
         address[] memory deployed = sDeploy.externalDeployedAddresses(suite);
@@ -203,6 +234,31 @@ contract LibRainDeployCloneMechanismRegistryBeaconProxyTest is Test {
             assertEq(recorded[i], expected);
         }
         assertEq(LibRainDeployCloneMechanism.addressChainIds(suite).length, 0);
+    }
+
+    function testRegistryBeaconProxyStepDataOnEachNetworkHoldsOnlyThatNetworksBeacon() external {
+        RegistryBeaconProxyParams memory params =
+            LibRegistryBeaconProxyTest.live(vm, address(new MockCloneableV2()), address(this), TEST_DATA, TEST_SALT);
+        address arbitrumBeacon = params.beaconPerNetwork[0].beacon;
+        address polygonBeacon = address(new UpgradeableBeacon(address(new MockCloneableV2()), address(this)));
+        params.beaconPerNetwork = new RegistryBeaconOnNetwork[](2);
+        params.beaconPerNetwork[0] = LibRegistryBeaconProxyTest.onNetwork(vm, params, 42161, arbitrumBeacon);
+        params.beaconPerNetwork[1] = LibRegistryBeaconProxyTest.onNetwork(vm, params, 137, polygonBeacon);
+        DeployDependency[] memory declared = LibRegistryBeaconProxyTest.dependenciesOf(params);
+        for (uint256 i = 0; i < declared.length; i++) {
+            sDeploy.addExternalDeployment(declared[i]);
+        }
+        DeploySuite memory suite = suiteOf(params);
+
+        for (uint256 i = 0; i < 2; i++) {
+            bytes memory data = sDeploy.externalDeployStepData(suite, params.beaconPerNetwork[i].chainId);
+            RegistryBeaconProxyParams memory decoded = abi.decode(data, (RegistryBeaconProxyParams));
+            assertEq(decoded.beaconPerNetwork.length, 1);
+            assertEq(abi.encode(decoded), abi.encode(onlyEntry(params, i)));
+            address other = params.beaconPerNetwork[1 - i].beacon;
+            assertFalse(containsWord(data, bytes32(uint256(uint160(other)))));
+            assertTrue(containsWord(data, bytes32(uint256(uint160(params.beaconPerNetwork[i].beacon)))));
+        }
     }
 
     function testRegistryBeaconProxyDeployedAddressIsDerivedFromItsFactoryCallNotItsStoredAddress(address stored)
