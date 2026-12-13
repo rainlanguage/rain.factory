@@ -939,7 +939,8 @@ contract LibRainDeployRegistryBeaconProxyTest is Test {
     /// `owner`'s beacon serving an implementation that cannot initialize, its entry naming a `MockCloneableV2`.
     function paramsOverAnotherImplementation(address owner) internal returns (RegistryBeaconProxyParams memory) {
         address served = address(new MockCloneableV2());
-        RegistryBeaconProxyParams memory params = LibRegistryBeaconProxyTest.live(vm, served, owner, TEST_DATA, TEST_SALT);
+        RegistryBeaconProxyParams memory params =
+            LibRegistryBeaconProxyTest.live(vm, served, owner, TEST_DATA, TEST_SALT);
         params.beaconPerNetwork[0] = LibRegistryBeaconProxyTest.onNetwork(
             vm, params, block.chainid, params.beaconPerNetwork[0].beacon, address(new MockCloneableV2())
         );
@@ -962,7 +963,9 @@ contract LibRainDeployRegistryBeaconProxyTest is Test {
 
     function testRegistryBeaconProxyDeployStepLocallyLeavesABeaconServingTheEntrysImplementation() external {
         RegistryBeaconProxyParams memory params = liveParams(address(new MockCloneableV2()), TEST_DATA);
-        vm.expectCall(params.beaconPerNetwork[0].beacon, abi.encodeWithSelector(UpgradeableBeacon.upgradeTo.selector), 0);
+        vm.expectCall(
+            params.beaconPerNetwork[0].beacon, abi.encodeWithSelector(UpgradeableBeacon.upgradeTo.selector), 0
+        );
         this.externalDeployStepLocally(abi.encode(params));
     }
 
