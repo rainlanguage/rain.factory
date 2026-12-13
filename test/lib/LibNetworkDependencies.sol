@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: Copyright (c) 2020 Rain Open Source Software Ltd
 pragma solidity ^0.8.25;
 
-import {DeployDependency, NetworkDependency} from "rain-deploy-0.1.58/src/lib/LibRainDeploy.sol";
+import {DeployDependency, NetworkDependency} from "rain-deploy-0.1.59/src/lib/LibRainDeploy.sol";
 
 /// @title LibNetworkDependencies
 /// @notice Edits to a suite's declared network dependencies.
