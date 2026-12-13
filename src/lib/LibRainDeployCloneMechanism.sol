@@ -614,7 +614,7 @@ library LibRainDeployCloneMechanism {
         returns (bytes memory)
     {
         if (isRegistryBeaconProxy(suite)) {
-            return abi.encode(registryBeaconProxyParams(suite));
+            return abi.encode(LibRainDeployRegistryBeaconProxy.onNetwork(registryBeaconProxyParams(suite), chainId));
         }
         return abi.encode(cloneParamsOn(suite, chainId));
     }

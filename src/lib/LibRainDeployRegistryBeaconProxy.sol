@@ -331,6 +331,27 @@ library LibRainDeployRegistryBeaconProxy {
 
     /// @param params The proxy's factory call.
     /// @param chainId The chain id.
+    /// @return `params` with `beaconPerNetwork` narrowed to `chainId`'s one entry.
+    function onNetwork(RegistryBeaconProxyParams memory params, uint256 chainId)
+        internal
+        pure
+        returns (RegistryBeaconProxyParams memory)
+    {
+        RegistryBeaconOnNetwork[] memory entries = new RegistryBeaconOnNetwork[](1);
+        entries[0] = params.beaconPerNetwork[entryIndex(params, chainId)];
+        return RegistryBeaconProxyParams({
+            factory: params.factory,
+            registry: params.registry,
+            authority: params.authority,
+            beaconName: params.beaconName,
+            beaconPerNetwork: entries,
+            data: params.data,
+            salt: params.salt
+        });
+    }
+
+    /// @param params The proxy's factory call.
+    /// @param chainId The chain id.
     /// @return The index of the one entry of `beaconPerNetwork` for `chainId`, refusing
     /// `RegistryBeaconProxyNoBeaconOnNetwork` for none and `RegistryBeaconProxyBeaconListedTwice` for several.
     function entryIndex(RegistryBeaconProxyParams memory params, uint256 chainId) internal pure returns (uint256) {
