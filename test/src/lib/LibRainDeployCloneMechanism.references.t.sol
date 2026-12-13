@@ -40,8 +40,7 @@ contract LibRainDeployCloneMechanismReferencesTest is Test {
     bytes32 constant SALT = 0x5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a;
 
     /// 40 bytes: one full word and an 8 byte tail.
-    bytes constant DATA_40 =
-        hex"0102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728";
+    bytes constant DATA_40 = hex"0102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728";
     uint256 constant DATA_40_WORD_0 = 0x0102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f20;
     uint256 constant DATA_40_WORD_1 = 0x2122232425262728000000000000000000000000000000000000000000000000;
 
@@ -63,7 +62,8 @@ contract LibRainDeployCloneMechanismReferencesTest is Test {
     function oneAddressSuite(bytes32 mechanism, bytes memory data) internal pure returns (DeploySuite memory) {
         DeploySuite memory suite;
         suite.mechanismData = abi.encode(
-            mechanism, abi.encode(CloneParams({factory: FACTORY, implementation: IMPLEMENTATION, data: data, salt: SALT}))
+            mechanism,
+            abi.encode(CloneParams({factory: FACTORY, implementation: IMPLEMENTATION, data: data, salt: SALT}))
         );
         return suite;
     }
@@ -76,7 +76,9 @@ contract LibRainDeployCloneMechanismReferencesTest is Test {
         DeploySuite memory suite;
         suite.mechanismData = abi.encode(
             mechanism,
-            abi.encode(CloneNetworks({factory: FACTORY, implementation: IMPLEMENTATION, salt: SALT, networks: networks}))
+            abi.encode(
+                CloneNetworks({factory: FACTORY, implementation: IMPLEMENTATION, salt: SALT, networks: networks})
+            )
         );
         return suite;
     }
@@ -138,11 +140,15 @@ contract LibRainDeployCloneMechanismReferencesTest is Test {
         bytes32[2] memory mechanisms = [CLONE_MECHANISM, BEACON_PROXY_MECHANISM];
         for (uint256 i = 0; i < mechanisms.length; i++) {
             assertValues(
-                LibRainDeployCloneMechanism.references(noDeclaration(), oneAddressSuite(mechanisms[i], DATA_40), chainId),
+                LibRainDeployCloneMechanism.references(
+                    noDeclaration(), oneAddressSuite(mechanisms[i], DATA_40), chainId
+                ),
                 factoryImplementationThen(DATA_40_WORD_0, DATA_40_WORD_1)
             );
             assertValues(
-                LibRainDeployCloneMechanism.references(noDeclaration(), oneAddressSuite(mechanisms[i], DATA_64), chainId),
+                LibRainDeployCloneMechanism.references(
+                    noDeclaration(), oneAddressSuite(mechanisms[i], DATA_64), chainId
+                ),
                 factoryImplementationThen(DATA_64_WORD_0, DATA_64_WORD_1)
             );
         }

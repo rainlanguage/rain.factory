@@ -648,9 +648,8 @@ library LibRainDeployCloneMechanism {
         uint256[] memory factoryAndImplementation = new uint256[](2);
         factoryAndImplementation[0] = uint256(uint160(params.factory));
         factoryAndImplementation[1] = uint256(uint160(params.implementation));
-        return LibRainDeployDeclaration.concatValues(
-            factoryAndImplementation, LibRainDeployDeclaration.words(params.data)
-        );
+        return
+            LibRainDeployDeclaration.concatValues(factoryAndImplementation, LibRainDeployDeclaration.words(params.data));
     }
 
     /// @param suite A clone or beacon proxy suite.
