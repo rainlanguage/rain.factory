@@ -109,7 +109,7 @@ contract LibRainDeployCloneMechanismReferencesTest is Test {
                     factory: FACTORY,
                     registry: REGISTRY,
                     authority: AUTHORITY,
-                    beaconName: bytes32("beacon"),
+                    beaconName: keccak256("beacon"),
                     beaconPerNetwork: beacons,
                     data: DATA_40,
                     salt: SALT
