@@ -56,7 +56,7 @@ contract LibRainDeployCloneMechanismReferencesTest is Test {
     }
 
     function externalReferences(DeploySuite memory suite, uint256 chainId) external pure returns (uint256[] memory) {
-        return LibRainDeployCloneMechanism.references(noDeclaration(), suite, chainId);
+        return LibRainDeployCloneMechanism.referencesOn(suite, chainId);
     }
 
     function oneAddressSuite(bytes32 mechanism, bytes memory data) internal pure returns (DeploySuite memory) {
@@ -140,15 +140,11 @@ contract LibRainDeployCloneMechanismReferencesTest is Test {
         bytes32[2] memory mechanisms = [CLONE_MECHANISM, BEACON_PROXY_MECHANISM];
         for (uint256 i = 0; i < mechanisms.length; i++) {
             assertValues(
-                LibRainDeployCloneMechanism.references(
-                    noDeclaration(), oneAddressSuite(mechanisms[i], DATA_40), chainId
-                ),
+                LibRainDeployCloneMechanism.referencesOn(oneAddressSuite(mechanisms[i], DATA_40), chainId),
                 factoryImplementationThen(DATA_40_WORD_0, DATA_40_WORD_1)
             );
             assertValues(
-                LibRainDeployCloneMechanism.references(
-                    noDeclaration(), oneAddressSuite(mechanisms[i], DATA_64), chainId
-                ),
+                LibRainDeployCloneMechanism.referencesOn(oneAddressSuite(mechanisms[i], DATA_64), chainId),
                 factoryImplementationThen(DATA_64_WORD_0, DATA_64_WORD_1)
             );
         }
@@ -162,8 +158,7 @@ contract LibRainDeployCloneMechanismReferencesTest is Test {
             expected[0] = uint256(uint160(FACTORY));
             expected[1] = uint256(uint160(IMPLEMENTATION));
             assertValues(
-                LibRainDeployCloneMechanism.references(noDeclaration(), oneAddressSuite(mechanisms[i], ""), chainId),
-                expected
+                LibRainDeployCloneMechanism.referencesOn(oneAddressSuite(mechanisms[i], ""), chainId), expected
             );
         }
     }
@@ -174,11 +169,11 @@ contract LibRainDeployCloneMechanismReferencesTest is Test {
         for (uint256 i = 0; i < mechanisms.length; i++) {
             DeploySuite memory suite = perNetworkSuite(mechanisms[i]);
             assertValues(
-                LibRainDeployCloneMechanism.references(noDeclaration(), suite, CHAIN_A),
+                LibRainDeployCloneMechanism.referencesOn(suite, CHAIN_A),
                 factoryImplementationThen(DATA_40_WORD_0, DATA_40_WORD_1)
             );
             assertValues(
-                LibRainDeployCloneMechanism.references(noDeclaration(), suite, CHAIN_B),
+                LibRainDeployCloneMechanism.referencesOn(suite, CHAIN_B),
                 factoryImplementationThen(DATA_64_WORD_0, DATA_64_WORD_1)
             );
         }
@@ -205,7 +200,7 @@ contract LibRainDeployCloneMechanismReferencesTest is Test {
         onA[4] = uint256(uint160(IMPLEMENTATION_A));
         onA[5] = DATA_40_WORD_0;
         onA[6] = DATA_40_WORD_1;
-        assertValues(LibRainDeployCloneMechanism.references(noDeclaration(), suite, CHAIN_A), onA);
+        assertValues(LibRainDeployCloneMechanism.referencesOn(suite, CHAIN_A), onA);
 
         uint256[] memory onB = new uint256[](7);
         onB[0] = uint256(uint160(FACTORY));
@@ -215,7 +210,22 @@ contract LibRainDeployCloneMechanismReferencesTest is Test {
         onB[4] = uint256(uint160(IMPLEMENTATION_B));
         onB[5] = DATA_40_WORD_0;
         onB[6] = DATA_40_WORD_1;
-        assertValues(LibRainDeployCloneMechanism.references(noDeclaration(), suite, CHAIN_B), onB);
+        assertValues(LibRainDeployCloneMechanism.referencesOn(suite, CHAIN_B), onB);
+    }
+
+    /// `references` reports each requested chain's `referencesOn`, in the order requested.
+    function testReferencesReportsEachRequestedChainInOrder() external pure {
+        DeploySuite memory suite = registrySuite();
+        uint256[] memory chainIds = new uint256[](3);
+        chainIds[0] = CHAIN_B;
+        chainIds[1] = CHAIN_A;
+        chainIds[2] = CHAIN_B;
+        uint256[][] memory perChain = LibRainDeployCloneMechanism.references(noDeclaration(), suite, chainIds);
+        assertEq(perChain.length, chainIds.length);
+        for (uint256 i = 0; i < chainIds.length; i++) {
+            assertValues(perChain[i], LibRainDeployCloneMechanism.referencesOn(suite, chainIds[i]));
+        }
+        assertTrue(perChain[0][3] != perChain[1][3]);
     }
 
     function testRegistryBeaconProxyRevertsOnAnUnlistedChain(uint256 chainId) external {

@@ -624,14 +624,25 @@ library LibRainDeployCloneMechanism {
     }
 
     /// @param suite A clone or beacon proxy suite.
+    /// @param chainIds The networks' chain ids.
+    /// @return Per chain id, its `referencesOn` that chain.
+    function references(DeployDeclaration memory, DeploySuite memory suite, uint256[] memory chainIds)
+        internal
+        pure
+        returns (uint256[][] memory)
+    {
+        uint256[][] memory perChain = new uint256[][](chainIds.length);
+        for (uint256 i = 0; i < chainIds.length; i++) {
+            perChain[i] = referencesOn(suite, chainIds[i]);
+        }
+        return perChain;
+    }
+
+    /// @param suite A clone or beacon proxy suite.
     /// @param chainId The network's chain id.
     /// @return Its factory, implementation or beacon, and each word of its init data there; a registry beacon proxy's
     /// factory, registry, authority, beacon and implementation there, and each word of its init data.
-    function references(DeployDeclaration memory, DeploySuite memory suite, uint256 chainId)
-        internal
-        pure
-        returns (uint256[] memory)
-    {
+    function referencesOn(DeploySuite memory suite, uint256 chainId) internal pure returns (uint256[] memory) {
         if (isRegistryBeaconProxy(suite)) {
             RegistryBeaconProxyParams memory registryParams = registryBeaconProxyParams(suite);
             RegistryBeaconOnNetwork memory entry =
