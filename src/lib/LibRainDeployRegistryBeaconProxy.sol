@@ -456,9 +456,8 @@ library LibRainDeployRegistryBeaconProxy {
 
     /// `registryBeaconProxyDeployStep` without the broadcast: has the current chain id's beacon serve its
     /// implementation, binds it in the registry, constructs the proxy from its creation code, then runs
-    /// `initialize(data)` as the factory. The beacon and its
-    /// implementation are dependencies, placed as constructed; `RegistryBeaconProxyBeaconNotPlaced` and
-    /// `RegistryBeaconProxyImplementationNotPlaced` refuse an empty one.
+    /// `initialize(data)` as the factory. The beacon and its implementation are dependencies, placed as constructed;
+    /// `RegistryBeaconProxyBeaconNotPlaced` and `RegistryBeaconProxyImplementationNotPlaced` refuse an empty one.
     function registryBeaconProxyDeployStepLocally(Vm vm, address, bytes memory paramsData) internal returns (address) {
         RegistryBeaconProxyParams memory params = abi.decode(paramsData, (RegistryBeaconProxyParams));
         RegistryBeaconOnNetwork memory onNetwork = beaconOnNetwork(params, block.chainid);
