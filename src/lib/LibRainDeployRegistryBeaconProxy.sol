@@ -275,6 +275,23 @@ library LibRainDeployRegistryBeaconProxy {
         }
     }
 
+    /// Upgrades `beacon` as its owner to serve `implementation`, as the network's entry declares it does.
+    /// @param vm The Vm instance to prank with.
+    /// @param beacon The beacon.
+    /// @param implementation The implementation it serves.
+    function serveLocally(Vm vm, address beacon, address implementation) internal {
+        if (UpgradeableBeacon(beacon).implementation() == implementation) {
+            return;
+        }
+        (VmSafe.CallerMode mode, address sender, address origin) = vm.readCallers();
+        vm.startPrank(UpgradeableBeacon(beacon).owner(), origin);
+        UpgradeableBeacon(beacon).upgradeTo(implementation);
+        vm.stopPrank();
+        if (mode == VmSafe.CallerMode.RecurrentPrank) {
+            vm.startPrank(sender, origin);
+        }
+    }
+
     /// Etches `runtimeCode` at `proxy` and writes `beacon` to its ERC-1967 beacon slot, which a beacon proxy's
     /// constructor writes and its runtime code does not, so the proxy reads as one deployed through its constructor.
     /// @param vm The Vm instance to etch with.
@@ -437,8 +454,9 @@ library LibRainDeployRegistryBeaconProxy {
         return proxy;
     }
 
-    /// `registryBeaconProxyDeployStep` without the broadcast: binds the current chain id's beacon in the registry,
-    /// constructs the proxy from its creation code, then runs `initialize(data)` as the factory. The beacon and its
+    /// `registryBeaconProxyDeployStep` without the broadcast: has the current chain id's beacon serve its
+    /// implementation, binds it in the registry, constructs the proxy from its creation code, then runs
+    /// `initialize(data)` as the factory. The beacon and its
     /// implementation are dependencies, placed as constructed; `RegistryBeaconProxyBeaconNotPlaced` and
     /// `RegistryBeaconProxyImplementationNotPlaced` refuse an empty one.
     function registryBeaconProxyDeployStepLocally(Vm vm, address, bytes memory paramsData) internal returns (address) {
@@ -451,6 +469,7 @@ library LibRainDeployRegistryBeaconProxy {
         if (onNetwork.implementation.code.length == 0) {
             revert RegistryBeaconProxyImplementationNotPlaced(block.chainid, onNetwork.implementation);
         }
+        serveLocally(vm, onNetwork.beacon, onNetwork.implementation);
         registerBeaconLocally(vm, params, onNetwork.beacon);
         vm.etch(proxy, registryBeaconProxyCreationCode(params));
         // slither-disable-next-line low-level-calls
