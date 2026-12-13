@@ -378,6 +378,7 @@ contract LibRainDeployCloneMechanismRegistryBeaconProxyTest is Test {
         DeploySuite memory suite = suiteOf(params);
         Vm stepVm = Vm(address(new LocalForkVm()));
         bytes memory data = sDeploy.externalDeployStepData(suite, 42161);
+        vm.chainId(42161);
 
         vm.expectCall(
             params.factory,
@@ -400,6 +401,7 @@ contract LibRainDeployCloneMechanismRegistryBeaconProxyTest is Test {
         LibRegistryBeaconProxyTest.bind(vm, params.registry, otherBeacon);
         Vm stepVm = Vm(address(new LocalForkVm()));
         bytes memory data = sDeploy.externalDeployStepData(suite, 42161);
+        vm.chainId(42161);
 
         vm.expectRevert(
             abi.encodeWithSelector(
