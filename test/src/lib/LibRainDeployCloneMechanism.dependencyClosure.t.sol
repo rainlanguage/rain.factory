@@ -9,14 +9,14 @@ import {
     DeployDependency,
     DeploySuite,
     ExternalDeployment
-} from "rain-deploy-0.1.58/src/abstract/RainDeploySuitesBase.sol";
-import {LibRainDeploy, NetworkDependency} from "rain-deploy-0.1.58/src/lib/LibRainDeploy.sol";
+} from "rain-deploy-0.1.59/src/abstract/RainDeploySuitesBase.sol";
+import {LibRainDeploy, NetworkDependency} from "rain-deploy-0.1.59/src/lib/LibRainDeploy.sol";
 import {
     DeploySuiteIndex,
     LibRainDeployDeclaration,
     LocalDeployContext
-} from "rain-deploy-0.1.58/src/lib/LibRainDeployDeclaration.sol";
-import {LibRainDeployZoltuMechanism} from "rain-deploy-0.1.58/src/lib/LibRainDeployZoltuMechanism.sol";
+} from "rain-deploy-0.1.59/src/lib/LibRainDeployDeclaration.sol";
+import {LibRainDeployZoltuMechanism} from "rain-deploy-0.1.59/src/lib/LibRainDeployZoltuMechanism.sol";
 import {CloneDeploy, CloneParams, LibRainDeployClone} from "../../../src/lib/LibRainDeployClone.sol";
 import {LibRainDeployCloneMechanism} from "../../../src/lib/LibRainDeployCloneMechanism.sol";
 import {LibLocalDeployContexts} from "../../lib/LibLocalDeployContexts.sol";

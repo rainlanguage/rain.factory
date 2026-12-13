@@ -3,6 +3,7 @@
 pragma solidity =0.8.25;
 
 import {Test} from "forge-std-1.17.0/src/Test.sol";
+import {VmSafe} from "forge-std-1.17.0/src/Vm.sol";
 import {UpgradeableBeacon} from "@openzeppelin-contracts-5.7.0/proxy/beacon/UpgradeableBeacon.sol";
 import {ERC1967Utils} from "@openzeppelin-contracts-5.7.0/proxy/ERC1967/ERC1967Utils.sol";
 import {ICloneableFactoryV7} from "../../../src/interface/ICloneableFactoryV7.sol";
@@ -10,8 +11,8 @@ import {REGISTRY_BEACON_PROXY_CREATION_CODE} from "../../../src/generated/Regist
 import {DelegatedBeacon, ZeroBeaconCodeSize} from "../../../src/lib/LibICloneableFactoryV5.sol";
 import {BeaconBindingTypeMismatch} from "../../../src/lib/LibICloneableFactoryV7.sol";
 import {TestCloneFactory} from "../../../src/test/TestCloneFactory.sol";
-import {DeployDependency, LibRainDeploy} from "rain-deploy-0.1.58/src/lib/LibRainDeploy.sol";
-import {IConfigRegistryV5} from "rain-deploy-0.1.58/src/interface/IConfigRegistryV5.sol";
+import {DeployDependency, LibRainDeploy} from "rain-deploy-0.1.59/src/lib/LibRainDeploy.sol";
+import {IConfigRegistryV5} from "rain-deploy-0.1.59/src/interface/IConfigRegistryV5.sol";
 import {
     LibRainDeployRegistryBeaconProxy,
     REGISTRY_BEACON_PROXY_ARTIFACT_PATH,
@@ -90,6 +91,14 @@ contract LibRainDeployRegistryBeaconProxyTest is Test {
         returns (RegistryBeaconOnNetwork memory)
     {
         return LibRainDeployRegistryBeaconProxy.beaconOnNetwork(params, chainId);
+    }
+
+    function externalNarrowedToNetwork(RegistryBeaconProxyParams memory params, uint256 chainId)
+        external
+        pure
+        returns (RegistryBeaconProxyParams memory)
+    {
+        return LibRainDeployRegistryBeaconProxy.narrowedToNetwork(params, chainId);
     }
 
     function liveParams(address implementation, bytes memory data) internal returns (RegistryBeaconProxyParams memory) {
@@ -470,8 +479,12 @@ contract LibRainDeployRegistryBeaconProxyTest is Test {
         this.externalBeaconOnNetwork(unlivedParams(), chainId);
     }
 
-    /// A chain listed twice is refused whether the entries agree or not, and wherever the second one sits.
-    function testBeaconOnNetworkRefusesAChainListedTwice(uint8 duplicated, uint8 at, bool same) external {
+    /// `threeChains` with entry `duplicated % 3`'s chain listed again at `at % 4`, the second entry the same or not.
+    function listedTwice(uint8 duplicated, uint8 at, bool same)
+        internal
+        pure
+        returns (RegistryBeaconProxyParams memory, uint256)
+    {
         RegistryBeaconOnNetwork[] memory three = threeChains();
         RegistryBeaconOnNetwork memory twice = three[duplicated % 3];
         if (!same) {
@@ -492,12 +505,65 @@ contract LibRainDeployRegistryBeaconProxyTest is Test {
         }
         RegistryBeaconProxyParams memory params = unlivedParams();
         params.beaconPerNetwork = four;
+        return (params, twice.chainId);
+    }
+
+    /// A chain listed twice is refused whether the entries agree or not, and wherever the second one sits.
+    function testBeaconOnNetworkRefusesAChainListedTwice(uint8 duplicated, uint8 at, bool same) external {
+        (RegistryBeaconProxyParams memory params, uint256 chainId) = listedTwice(duplicated, at, same);
         vm.expectRevert(
             abi.encodeWithSelector(
-                LibRainDeployRegistryBeaconProxy.RegistryBeaconProxyBeaconListedTwice.selector, twice.chainId
+                LibRainDeployRegistryBeaconProxy.RegistryBeaconProxyBeaconListedTwice.selector, chainId
             )
         );
-        this.externalBeaconOnNetwork(params, twice.chainId);
+        this.externalBeaconOnNetwork(params, chainId);
+    }
+
+    function testNarrowedToNetworkNarrowsToEachChainsOwnEntryLeavingEveryOtherFieldUnchanged() external {
+        RegistryBeaconProxyParams memory params = unlivedThreeChains();
+        bytes memory before = abi.encode(params);
+        for (uint256 i = 0; i < params.beaconPerNetwork.length; i++) {
+            RegistryBeaconProxyParams memory expected = copy(params);
+            expected.beaconPerNetwork = new RegistryBeaconOnNetwork[](1);
+            expected.beaconPerNetwork[0] = params.beaconPerNetwork[i];
+            assertEq(
+                abi.encode(this.externalNarrowedToNetwork(params, params.beaconPerNetwork[i].chainId)),
+                abi.encode(expected)
+            );
+        }
+        assertEq(abi.encode(params), before);
+    }
+
+    function testNarrowedToNetworkRefusesAChainNotListed(uint256 chainId) external {
+        RegistryBeaconProxyParams memory params = unlivedParams();
+        params.beaconPerNetwork = threeChains();
+        vm.assume(chainId != 42161 && chainId != 8453 && chainId != 137);
+        vm.expectRevert(
+            abi.encodeWithSelector(
+                LibRainDeployRegistryBeaconProxy.RegistryBeaconProxyNoBeaconOnNetwork.selector, chainId
+            )
+        );
+        this.externalNarrowedToNetwork(params, chainId);
+    }
+
+    function testNarrowedToNetworkRefusesAnEmptyList(uint256 chainId) external {
+        vm.expectRevert(
+            abi.encodeWithSelector(
+                LibRainDeployRegistryBeaconProxy.RegistryBeaconProxyNoBeaconOnNetwork.selector, chainId
+            )
+        );
+        this.externalNarrowedToNetwork(unlivedParams(), chainId);
+    }
+
+    /// A chain listed twice is refused whether the entries agree or not, and wherever the second one sits.
+    function testNarrowedToNetworkRefusesAChainListedTwice(uint8 duplicated, uint8 at, bool same) external {
+        (RegistryBeaconProxyParams memory params, uint256 chainId) = listedTwice(duplicated, at, same);
+        vm.expectRevert(
+            abi.encodeWithSelector(
+                LibRainDeployRegistryBeaconProxy.RegistryBeaconProxyBeaconListedTwice.selector, chainId
+            )
+        );
+        this.externalNarrowedToNetwork(params, chainId);
     }
 
     /// Three chains, each binding the name to its own live beacon: on each the check passes, and refuses a binding to
@@ -869,6 +935,55 @@ contract LibRainDeployRegistryBeaconProxyTest is Test {
         assertEq(UpgradeableBeacon(beacon).implementation(), implementation, "beacon implementation");
         assertEq(beacon.codehash, beaconCodeHash, "beacon code");
         assertEq(MockCloneableV2(proxy).sInitData(), TEST_DATA, "init data");
+    }
+
+    /// `owner`'s beacon serving an implementation that cannot initialize, its entry naming a `MockCloneableV2`.
+    function paramsOverAnotherImplementation(address owner) internal returns (RegistryBeaconProxyParams memory) {
+        address served = address(new MockCloneableV2());
+        RegistryBeaconProxyParams memory params =
+            LibRegistryBeaconProxyTest.live(vm, served, owner, TEST_DATA, TEST_SALT);
+        params.beaconPerNetwork[0] = LibRegistryBeaconProxyTest.onNetwork(
+            vm, params, block.chainid, params.beaconPerNetwork[0].beacon, address(new MockCloneableV2())
+        );
+        vm.etch(served, hex"fe");
+        return params;
+    }
+
+    function testRegistryBeaconProxyDeployStepLocallyUpgradesTheBeaconToTheEntrysImplementation(address owner)
+        external
+    {
+        vm.assume(owner != address(0));
+        RegistryBeaconProxyParams memory params = paramsOverAnotherImplementation(owner);
+        address beacon = params.beaconPerNetwork[0].beacon;
+        address declared = params.beaconPerNetwork[0].implementation;
+        address proxy = this.externalDeployStepLocally(abi.encode(params));
+        assertEq(UpgradeableBeacon(beacon).implementation(), declared, "beacon implementation");
+        assertEq(UpgradeableBeacon(beacon).owner(), owner, "beacon owner");
+        assertEq(MockCloneableV2(proxy).sInitData(), TEST_DATA, "init data");
+    }
+
+    function testRegistryBeaconProxyDeployStepLocallyLeavesABeaconServingTheEntrysImplementation() external {
+        RegistryBeaconProxyParams memory params = liveParams(address(new MockCloneableV2()), TEST_DATA);
+        vm.expectCall(
+            params.beaconPerNetwork[0].beacon, abi.encodeWithSelector(UpgradeableBeacon.upgradeTo.selector), 0
+        );
+        this.externalDeployStepLocally(abi.encode(params));
+    }
+
+    function testRegistryBeaconProxyDeployStepLocallyRestoresTheCallersPrankAcrossAnUpgrade(
+        address sender,
+        address origin
+    ) external {
+        RegistryBeaconProxyParams memory params = paramsOverAnotherImplementation(address(this));
+        address beacon = params.beaconPerNetwork[0].beacon;
+        vm.startPrank(sender, origin);
+        LibRainDeployRegistryBeaconProxy.registryBeaconProxyDeployStepLocally(vm, address(this), abi.encode(params));
+        (VmSafe.CallerMode mode, address prankSender, address prankOrigin) = vm.readCallers();
+        vm.stopPrank();
+        assertEq(uint256(mode), uint256(VmSafe.CallerMode.RecurrentPrank), "mode");
+        assertEq(prankSender, sender, "sender");
+        assertEq(prankOrigin, origin, "origin");
+        assertEq(UpgradeableBeacon(beacon).implementation(), params.beaconPerNetwork[0].implementation);
     }
 
     function testRegistryBeaconProxyDeployStepLocallyRefusesAnUnplacedBeacon() external {

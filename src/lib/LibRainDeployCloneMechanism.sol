@@ -10,16 +10,16 @@ import {
     DeployDeclaration,
     DeployMechanismHandler,
     DeploySuite
-} from "rain-deploy-0.1.58/src/abstract/RainDeploySuitesBase.sol";
-import {LibRainDeploy, SupportedNetwork} from "rain-deploy-0.1.58/src/lib/LibRainDeploy.sol";
+} from "rain-deploy-0.1.59/src/abstract/RainDeploySuitesBase.sol";
+import {LibRainDeploy, SupportedNetwork} from "rain-deploy-0.1.59/src/lib/LibRainDeploy.sol";
 import {
     DeploySuiteIndex,
     LibRainDeployDeclaration,
     LocalDeployContext
-} from "rain-deploy-0.1.58/src/lib/LibRainDeployDeclaration.sol";
+} from "rain-deploy-0.1.59/src/lib/LibRainDeployDeclaration.sol";
 import {ChainDeploy, LibRainDeployExtendedNetworks} from "./LibRainDeployExtendedNetworks.sol";
 import {ChainBeacon} from "./LibRainDeployBeacon.sol";
-import {LibRainDeploySnapshot} from "rain-deploy-0.1.58/src/lib/LibRainDeploySnapshot.sol";
+import {LibRainDeploySnapshot} from "rain-deploy-0.1.59/src/lib/LibRainDeploySnapshot.sol";
 import {
     CLONE_ARTIFACT_PATH,
     CloneDeploy,
@@ -166,6 +166,7 @@ library LibRainDeployCloneMechanism {
             deployedAddress: deployedAddress,
             recordedAddress: recordedAddress,
             deployStepData: deployStepData,
+            references: references,
             deployStep: deployStep,
             deployStepLocally: deployStepLocally,
             deployLocally: deployLocallyOnNetwork,
@@ -614,9 +615,41 @@ library LibRainDeployCloneMechanism {
         returns (bytes memory)
     {
         if (isRegistryBeaconProxy(suite)) {
-            return abi.encode(registryBeaconProxyParams(suite));
+            return
+                abi.encode(
+                    LibRainDeployRegistryBeaconProxy.narrowedToNetwork(registryBeaconProxyParams(suite), chainId)
+                );
         }
         return abi.encode(cloneParamsOn(suite, chainId));
+    }
+
+    /// @param suite A clone or beacon proxy suite.
+    /// @param chainId The network's chain id.
+    /// @return Its factory, implementation or beacon, and each word of its init data there; a registry beacon proxy's
+    /// factory, registry, authority, beacon and implementation there, and each word of its init data.
+    function references(DeployDeclaration memory, DeploySuite memory suite, uint256 chainId)
+        internal
+        pure
+        returns (uint256[] memory)
+    {
+        if (isRegistryBeaconProxy(suite)) {
+            RegistryBeaconProxyParams memory registryParams = registryBeaconProxyParams(suite);
+            RegistryBeaconOnNetwork memory entry =
+                registryParams.beaconPerNetwork[LibRainDeployRegistryBeaconProxy.entryIndex(registryParams, chainId)];
+            uint256[] memory named = new uint256[](5);
+            named[0] = uint256(uint160(registryParams.factory));
+            named[1] = uint256(uint160(registryParams.registry));
+            named[2] = uint256(uint160(registryParams.authority));
+            named[3] = uint256(uint160(entry.beacon));
+            named[4] = uint256(uint160(entry.implementation));
+            return LibRainDeployDeclaration.concatValues(named, LibRainDeployDeclaration.words(registryParams.data));
+        }
+        CloneParams memory params = cloneParamsOn(suite, chainId);
+        uint256[] memory factoryAndImplementation = new uint256[](2);
+        factoryAndImplementation[0] = uint256(uint160(params.factory));
+        factoryAndImplementation[1] = uint256(uint160(params.implementation));
+        return
+            LibRainDeployDeclaration.concatValues(factoryAndImplementation, LibRainDeployDeclaration.words(params.data));
     }
 
     /// @param suite A clone or beacon proxy suite.

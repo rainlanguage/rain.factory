@@ -6,10 +6,10 @@ import {ERC1967Utils} from "@openzeppelin-contracts-5.7.0/proxy/ERC1967/ERC1967U
 import {Test} from "forge-std-1.17.0/src/Test.sol";
 import {Vm} from "forge-std-1.17.0/src/Vm.sol";
 import {UpgradeableBeacon} from "@openzeppelin-contracts-5.7.0/proxy/beacon/UpgradeableBeacon.sol";
-import {DeploySuite} from "rain-deploy-0.1.58/src/abstract/RainDeploySuitesBase.sol";
-import {DeployDependency, LibRainDeploy, SupportedNetwork} from "rain-deploy-0.1.58/src/lib/LibRainDeploy.sol";
+import {DeploySuite} from "rain-deploy-0.1.59/src/abstract/RainDeploySuitesBase.sol";
+import {DeployDependency, LibRainDeploy, SupportedNetwork} from "rain-deploy-0.1.59/src/lib/LibRainDeploy.sol";
 import {LibNetworkDependencies} from "../../lib/LibNetworkDependencies.sol";
-import {LibRainDeployZoltuMechanism} from "rain-deploy-0.1.58/src/lib/LibRainDeployZoltuMechanism.sol";
+import {LibRainDeployZoltuMechanism} from "rain-deploy-0.1.59/src/lib/LibRainDeployZoltuMechanism.sol";
 import {ICloneableFactoryV7} from "../../../src/interface/ICloneableFactoryV7.sol";
 import {ICLONEABLE_V2_SUCCESS} from "../../../src/interface/ICloneableV2.sol";
 import {CloneParams, LibRainDeployClone} from "../../../src/lib/LibRainDeployClone.sol";
@@ -178,7 +178,33 @@ contract LibRainDeployCloneMechanismRegistryBeaconProxyTest is Test {
         assertEq(sDeploy.externalMechanismOf(suiteOf(liveParams())), REGISTRY_BEACON_PROXY_MECHANISM);
     }
 
-    function testRegistryBeaconProxyAddressAndStepDataAreTheSameOnEveryNetwork(uint256 chainId) external {
+    function onlyEntry(RegistryBeaconProxyParams memory params, uint256 i)
+        internal
+        pure
+        returns (RegistryBeaconProxyParams memory)
+    {
+        RegistryBeaconProxyParams memory narrowed = abi.decode(abi.encode(params), (RegistryBeaconProxyParams));
+        narrowed.beaconPerNetwork = new RegistryBeaconOnNetwork[](1);
+        narrowed.beaconPerNetwork[0] = params.beaconPerNetwork[i];
+        return narrowed;
+    }
+
+    function containsWord(bytes memory data, bytes32 word) internal pure returns (bool) {
+        for (uint256 i = 0; i + 32 <= data.length; i++) {
+            bytes32 at;
+            assembly ("memory-safe") {
+                at := mload(add(add(data, 0x20), i))
+            }
+            if (at == word) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    function testRegistryBeaconProxyAddressIsTheSameOnEveryNetworkAndStepDataIsEachNetworksOwnEntry(uint256 chainId)
+        external
+    {
         RegistryBeaconProxyParams memory params = liveParams();
         DeploySuite memory suite = suiteOf(params);
         address expected = LibRainDeployRegistryBeaconProxy.registryBeaconProxyDeployedAddress(params);
@@ -190,7 +216,12 @@ contract LibRainDeployCloneMechanismRegistryBeaconProxyTest is Test {
         for (uint256 i = 0; i < chainIds.length; i++) {
             assertEq(sDeploy.externalDeployedAddress(suite, chainIds[i]), expected);
             assertEq(sDeploy.externalRecordedAddress(suite, chainIds[i]), expected);
-            assertEq(sDeploy.externalDeployStepData(suite, chainIds[i]), abi.encode(params));
+        }
+        for (uint256 i = 0; i < params.beaconPerNetwork.length; i++) {
+            assertEq(
+                sDeploy.externalDeployStepData(suite, params.beaconPerNetwork[i].chainId),
+                abi.encode(onlyEntry(params, i))
+            );
         }
 
         address[] memory deployed = sDeploy.externalDeployedAddresses(suite);
@@ -203,6 +234,31 @@ contract LibRainDeployCloneMechanismRegistryBeaconProxyTest is Test {
             assertEq(recorded[i], expected);
         }
         assertEq(LibRainDeployCloneMechanism.addressChainIds(suite).length, 0);
+    }
+
+    function testRegistryBeaconProxyStepDataOnEachNetworkHoldsOnlyThatNetworksBeacon() external {
+        RegistryBeaconProxyParams memory params =
+            LibRegistryBeaconProxyTest.live(vm, address(new MockCloneableV2()), address(this), TEST_DATA, TEST_SALT);
+        address arbitrumBeacon = params.beaconPerNetwork[0].beacon;
+        address polygonBeacon = address(new UpgradeableBeacon(address(new MockCloneableV2()), address(this)));
+        params.beaconPerNetwork = new RegistryBeaconOnNetwork[](2);
+        params.beaconPerNetwork[0] = LibRegistryBeaconProxyTest.onNetwork(vm, params, 42161, arbitrumBeacon);
+        params.beaconPerNetwork[1] = LibRegistryBeaconProxyTest.onNetwork(vm, params, 137, polygonBeacon);
+        DeployDependency[] memory declared = LibRegistryBeaconProxyTest.dependenciesOf(params);
+        for (uint256 i = 0; i < declared.length; i++) {
+            sDeploy.addExternalDeployment(declared[i]);
+        }
+        DeploySuite memory suite = suiteOf(params);
+
+        for (uint256 i = 0; i < 2; i++) {
+            bytes memory data = sDeploy.externalDeployStepData(suite, params.beaconPerNetwork[i].chainId);
+            RegistryBeaconProxyParams memory decoded = abi.decode(data, (RegistryBeaconProxyParams));
+            assertEq(decoded.beaconPerNetwork.length, 1);
+            assertEq(abi.encode(decoded), abi.encode(onlyEntry(params, i)));
+            address other = params.beaconPerNetwork[1 - i].beacon;
+            assertFalse(containsWord(data, bytes32(uint256(uint160(other)))));
+            assertTrue(containsWord(data, bytes32(uint256(uint160(params.beaconPerNetwork[i].beacon)))));
+        }
     }
 
     function testRegistryBeaconProxyDeployedAddressIsDerivedFromItsFactoryCallNotItsStoredAddress(address stored)
@@ -322,6 +378,7 @@ contract LibRainDeployCloneMechanismRegistryBeaconProxyTest is Test {
         DeploySuite memory suite = suiteOf(params);
         Vm stepVm = Vm(address(new LocalForkVm()));
         bytes memory data = sDeploy.externalDeployStepData(suite, 42161);
+        vm.chainId(42161);
 
         vm.expectCall(
             params.factory,
@@ -344,6 +401,7 @@ contract LibRainDeployCloneMechanismRegistryBeaconProxyTest is Test {
         LibRegistryBeaconProxyTest.bind(vm, params.registry, otherBeacon);
         Vm stepVm = Vm(address(new LocalForkVm()));
         bytes memory data = sDeploy.externalDeployStepData(suite, 42161);
+        vm.chainId(42161);
 
         vm.expectRevert(
             abi.encodeWithSelector(
