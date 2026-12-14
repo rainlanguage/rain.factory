@@ -6,11 +6,18 @@ import {EncodableDeploySuite, LibEncodableDeploySuite} from "../../lib/LibEncoda
 import {LibLazyBytes} from "rain-deploy-0.1.60/src/lib/LibLazyBytes.sol";
 
 import {Test} from "forge-std-1.17.0/src/Test.sol";
-import {DeployDeclaration, DeployDependency, DeploySuite, ExternalDeployment, RainDeploySuitesBase, SnapshotFile} from "rain-deploy-0.1.60/src/abstract/RainDeploySuitesBase.sol";
+import {
+    DeployDeclaration,
+    DeployDependency,
+    DeploySuite,
+    ExternalDeployment,
+    RainDeploySuitesBase,
+    SnapshotFile
+} from "rain-deploy-0.1.60/src/abstract/RainDeploySuitesBase.sol";
 import {RAIN_COPYRIGHT_TEXT, RAIN_SPDX_LICENSE_IDENTIFIER} from "rain-sol-codegen-0.1.39/src/lib/LibCodeGen.sol";
-import {LibRainDeploy} from "rain-deploy-0.1.60/src/lib/LibRainDeploy.sol";
+import {LibRainDeploy, NetworkDependency} from "rain-deploy-0.1.60/src/lib/LibRainDeploy.sol";
 import {DeploySuiteIndex, LibRainDeployDeclaration} from "rain-deploy-0.1.60/src/lib/LibRainDeployDeclaration.sol";
-import {LibRainDeploySnapshot} from "rain-deploy-0.1.60/src/lib/LibRainDeploySnapshot.sol";
+import {DEPENDENCY_HASHES_DECLARATION, LibRainDeploySnapshot} from "rain-deploy-0.1.60/src/lib/LibRainDeploySnapshot.sol";
 import {
     FrozenSnapshotMechanismDataMissing,
     LibRainDeploySnapshot
@@ -101,7 +108,7 @@ contract LibRainDeployCloneSnapshotTest is Test, RainDeploySuitesBase {
         DeploySuite memory suite = exampleCloneReleaseSuite();
         assertEq(suite.storedDeployedAddress.code.length, 0);
         for (uint256 i = 0; i < suite.dependencies.length; i++) {
-            assertEq(suite.dependencies[i].dependency.deployedAddress.code.length, 0);
+            assertEq(suite.dependencies.get()[i].dependency.deployedAddress.code.length, 0);
         }
 
         writeRecord(CLONE_RECORD_NO_RESIDUE_ROOT, EXAMPLE_CLONE_RELEASE_TAG, EXAMPLE_CLONE_RECORD_CONTRACT, suite);
@@ -110,7 +117,7 @@ contract LibRainDeployCloneSnapshotTest is Test, RainDeploySuitesBase {
 
         assertEq(suite.storedDeployedAddress.code.length, 0);
         for (uint256 i = 0; i < suite.dependencies.length; i++) {
-            assertEq(suite.dependencies[i].dependency.deployedAddress.code.length, 0);
+            assertEq(suite.dependencies.get()[i].dependency.deployedAddress.code.length, 0);
         }
     }
 
@@ -118,7 +125,7 @@ contract LibRainDeployCloneSnapshotTest is Test, RainDeploySuitesBase {
     function testCloneWriterRecordsTheDeployNotTheSuiteClaims() external {
         DeploySuite memory suite = exampleCloneReleaseSuite();
         suite.storedDeployedAddress = address(uint160(suite.storedDeployedAddress) + 1);
-        suite.storedRuntimeCode = hex"00";
+        suite.storedRuntimeCode = LibLazyBytes.inlined(hex"00");
 
         string memory written = writeRecord(
             CLONE_RECORD_DEPLOY_NOT_CLAIMS_ROOT, EXAMPLE_CLONE_RELEASE_TAG, EXAMPLE_CLONE_RECORD_CONTRACT, suite
@@ -139,8 +146,8 @@ contract LibRainDeployCloneSnapshotTest is Test, RainDeploySuitesBase {
 
     string constant CLONE_RECORD_DEPENDENCIES_ROOT = "fixture-lib/snapshot-clone/clone-record-dependencies";
 
-    /// The `DEPENDENCIES` a clone record emits decodes back to the suite's dependencies.
-    function testCloneRecordDependenciesDecodeToTheSuiteDependencies() external {
+    /// The `DEPENDENCY_HASHES` a clone record emits decodes back to the suite's dependencies.
+    function testCloneRecordDependencyHashesDecodeToTheSuiteDependencies() external {
         DeploySuite memory suite = exampleCloneReleaseSuite();
         string memory written = writeRecord(
             CLONE_RECORD_DEPENDENCIES_ROOT, EXAMPLE_CLONE_RELEASE_TAG, EXAMPLE_CLONE_RECORD_CONTRACT, suite
@@ -149,14 +156,13 @@ contract LibRainDeployCloneSnapshotTest is Test, RainDeploySuitesBase {
         //forge-lint: disable-next-line(unsafe-cheatcode)
         vm.removeDir(CLONE_RECORD_DEPENDENCIES_ROOT, true);
 
-        string memory declared = vm.split(record, "\nbytes constant DEPENDENCIES =\n    hex\"")[1];
+        string memory declared = vm.split(record, string.concat("\n", DEPENDENCY_HASHES_DECLARATION, "\n    hex\""))[1];
         bytes memory encoded = vm.parseBytes(string.concat("0x", vm.split(declared, "\"")[0]));
 
-        assertGt(suite.dependencies.length, 0);
-        assertEq(abi.encode(LibRainDeploy.decodedDependencies(encoded)), abi.encode(suite.dependencies));
-        assertEq(
-            abi.encode(LibRainDeploy.decodedDependencies(EXAMPLE_CLONE_DEPENDENCIES)), abi.encode(suite.dependencies)
-        );
+        NetworkDependency[] memory dependencies = suite.dependencies.get();
+        assertGt(dependencies.length, 0);
+        assertEq(abi.encode(LibRainDeploy.decodedDependencyHashes(encoded)), abi.encode(dependencies));
+        assertEq(abi.encode(LibRainDeploy.decodedDependencies(EXAMPLE_CLONE_DEPENDENCIES)), abi.encode(dependencies));
     }
 
     /// The per-network writer records each network's address from the LOCAL deploy, not from the
@@ -171,8 +177,8 @@ contract LibRainDeployCloneSnapshotTest is Test, RainDeploySuitesBase {
         assertTrue(clones.networks[0].deployedAddress != clones.networks[1].deployedAddress);
         (clones.networks[0].deployedAddress, clones.networks[1].deployedAddress) =
         (clones.networks[1].deployedAddress, clones.networks[0].deployedAddress);
-        suite.mechanismData = abi.encode(CLONE_PER_NETWORK_MECHANISM, abi.encode(clones));
-        suite.storedRuntimeCode = hex"00";
+        suite.mechanismData = LibLazyBytes.inlined(abi.encode(CLONE_PER_NETWORK_MECHANISM, abi.encode(clones)));
+        suite.storedRuntimeCode = LibLazyBytes.inlined(hex"00");
 
         string memory written = writeRecord(
             PER_NETWORK_RECORD_DEPLOY_NOT_CLAIMS_ROOT,
@@ -368,7 +374,10 @@ contract LibRainDeployCloneSnapshotTest is Test, RainDeploySuitesBase {
     string constant UNREVERTABLE_DEPLOY_ROOT = "fixture-lib/snapshot-clone/unrevertable-deploy";
     string constant NO_MECHANISM_DATA_ROOT = "fixture-lib/snapshot-clone/no-mechanism-data";
 
-    function externalWriteSuiteSnapshot(string memory root, EncodableDeploySuite memory suiteEncoded) external returns (string memory) {
+    function externalWriteSuiteSnapshot(string memory root, EncodableDeploySuite memory suiteEncoded)
+        external
+        returns (string memory)
+    {
         DeploySuite memory suite = suiteEncoded.lazy();
         return LibRainDeployCloneSnapshot.writeSuiteSnapshot(
             declaration(),
@@ -392,19 +401,20 @@ contract LibRainDeployCloneSnapshotTest is Test, RainDeploySuitesBase {
         DeploySuite memory suite = exampleCloneReleaseSuite();
         suite.networks = new string[](0);
         vm.expectRevert(abi.encodeWithSelector(SnapshotNothingDeployed.selector, suite.suite));
-        this.externalWriteSuiteSnapshot(NOTHING_DEPLOYED_ROOT, suite);
+        this.externalWriteSuiteSnapshot(NOTHING_DEPLOYED_ROOT, LibEncodableDeploySuite.encodable(suite));
 
         suite = LibRainDeployCloneMechanism.cloneSuite(perNetworkCloneRelease(), perNetworkCloneChainIds());
         suite.networks = new string[](1);
         suite.networks[0] = LibRainDeploy.BASE;
         vm.expectRevert(abi.encodeWithSelector(SnapshotNothingDeployed.selector, suite.suite));
-        this.externalWriteSuiteSnapshot(NOTHING_DEPLOYED_ROOT, suite);
+        this.externalWriteSuiteSnapshot(NOTHING_DEPLOYED_ROOT, LibEncodableDeploySuite.encodable(suite));
     }
 
     /// @return An implementation whose initialization deletes every state snapshot.
     function snapshotDeletingImplementation() internal pure returns (ExternalDeployment memory) {
         return LibExternalDeployments.at(
-            LibRainDeploy.zoltuAddress(type(MockSnapshotDeletingCloneable).creationCode), type(MockSnapshotDeletingCloneable).runtimeCode
+            LibRainDeploy.zoltuAddress(type(MockSnapshotDeletingCloneable).creationCode),
+            type(MockSnapshotDeletingCloneable).runtimeCode
         );
     }
 
@@ -418,8 +428,9 @@ contract LibRainDeployCloneSnapshotTest is Test, RainDeploySuitesBase {
         });
         clones.networks[0] = ChainDeploy({chainId: 42161, data: hex"01", deployedAddress: address(0)});
         DeployDependency[] memory dependencies = new DeployDependency[](2);
-        dependencies[0] =
-            DeployDependency({deployedAddress: clones.factory, codeHash: keccak256(type(MockCloneFactory).runtimeCode)});
+        dependencies[0] = DeployDependency({
+            deployedAddress: clones.factory, codeHash: keccak256(type(MockCloneFactory).runtimeCode)
+        });
         ExternalDeployment memory implementation = snapshotDeletingImplementation();
         dependencies[1] =
             DeployDependency({deployedAddress: implementation.deployedAddress, codeHash: implementation.codeHash});
@@ -433,7 +444,9 @@ contract LibRainDeployCloneSnapshotTest is Test, RainDeploySuitesBase {
             storedBytecodeHash: keccak256(runtimeCode),
             storedRuntimeCode: LibLazyBytes.inlined(runtimeCode),
             artifactPath: CLONE_ARTIFACT_PATH,
-            dependencies: LibLazyBytes.inlined(LibRainDeploy.onNetworks(dependencies, LibRainDeploy.supportedNetworks())),
+            dependencies: LibLazyBytes.inlined(
+                LibRainDeploy.onNetworks(dependencies, LibRainDeploy.supportedNetworks())
+            ),
             mechanismData: LibLazyBytes.inlined(abi.encode(CLONE_PER_NETWORK_MECHANISM, abi.encode(clones))),
             networks: networks,
             describedByMeta: LibLazyBytes.empty()
@@ -445,7 +458,7 @@ contract LibRainDeployCloneSnapshotTest is Test, RainDeploySuitesBase {
         DeploySuite memory suite = snapshotDeletingSuite();
         uint256 writerSnapshotId = vm.snapshotState() + 1;
         vm.expectRevert(abi.encodeWithSelector(SnapshotStateRevertFailed.selector, suite.suite, writerSnapshotId));
-        this.externalWriteSuiteSnapshot(UNREVERTABLE_DEPLOY_ROOT, suite);
+        this.externalWriteSuiteSnapshot(UNREVERTABLE_DEPLOY_ROOT, LibEncodableDeploySuite.encodable(suite));
         //forge-lint: disable-next-line(unsafe-cheatcode)
         vm.removeDir(UNREVERTABLE_DEPLOY_ROOT, true);
     }

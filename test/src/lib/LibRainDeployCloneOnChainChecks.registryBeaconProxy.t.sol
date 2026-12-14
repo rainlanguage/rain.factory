@@ -45,7 +45,7 @@ contract LibRainDeployCloneOnChainChecksRegistryBeaconProxyTest is Test {
 
     function testCheckOnChainPassesARegistryBeaconProxyWhoseBindingResolvesToItsDeclaredBeacon() external {
         (, DeploySuite memory suite) = liveSuite();
-        this.checkOnChain(suite);
+        this.checkOnChain(LibEncodableDeploySuite.encodable(suite));
     }
 
     function testCheckOnChainRefusesARegistryBeaconProxyWhoseBindingResolvesToAnotherBeacon() external {
@@ -61,7 +61,7 @@ contract LibRainDeployCloneOnChainChecksRegistryBeaconProxyTest is Test {
                 bound
             )
         );
-        this.checkOnChain(suite);
+        this.checkOnChain(LibEncodableDeploySuite.encodable(suite));
     }
 
     function checkOnChainOn(EncodableDeploySuite memory suiteEncoded, uint256 chainId) external view {
@@ -112,7 +112,7 @@ contract LibRainDeployCloneOnChainChecksRegistryBeaconProxyTest is Test {
                 RegistryBeaconOwnedByDeployKey.selector, ARBITRUM_ONE_CHAIN_ID, params.beaconPerNetwork[0].beacon
             )
         );
-        this.checkOnChain(suite);
+        this.checkOnChain(LibEncodableDeploySuite.encodable(suite));
     }
 
     /// Remembered wallets that do not own the beacon do not refuse it.
@@ -123,7 +123,7 @@ contract LibRainDeployCloneOnChainChecksRegistryBeaconProxyTest is Test {
             vm.assume(owner != wallets[i]);
         }
         (, DeploySuite memory suite) = liveSuiteOwnedBy(owner);
-        this.checkOnChain(suite);
+        this.checkOnChain(LibEncodableDeploySuite.encodable(suite));
     }
 
     /// Three chains, each on its own beacon bound in turn, a remembered wallet owning only Base's: refused on Base
@@ -161,12 +161,12 @@ contract LibRainDeployCloneOnChainChecksRegistryBeaconProxyTest is Test {
                     )
                 );
             }
-            this.checkOnChainOn(suite, chainIds[i]);
+            this.checkOnChainOn(LibEncodableDeploySuite.encodable(suite), chainIds[i]);
         }
         vm.expectRevert(
             abi.encodeWithSelector(LibRainDeployRegistryBeaconProxy.RegistryBeaconProxyNoBeaconOnNetwork.selector, 1)
         );
-        this.checkOnChainOn(suite, 1);
+        this.checkOnChainOn(LibEncodableDeploySuite.encodable(suite), 1);
     }
 
     /// One beacon listed for each of two chains is refused on each while a remembered wallet owns it, and passed on
@@ -186,12 +186,12 @@ contract LibRainDeployCloneOnChainChecksRegistryBeaconProxyTest is Test {
         );
         for (uint256 i = 0; i < both.length; i++) {
             vm.expectRevert(abi.encodeWithSelector(RegistryBeaconOwnedByDeployKey.selector, both[i].chainId, shared));
-            this.checkOnChainOn(suite, both[i].chainId);
+            this.checkOnChainOn(LibEncodableDeploySuite.encodable(suite), both[i].chainId);
         }
         vm.prank(deployKey);
         UpgradeableBeacon(shared).transferOwnership(address(0xB0B));
         for (uint256 i = 0; i < both.length; i++) {
-            this.checkOnChainOn(suite, both[i].chainId);
+            this.checkOnChainOn(LibEncodableDeploySuite.encodable(suite), both[i].chainId);
         }
     }
 }

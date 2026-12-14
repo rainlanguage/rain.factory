@@ -61,8 +61,11 @@ contract LibRainDeployCloneMechanismDeployStepLocallyTest is Test {
         view
         returns (DeployMechanismHandler memory)
     {
-        return d.mechanisms[LibRainDeployDeclaration.mechanismIndexById(d, LibRainDeployCloneMechanism.mechanismTag(suite.mechanismData.get()), suite.suite
-        )];
+        return d.mechanisms[
+            LibRainDeployDeclaration.mechanismIndexById(
+                d, LibRainDeployCloneMechanism.mechanismTag(suite.mechanismData.get()), suite.suite
+            )
+        ];
     }
 
     function externalDeployStep(EncodableDeploySuite memory suiteEncoded) external returns (address) {
@@ -143,7 +146,7 @@ contract LibRainDeployCloneMechanismDeployStepLocallyTest is Test {
     /// The real step's address, code, owner and ERC-1967 beacon slot, its state reverted.
     function broadcastStep(DeploySuite memory suite) internal returns (address, bytes memory, address, bytes32) {
         uint256 state = vm.snapshotState();
-        address deployed = this.externalDeployStep(suite);
+        address deployed = this.externalDeployStep(LibEncodableDeploySuite.encodable(suite));
         bytes memory code = deployed.code;
         address seated = IERC5313(deployed).owner();
         bytes32 beaconSlot = vm.load(deployed, ERC1967Utils.BEACON_SLOT);
@@ -166,7 +169,7 @@ contract LibRainDeployCloneMechanismDeployStepLocallyTest is Test {
     }
 
     function checkLocalStepMatchesBroadcastStep(DeploySuite memory suite, bytes32 id) internal returns (address) {
-        assertEq(LibRainDeployCloneMechanism.mechanismTag(suite.mechanismData), id);
+        assertEq(LibRainDeployCloneMechanism.mechanismTag(suite.mechanismData.get()), id);
         (address deployed, bytes memory code, address seated, bytes32 beaconSlot) = broadcastStep(suite);
         address local = localStep(suite);
         assertEq(local, deployed);
@@ -181,10 +184,10 @@ contract LibRainDeployCloneMechanismDeployStepLocallyTest is Test {
         bytes32 id,
         bytes4 refusal
     ) internal {
-        assertEq(LibRainDeployCloneMechanism.mechanismTag(suite.mechanismData), id);
+        assertEq(LibRainDeployCloneMechanism.mechanismTag(suite.mechanismData.get()), id);
         address expected = expectedAddress(suite);
         vm.expectRevert(abi.encodeWithSelector(refusal, LibRainDeploy.ARBITRUM_ONE, expected));
-        this.externalDeployStep(suite);
+        this.externalDeployStep(LibEncodableDeploySuite.encodable(suite));
         address local = localStep(suite);
         assertEq(local, expected);
         assertEq(IERC5313(local).owner(), DEPLOYER);

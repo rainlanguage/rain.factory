@@ -37,6 +37,7 @@ import {MockCloneableV2} from "../../concrete/MockCloneableV2.sol";
 import {perNetworkCloneChainIds, perNetworkCloneLayers} from "../../abstract/PerNetworkCloneDeploys.sol";
 import {LibExternalDeployments} from "../../lib/LibExternalDeployments.sol";
 import {EncodableExternalDeployment} from "../../lib/LibEncodableDeploySuite.sol";
+import {LibLazyBytes} from "rain-deploy-0.1.60/src/lib/LibLazyBytes.sol";
 
 /// @title LibRainDeployCloneSnapshotRegistryBeaconProxyTest
 contract LibRainDeployCloneSnapshotRegistryBeaconProxyTest is Test, RainDeploySuitesBase {
@@ -238,7 +239,7 @@ contract LibRainDeployCloneSnapshotRegistryBeaconProxyTest is Test, RainDeploySu
             )
         );
         suite.networks = declaration().networks;
-        suite.dependencies = LibRainDeploy.onNetworks(declared, suite.networks);
+        suite.dependencies = LibLazyBytes.inlined(LibRainDeploy.onNetworks(declared, suite.networks));
         return suite;
     }
 
@@ -322,9 +323,9 @@ contract LibRainDeployCloneSnapshotRegistryBeaconProxyTest is Test, RainDeploySu
                 LibRainDeployCloneMechanism.registryBeaconProxyParams(suite)
             )
         );
-        assertEq(recordedBytes(path, record, "RUNTIME_CODE"), suite.storedRuntimeCode);
-        assertEq(recordedBytes(path, record, "CREATION_CODE"), suite.creationCode);
-        assertEq(recordedBytes(path, record, "MECHANISM_DATA"), suite.mechanismData);
+        assertEq(recordedBytes(path, record, "RUNTIME_CODE"), suite.storedRuntimeCode.get());
+        assertEq(recordedBytes(path, record, "CREATION_CODE"), suite.creationCode.get());
+        assertEq(recordedBytes(path, record, "MECHANISM_DATA"), suite.mechanismData.get());
         assertEq(
             LibRainDeployCloneMechanism.mechanismTag(recordedBytes(path, record, "MECHANISM_DATA")),
             REGISTRY_BEACON_PROXY_MECHANISM
@@ -350,7 +351,9 @@ contract LibRainDeployCloneSnapshotRegistryBeaconProxyTest is Test, RainDeploySu
     function testTheRegistryBeaconProxyReleasedImportNamesItsOwnTag() external view {
         DeployDeclaration memory d = declaration();
         assertEq(
-            d.mechanisms[LibRainDeployDeclaration.mechanismIndexById(d, REGISTRY_BEACON_PROXY_MECHANISM, "")].releasedImport(d, ""),
+            d.mechanisms[LibRainDeployDeclaration.mechanismIndexById(
+                    d, REGISTRY_BEACON_PROXY_MECHANISM, ""
+                )].releasedImport(d, ""),
             "import {REGISTRY_BEACON_PROXY_MECHANISM} from \"../lib/LibRainDeployCloneMechanism.sol\";\n"
         );
         assertEq(

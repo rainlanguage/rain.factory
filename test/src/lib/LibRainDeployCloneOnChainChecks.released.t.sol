@@ -45,7 +45,7 @@ contract LibRainDeployCloneOnChainChecksReleasedTest is Test {
         DeployDeclaration memory d = declaration("released-undeclared-network");
         bytes memory releasedData = d.released[0].mechanismData;
         DeploySuite memory copy = LibRainDeployCloneOnChainChecks.released(d, KEY);
-        assertEq(copy.mechanismData, releasedData);
+        assertEq(copy.mechanismData.get(), releasedData);
         assertEq(networksOf(copy).length, 1);
         assertEq(d.released[0].mechanismData, releasedData);
     }
@@ -87,7 +87,9 @@ contract LibRainDeployCloneOnChainChecksReleasedTest is Test {
     }
 
     function externalReleased(string memory key) external returns (EncodableDeploySuite memory) {
-        return LibEncodableDeploySuite.encodable(LibRainDeployCloneOnChainChecks.released(declaration("released-unreleased-key"), key));
+        return LibEncodableDeploySuite.encodable(
+            LibRainDeployCloneOnChainChecks.released(declaration("released-unreleased-key"), key)
+        );
     }
 
     function testReleasedRefusesAKeyNotReleased() external {

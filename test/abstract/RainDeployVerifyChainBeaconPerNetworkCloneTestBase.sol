@@ -48,7 +48,9 @@ abstract contract RainDeployVerifyChainBeaconPerNetworkCloneTestBase is PerNetwo
                 arbitrumAddress
             )
         );
-        this.externalBroadcastLocally(LibEncodableDeploySuite.encodable(declaration().released[0]), declaration().networks);
+        this.externalBroadcastLocally(
+            LibEncodableDeploySuite.encodable(declaration().released[0]), declaration().networks
+        );
     }
 
     /// External wrapper for `resolveBeacon` over the declared beacon on one network.

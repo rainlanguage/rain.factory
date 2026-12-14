@@ -40,14 +40,14 @@ contract RainDeployVerifyChainClonePerNetworkUnrecordedTest is
     /// @param suitesEncoded The suites.
     function externalCheckDeployedOnSupportedNetworks(EncodableDeploySuite[] memory suitesEncoded) external {
         DeploySuite[] memory suites = LibEncodableDeploySuite.lazy(suitesEncoded);
-        this.externalBroadcastLocally(suites[0], declaration().networks);
+        this.externalBroadcastLocally(LibEncodableDeploySuite.encodable(suites[0]), declaration().networks);
     }
 
     /// Broadcasts the first of `suites` to its own networks on local forks.
     /// @param suitesEncoded The suites.
     function externalCheckOnLocalForks(EncodableDeploySuite[] memory suitesEncoded) external {
         DeploySuite[] memory suites = LibEncodableDeploySuite.lazy(suitesEncoded);
-        this.externalBroadcastLocally(suites[0], suites[0].networks);
+        this.externalBroadcastLocally(LibEncodableDeploySuite.encodable(suites[0]), suites[0].networks);
     }
 
     /// @return Arbitrum One, as the networks a suite is broadcast to there alone.
@@ -82,7 +82,7 @@ contract RainDeployVerifyChainClonePerNetworkUnrecordedTest is
                 UnrecordedOnNetwork.selector, "per-network-clone@0_0_1", PER_NETWORK_CLONE_POLYGON_CHAIN_ID
             )
         );
-        this.externalCheckDeployedOnSupportedNetworks(suites);
+        this.externalCheckDeployedOnSupportedNetworks(LibEncodableDeploySuite.encodable(suites));
 
         vm.etch(polygonAddress, hex"");
         vm.expectRevert(
@@ -90,7 +90,7 @@ contract RainDeployVerifyChainClonePerNetworkUnrecordedTest is
                 UnrecordedOnNetwork.selector, "per-network-clone@0_0_1", PER_NETWORK_CLONE_POLYGON_CHAIN_ID
             )
         );
-        this.externalCheckDeployedOnSupportedNetworks(suites);
+        this.externalCheckDeployedOnSupportedNetworks(LibEncodableDeploySuite.encodable(suites));
     }
 
     /// An unrecorded network is refused before any network is forked or any suite is derived.
@@ -104,13 +104,13 @@ contract RainDeployVerifyChainClonePerNetworkUnrecordedTest is
                 UnrecordedOnNetwork.selector, "per-network-clone@0_0_1", PER_NETWORK_CLONE_POLYGON_CHAIN_ID
             )
         );
-        this.externalCheckDeployedOnSupportedNetworks(suites);
+        this.externalCheckDeployedOnSupportedNetworks(LibEncodableDeploySuite.encodable(suites));
     }
 
     /// A release broadcast only to its recorded network is not refused.
     function testUnrecordedNetworkNotRequiredIsNotRefused() external {
         DeploySuite[] memory suites = arbitrumOnlyRelease();
         suites[0].networks = arbitrumOnly();
-        this.externalCheckOnLocalForks(suites);
+        this.externalCheckOnLocalForks(LibEncodableDeploySuite.encodable(suites));
     }
 }

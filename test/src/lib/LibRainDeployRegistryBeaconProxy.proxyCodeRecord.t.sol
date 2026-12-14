@@ -90,12 +90,18 @@ contract LibRainDeployRegistryBeaconProxyProxyCodeRecordTest is Test {
         return LibEncodableDeploySuite.encodable(LibRainDeployCloneMechanism.registryBeaconProxySuite(proxy));
     }
 
-    function externalExpectedBytecodeHash(EncodableDeploySuite memory suiteEncoded, uint256 chainId) external pure returns (bytes32) {
+    function externalExpectedBytecodeHash(EncodableDeploySuite memory suiteEncoded, uint256 chainId)
+        external
+        pure
+        returns (bytes32)
+    {
         DeploySuite memory suite = suiteEncoded.lazy();
         return LibRainDeployCloneMechanism.expectedBytecodeHash(suite, chainId);
     }
 
-    function externalDeployParams(EncodableDeploySuite memory suiteEncoded, uint256 chainId, address expected) external {
+    function externalDeployParams(EncodableDeploySuite memory suiteEncoded, uint256 chainId, address expected)
+        external
+    {
         DeploySuite memory suite = suiteEncoded.lazy();
         LibRainDeployCloneMechanism.deployParams(vm, suite, chainId, expected);
     }
@@ -135,10 +141,10 @@ contract LibRainDeployRegistryBeaconProxyProxyCodeRecordTest is Test {
         this.externalSuite(LibRegistryBeaconProxyTest.declared(SUITE, spoiled, otherCode));
 
         vm.expectRevert(refusal);
-        this.externalExpectedBytecodeHash(suite, chainId);
+        this.externalExpectedBytecodeHash(LibEncodableDeploySuite.encodable(suite), chainId);
 
         vm.expectRevert(refusal);
-        this.externalDeployParams(suite, chainId, suite.storedDeployedAddress);
+        this.externalDeployParams(LibEncodableDeploySuite.encodable(suite), chainId, suite.storedDeployedAddress);
 
         vm.expectRevert(refusal);
         this.externalDeployStepLocally(abi.encode(spoiled));
@@ -202,11 +208,11 @@ contract LibRainDeployRegistryBeaconProxyProxyCodeRecordTest is Test {
         DeploySuite memory suite = goodSuite();
         address implementation = threeChains().beaconPerNetwork[k].implementation;
         for (uint256 i = 0; i < suite.dependencies.length; i++) {
-            if (suite.dependencies[i].dependency.deployedAddress == implementation) {
+            if (suite.dependencies.get()[i].dependency.deployedAddress == implementation) {
                 if (empty) {
-                    suite.dependencies[i].dependency.runtimeCode = "";
+                    suite.dependencies.get()[i].dependency.runtimeCode = "";
                 } else {
-                    suite.dependencies[i].dependency.deployedAddress = address(0xDEAD);
+                    suite.dependencies.get()[i].dependency.deployedAddress = address(0xDEAD);
                 }
             }
         }
@@ -234,8 +240,12 @@ contract LibRainDeployRegistryBeaconProxyProxyCodeRecordTest is Test {
                 threeChains().beaconPerNetwork[k].implementation
             )
         );
-        this.externalCheckDependencies(suite, threeChains().beaconPerNetwork[k].chainId);
-        this.externalCheckDependencies(suite, threeChains().beaconPerNetwork[(k + 1) % 3].chainId);
+        this.externalCheckDependencies(
+            LibEncodableDeploySuite.encodable(suite), threeChains().beaconPerNetwork[k].chainId
+        );
+        this.externalCheckDependencies(
+            LibEncodableDeploySuite.encodable(suite), threeChains().beaconPerNetwork[(k + 1) % 3].chainId
+        );
     }
 
     /// Every supported network declares the factory, the registry and each entry's implementation with its code.
@@ -245,7 +255,7 @@ contract LibRainDeployRegistryBeaconProxyProxyCodeRecordTest is Test {
         string[] memory networks = LibRainDeploy.supportedNetworks();
         assertEq(suite.dependencies.length, 5, "dependencies");
         for (uint256 i = 0; i < 3; i++) {
-            NetworkDependency memory entry = suite.dependencies[2 + i];
+            NetworkDependency memory entry = suite.dependencies.get()[2 + i];
             assertEq(entry.networks, networks, "networks");
             assertEq(entry.dependency.deployedAddress, params.beaconPerNetwork[i].implementation, "address");
             assertEq(entry.dependency.runtimeCode, type(MockCloneableV2).runtimeCode, "code");
@@ -299,8 +309,8 @@ contract LibRainDeployRegistryBeaconProxyProxyCodeRecordTest is Test {
             bytes memory runtimeCode = params.beaconPerNetwork[i].proxyRuntimeCode;
             this.externalCheckProxyCode(params, runtimeCode);
             DeploySuite memory suite =
-                this.externalSuite(LibRegistryBeaconProxyTest.declared(SUITE, params, runtimeCode));
-            assertEq(suite.storedRuntimeCode, runtimeCode);
+                this.externalSuite(LibRegistryBeaconProxyTest.declared(SUITE, params, runtimeCode)).lazy();
+            assertEq(suite.storedRuntimeCode.get(), runtimeCode);
         }
     }
 }

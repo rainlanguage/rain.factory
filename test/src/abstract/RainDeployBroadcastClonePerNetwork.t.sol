@@ -31,6 +31,7 @@ import {MockCloneFactory} from "../../concrete/MockCloneFactory.sol";
 import {MockCloneable} from "../../concrete/MockCloneable.sol";
 import {LocalForkVm} from "../../concrete/LocalForkVm.sol";
 import {Vm} from "forge-std-1.17.0/src/Vm.sol";
+import {LibEncodableDeploySuite} from "../../lib/LibEncodableDeploySuite.sol";
 
 /// @title RainDeployBroadcastClonePerNetworkTest
 /// @notice The broadcast of a frozen per-network clone release, selected by its key, to Arbitrum
@@ -93,7 +94,7 @@ contract RainDeployBroadcastClonePerNetworkTest is ZoltuDeployOrAdopt {
         vm.makePersistent(address(this));
         vm.makePersistent(address(deploy));
 
-        DeploySuite memory release = deploy.externalSuiteByName("per-network-clone@0_0_1");
+        DeploySuite memory release = deploy.externalSuiteByName("per-network-clone@0_0_1").lazy();
         CloneNetworks memory clones = releaseNetworks(release);
         address[] memory recorded = new address[](2);
         recorded[0] = clones.networks[0].deployedAddress;
@@ -118,7 +119,8 @@ contract RainDeployBroadcastClonePerNetworkTest is ZoltuDeployOrAdopt {
             assertEq(recorded[1].code.length, 0, networks[i]);
         }
 
-        (address[] memory deployed, uint256[] memory forkIds) = deploy.externalBroadcastSuite(release, networks, 1);
+        (address[] memory deployed, uint256[] memory forkIds) =
+            deploy.externalBroadcastSuite(LibEncodableDeploySuite.encodable(release), networks, 1);
         assertEq(deployed.length, 2);
         assertEq(forkIds.length, 2);
         assertEq(deployed[0], recorded[0]);
@@ -137,7 +139,7 @@ contract RainDeployBroadcastClonePerNetworkTest is ZoltuDeployOrAdopt {
     /// broadcast to, though the networks before it have entries.
     function testBroadcastRefusesAnUndeclaredNetworkBeforeAnyBroadcast() external {
         PerNetworkCloneDeploy deploy = new PerNetworkCloneDeploy();
-        DeploySuite memory release = deploy.externalSuiteByName("per-network-clone@0_0_1");
+        DeploySuite memory release = deploy.externalSuiteByName("per-network-clone@0_0_1").lazy();
 
         string[] memory networks = new string[](3);
         networks[0] = LibRainDeploy.ARBITRUM_ONE;
@@ -146,7 +148,7 @@ contract RainDeployBroadcastClonePerNetworkTest is ZoltuDeployOrAdopt {
 
         Vm forkVm = localForkVmNeverBroadcasting();
         vm.expectRevert(abi.encodeWithSelector(LibRainDeployClone.CloneNetworkUndeclared.selector, 8453));
-        deploy.externalBroadcastSuite(forkVm, release, networks, 1);
+        deploy.externalBroadcastSuite(forkVm, LibEncodableDeploySuite.encodable(release), networks, 1);
     }
 
     /// A release whose recorded address for one network is not the address that network's data
@@ -154,7 +156,7 @@ contract RainDeployBroadcastClonePerNetworkTest is ZoltuDeployOrAdopt {
     /// addresses.
     function testBroadcastRefusesAStaleRecordedAddressBeforeAnyBroadcast() external {
         PerNetworkCloneDeploy deploy = new PerNetworkCloneDeploy();
-        DeploySuite memory release = deploy.externalSuiteByName("per-network-clone@0_0_1");
+        DeploySuite memory release = deploy.externalSuiteByName("per-network-clone@0_0_1").lazy();
         CloneNetworks memory clones = releaseNetworks(release);
         address derived = clones.networks[1].deployedAddress;
         address stale = address(uint160(derived) + 1);
@@ -163,7 +165,7 @@ contract RainDeployBroadcastClonePerNetworkTest is ZoltuDeployOrAdopt {
 
         Vm forkVm = localForkVmNeverBroadcasting();
         vm.expectRevert(abi.encodeWithSelector(LibRainDeploy.UnexpectedDeployedAddress.selector, stale, derived));
-        deploy.externalBroadcastSuite(forkVm, release, bothNetworks(), 1);
+        deploy.externalBroadcastSuite(forkVm, LibEncodableDeploySuite.encodable(release), bothNetworks(), 1);
     }
 
     /// A release cut when the repo supported Arbitrum One alone, with Polygon declared as an extended network,
@@ -177,7 +179,7 @@ contract RainDeployBroadcastClonePerNetworkTest is ZoltuDeployOrAdopt {
         vm.makePersistent(address(this));
         vm.makePersistent(address(deploy));
 
-        DeploySuite memory release = deploy.externalSuiteByName("per-network-clone@0_0_1");
+        DeploySuite memory release = deploy.externalSuiteByName("per-network-clone@0_0_1").lazy();
         CloneNetworks memory clones = abi.decode(LibRainDeployCloneMechanism.payload(release), (CloneNetworks));
         assertEq(clones.networks.length, 2);
         assertEq(clones.networks[0].chainId, PER_NETWORK_CLONE_ARBITRUM_ONE_CHAIN_ID);
@@ -199,7 +201,8 @@ contract RainDeployBroadcastClonePerNetworkTest is ZoltuDeployOrAdopt {
             assertEq(polygonAddress.code.length, 0, networks[i]);
         }
 
-        (address[] memory deployed, uint256[] memory forkIds) = deploy.externalBroadcastSuite(release, networks, 1);
+        (address[] memory deployed, uint256[] memory forkIds) =
+            deploy.externalBroadcastSuite(LibEncodableDeploySuite.encodable(release), networks, 1);
         assertEq(deployed.length, 2);
         assertEq(forkIds.length, 2);
         assertEq(deployed[0], arbitrumAddress);
@@ -232,7 +235,7 @@ contract RainDeployBroadcastClonePerNetworkTest is ZoltuDeployOrAdopt {
         vm.makePersistent(address(this));
         vm.makePersistent(address(deploy));
 
-        DeploySuite memory release = deploy.externalSuiteByName("per-network-clone@0_0_1");
+        DeploySuite memory release = deploy.externalSuiteByName("per-network-clone@0_0_1").lazy();
         CloneNetworks memory clones = abi.decode(LibRainDeployCloneMechanism.payload(release), (CloneNetworks));
         assertEq(clones.networks.length, 2);
         assertEq(clones.networks[0].chainId, PER_NETWORK_CLONE_ARBITRUM_ONE_CHAIN_ID);
@@ -259,7 +262,8 @@ contract RainDeployBroadcastClonePerNetworkTest is ZoltuDeployOrAdopt {
             assertEq(upgraded.implementation.code.length, 0, networks[i]);
         }
 
-        (address[] memory deployed, uint256[] memory forkIds) = deploy.externalBroadcastSuite(release, networks, 1);
+        (address[] memory deployed, uint256[] memory forkIds) =
+            deploy.externalBroadcastSuite(LibEncodableDeploySuite.encodable(release), networks, 1);
         assertEq(deployed.length, 2);
         assertEq(deployed[0], arbitrumAddress);
         assertEq(deployed[1], polygonAddress);
@@ -281,7 +285,7 @@ contract RainDeployBroadcastClonePerNetworkTest is ZoltuDeployOrAdopt {
             "per-network-clone@0_0_1",
             declaredPolygon()
         );
-        DeploySuite memory release = deploy.externalSuiteByName("per-network-clone@0_0_1");
+        DeploySuite memory release = deploy.externalSuiteByName("per-network-clone@0_0_1").lazy();
         CloneNetworks memory clones = abi.decode(LibRainDeployCloneMechanism.payload(release), (CloneNetworks));
         address derived = clones.networks[0].deployedAddress;
         address stale = address(uint160(derived) + 1);
@@ -290,7 +294,7 @@ contract RainDeployBroadcastClonePerNetworkTest is ZoltuDeployOrAdopt {
 
         Vm forkVm = localForkVmNeverBroadcasting();
         vm.expectRevert(abi.encodeWithSelector(LibRainDeploy.UnexpectedDeployedAddress.selector, stale, derived));
-        deploy.externalBroadcastSuite(forkVm, release, bothNetworks(), 1);
+        deploy.externalBroadcastSuite(forkVm, LibEncodableDeploySuite.encodable(release), bothNetworks(), 1);
     }
 
     /// A release recording Arbitrum One alone, with Polygon declared at an address its init data does not derive, is
@@ -298,7 +302,7 @@ contract RainDeployBroadcastClonePerNetworkTest is ZoltuDeployOrAdopt {
     function testBroadcastRefusesAMisdeclaredExtendedNetworkBeforeAnyFork() external {
         PerNetworkCloneDeploy deploy = new PerNetworkCloneDeploy();
         deploy.recordFirstNetworkOnly();
-        DeploySuite memory release = deploy.externalSuiteByName("per-network-clone@0_0_1");
+        DeploySuite memory release = deploy.externalSuiteByName("per-network-clone@0_0_1").lazy();
         ChainDeploy[] memory declared = declaredPolygon();
         address derived = declared[0].deployedAddress;
         declared[0].deployedAddress = address(0xdead);
@@ -315,7 +319,7 @@ contract RainDeployBroadcastClonePerNetworkTest is ZoltuDeployOrAdopt {
                 address(0xdead)
             )
         );
-        deploy.externalBroadcastSuite(release, bothNetworks(), 1);
+        deploy.externalBroadcastSuite(LibEncodableDeploySuite.encodable(release), bothNetworks(), 1);
         assertFalse(anyForkExists(), "a network was forked before the misdeclared one was refused");
     }
 
@@ -337,7 +341,7 @@ contract RainDeployBroadcastClonePerNetworkTest is ZoltuDeployOrAdopt {
                 LibRainDeployClone.CloneNetworkUndeclared.selector, PER_NETWORK_CLONE_POLYGON_CHAIN_ID
             )
         );
-        deploy.externalBroadcastSuite(forkVm, release, bothNetworks(), 1);
+        deploy.externalBroadcastSuite(forkVm, LibEncodableDeploySuite.encodable(release), bothNetworks(), 1);
     }
 
     /// A release recording Arbitrum One alone is refused a broadcast to Polygon, which it does not declare, before any
@@ -352,7 +356,7 @@ contract RainDeployBroadcastClonePerNetworkTest is ZoltuDeployOrAdopt {
                 LibRainDeployClone.CloneNetworkUndeclared.selector, PER_NETWORK_CLONE_POLYGON_CHAIN_ID
             )
         );
-        deploy.externalBroadcastSuite(forkVm, release, bothNetworks(), 1);
+        deploy.externalBroadcastSuite(forkVm, LibEncodableDeploySuite.encodable(release), bothNetworks(), 1);
     }
 
     /// A release recording Arbitrum One alone, with Polygon declared at init data other than its own, lands on Polygon
@@ -379,7 +383,7 @@ contract RainDeployBroadcastClonePerNetworkTest is ZoltuDeployOrAdopt {
         vm.makePersistent(address(this));
         vm.makePersistent(address(deploy));
 
-        DeploySuite memory suite = deploy.externalSuiteByName("per-network-clone@0_0_1");
+        DeploySuite memory suite = deploy.externalSuiteByName("per-network-clone@0_0_1").lazy();
 
         string[] memory networks = bothNetworks();
         for (uint256 i = 0; i < networks.length; i++) {
@@ -392,7 +396,8 @@ contract RainDeployBroadcastClonePerNetworkTest is ZoltuDeployOrAdopt {
             assertEq(ownDataAddress.code.length, 0, networks[i]);
         }
 
-        (address[] memory deployed, uint256[] memory forkIds) = deploy.externalBroadcastSuite(suite, networks, 1);
+        (address[] memory deployed, uint256[] memory forkIds) =
+            deploy.externalBroadcastSuite(LibEncodableDeploySuite.encodable(suite), networks, 1);
         assertEq(deployed.length, 2);
         assertEq(deployed[1], declaredAddress);
 
@@ -418,7 +423,7 @@ contract RainDeployBroadcastClonePerNetworkTest is ZoltuDeployOrAdopt {
                 LibRainDeployClone.CloneNetworkUndeclared.selector, PER_NETWORK_CLONE_POLYGON_CHAIN_ID
             )
         );
-        deploy.externalBroadcastSuite(forkVm, suite, bothNetworks(), 1);
+        deploy.externalBroadcastSuite(forkVm, LibEncodableDeploySuite.encodable(suite), bothNetworks(), 1);
     }
 
     /// A release declaring and recording Arbitrum One alone, under an implementation the repo no longer uses, is
@@ -442,7 +447,8 @@ contract RainDeployBroadcastClonePerNetworkTest is ZoltuDeployOrAdopt {
         address arbitrumAddress = clones.networks[0].deployedAddress;
         assertEq(arbitrumAddress.code.length, 0);
 
-        (address[] memory deployed, uint256[] memory forkIds) = deploy.externalBroadcastSuite(suite, networks, 1);
+        (address[] memory deployed, uint256[] memory forkIds) =
+            deploy.externalBroadcastSuite(LibEncodableDeploySuite.encodable(suite), networks, 1);
         assertEq(deployed.length, 1);
         assertEq(deployed[0], arbitrumAddress);
         vm.selectFork(forkIds[0]);
@@ -465,6 +471,6 @@ contract RainDeployBroadcastClonePerNetworkTest is ZoltuDeployOrAdopt {
                 LibRainDeployClone.CloneNetworkUndeclared.selector, PER_NETWORK_CLONE_POLYGON_CHAIN_ID
             )
         );
-        deploy.externalBroadcastSuite(forkVm, suite, networks, 1);
+        deploy.externalBroadcastSuite(forkVm, LibEncodableDeploySuite.encodable(suite), networks, 1);
     }
 }

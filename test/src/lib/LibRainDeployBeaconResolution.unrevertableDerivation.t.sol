@@ -15,7 +15,10 @@ import {BeaconVerifyFixture} from "../../abstract/BeaconVerifyFixture.sol";
 /// @title LibRainDeployBeaconResolutionUnrevertableDerivationTest
 /// @notice A derivation whose state cannot be reverted is refused rather than left in place.
 contract LibRainDeployBeaconResolutionUnrevertableDerivationTest is BeaconVerifyFixture {
-    function externalDeriveDeployment(EncodableDeploySuite memory suiteEncoded) external returns (DerivedDeploy memory) {
+    function externalDeriveDeployment(EncodableDeploySuite memory suiteEncoded)
+        external
+        returns (DerivedDeploy memory)
+    {
         DeploySuite memory suite = suiteEncoded.lazy();
         return
             LibRainDeployBeaconResolution.deriveDeployment(declaration(), LibRainDeployDeclaration.emptyIndex(), suite);
@@ -36,6 +39,6 @@ contract LibRainDeployBeaconResolutionUnrevertableDerivationTest is BeaconVerify
                 DerivationSnapshotRevertFailed.selector, "snapshot-deleting@0_0_1", derivationSnapshotId
             )
         );
-        this.externalDeriveDeployment(suite);
+        this.externalDeriveDeployment(LibEncodableDeploySuite.encodable(suite));
     }
 }

@@ -22,6 +22,8 @@ import {
     perNetworkCloneReleaseAddress,
     perNetworkCloneReleased
 } from "../../abstract/PerNetworkCloneDeploys.sol";
+import {LibEncodableDeploySuite} from "../../lib/LibEncodableDeploySuite.sol";
+import {LibLazyBytes} from "rain-deploy-0.1.60/src/lib/LibLazyBytes.sol";
 
 /// @title LibRainDeployCloneMechanismRecordedAddressTest
 /// @notice A per-network suite records an address only on the chains its payload has an entry for; any other clone
@@ -41,7 +43,7 @@ contract LibRainDeployCloneMechanismRecordedAddressTest is Test {
 
     /// `suite` as a per-network beacon proxy over the same payload.
     function asPerNetworkBeaconProxy(DeploySuite memory suite) internal pure returns (DeploySuite memory) {
-        suite.mechanismData = abi.encode(BEACON_PROXY_PER_NETWORK_MECHANISM, LibRainDeployCloneMechanism.payload(suite));
+        suite.mechanismData = LibLazyBytes.inlined(abi.encode(BEACON_PROXY_PER_NETWORK_MECHANISM, LibRainDeployCloneMechanism.payload(suite)));
         return suite;
     }
 
@@ -83,7 +85,8 @@ contract LibRainDeployCloneMechanismRecordedAddressTest is Test {
         ExampleCloneDeploy deploy = new ExampleCloneDeploy();
         DeploySuite memory suite = arbitrumOnlyRelease();
 
-        (bool[] memory recorded, address[] memory addresses) = deploy.externalRecordedAddresses(suite);
+        (bool[] memory recorded, address[] memory addresses) =
+            deploy.externalRecordedAddresses(LibEncodableDeploySuite.encodable(suite));
         assertEq(recorded.length, 2);
         assertTrue(recorded[0]);
         assertFalse(recorded[1]);
@@ -91,12 +94,14 @@ contract LibRainDeployCloneMechanismRecordedAddressTest is Test {
         assertEq(addresses[1], address(0));
 
         assertEq(
-            deploy.externalRecordedAddress(suite, PER_NETWORK_CLONE_ARBITRUM_ONE_CHAIN_ID),
+            deploy.externalRecordedAddress(
+                LibEncodableDeploySuite.encodable(suite), PER_NETWORK_CLONE_ARBITRUM_ONE_CHAIN_ID
+            ),
             perNetworkCloneReleaseAddress(PER_NETWORK_CLONE_ARBITRUM_ONE_CHAIN_ID)
         );
         vm.expectRevert(
             abi.encodeWithSelector(UnrecordedOnNetwork.selector, suite.suite, PER_NETWORK_CLONE_POLYGON_CHAIN_ID)
         );
-        deploy.externalRecordedAddress(suite, PER_NETWORK_CLONE_POLYGON_CHAIN_ID);
+        deploy.externalRecordedAddress(LibEncodableDeploySuite.encodable(suite), PER_NETWORK_CLONE_POLYGON_CHAIN_ID);
     }
 }

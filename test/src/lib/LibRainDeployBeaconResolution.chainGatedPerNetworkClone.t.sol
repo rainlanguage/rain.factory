@@ -5,7 +5,12 @@ pragma solidity =0.8.25;
 import {EncodableDeploySuite, LibEncodableDeploySuite} from "../../lib/LibEncodableDeploySuite.sol";
 import {LibLazyBytes} from "rain-deploy-0.1.60/src/lib/LibLazyBytes.sol";
 
-import {DeployDeclaration, DeployDependency, DeploySuite, ExternalDeployment} from "rain-deploy-0.1.60/src/abstract/RainDeploySuitesBase.sol";
+import {
+    DeployDeclaration,
+    DeployDependency,
+    DeploySuite,
+    ExternalDeployment
+} from "rain-deploy-0.1.60/src/abstract/RainDeploySuitesBase.sol";
 import {NoDerivedDeployment} from "rain-deploy-0.1.60/src/abstract/RainDeployVerifyBase.sol";
 import {DerivedDeploy, LibRainDeploy, SupportedNetwork} from "rain-deploy-0.1.60/src/lib/LibRainDeploy.sol";
 import {LibRainDeployDeclaration} from "rain-deploy-0.1.60/src/lib/LibRainDeployDeclaration.sol";
@@ -68,7 +73,9 @@ contract LibRainDeployBeaconResolutionChainGatedPerNetworkCloneTest is BeaconVer
             storedBytecodeHash: keccak256(runtimeCode),
             storedRuntimeCode: LibLazyBytes.inlined(runtimeCode),
             artifactPath: CLONE_ARTIFACT_PATH,
-            dependencies: LibLazyBytes.inlined(LibRainDeploy.onNetworks(chainGatedDependencies(), LibRainDeploy.supportedNetworks())),
+            dependencies: LibLazyBytes.inlined(
+                LibRainDeploy.onNetworks(chainGatedDependencies(), LibRainDeploy.supportedNetworks())
+            ),
             mechanismData: LibLazyBytes.inlined(abi.encode(CLONE_PER_NETWORK_MECHANISM, abi.encode(clones))),
             networks: networks,
             describedByMeta: LibLazyBytes.empty()
@@ -95,7 +102,10 @@ contract LibRainDeployBeaconResolutionChainGatedPerNetworkCloneTest is BeaconVer
         return LibRainDeployBeaconResolution.resolveBeacons(declaration(), networks).length;
     }
 
-    function externalDeriveDeployment(EncodableDeploySuite memory suiteEncoded) external returns (DerivedDeploy memory) {
+    function externalDeriveDeployment(EncodableDeploySuite memory suiteEncoded)
+        external
+        returns (DerivedDeploy memory)
+    {
         DeploySuite memory suite = suiteEncoded.lazy();
         return
             LibRainDeployBeaconResolution.deriveDeployment(declaration(), LibRainDeployDeclaration.emptyIndex(), suite);
@@ -120,13 +130,13 @@ contract LibRainDeployBeaconResolutionChainGatedPerNetworkCloneTest is BeaconVer
         assertNotEq(arbitrumClone, baseClone);
         uint256 chainId = block.chainid;
 
-        DerivedDeploy memory derived = this.externalDeriveDeployment(suite);
+        DerivedDeploy memory derived = this.externalDeriveDeployment(LibEncodableDeploySuite.encodable(suite));
 
         assertEq(derived.suite, suite.suite);
         assertEq(derived.deployedAddresses.length, 2);
         assertEq(derived.deployedAddresses[0], arbitrumClone);
         assertEq(derived.deployedAddresses[1], baseClone);
-        assertEq(derived.bytecodeHashes[0], keccak256(suite.storedRuntimeCode));
+        assertEq(derived.bytecodeHashes[0], keccak256(suite.storedRuntimeCode.get()));
         assertEq(block.chainid, chainId);
         assertEq(arbitrumClone.code.length, 0);
         assertEq(baseClone.code.length, 0);
@@ -140,13 +150,13 @@ contract LibRainDeployBeaconResolutionChainGatedPerNetworkCloneTest is BeaconVer
         );
         DeploySuite memory suite = chainGatedSuite(clones);
         vm.expectRevert(abi.encodeWithSelector(MockChainGatedCloneableWrongChain.selector, 42161, 8453));
-        this.externalDeriveDeployment(suite);
+        this.externalDeriveDeployment(LibEncodableDeploySuite.encodable(suite));
     }
 
     function testPerNetworkCloneSuiteRefusedByALaterNetworksInitIsRefused() external {
         DeploySuite memory suite = chainGatedSuite(chainGatedClones(abi.encode(uint256(42161), uint256(8453))));
         vm.expectRevert(abi.encodeWithSelector(MockChainGatedCloneableWrongChain.selector, 42161, 8453));
-        this.externalDeriveDeployment(suite);
+        this.externalDeriveDeployment(LibEncodableDeploySuite.encodable(suite));
     }
 
     function baseOnlyClones() internal pure returns (CloneNetworks memory) {
@@ -161,12 +171,12 @@ contract LibRainDeployBeaconResolutionChainGatedPerNetworkCloneTest is BeaconVer
         DeploySuite memory suite = chainGatedSuite(clones);
         address baseClone = LibRainDeployClone.cloneDeployedAddress(LibRainDeployClone.cloneNetworkParams(clones, 0));
 
-        DerivedDeploy memory derived = this.externalDeriveDeployment(suite);
+        DerivedDeploy memory derived = this.externalDeriveDeployment(LibEncodableDeploySuite.encodable(suite));
 
         assertEq(derived.deployedAddresses.length, 2);
         assertEq(derived.deployedAddresses[0], address(0));
         assertEq(derived.deployedAddresses[1], baseClone);
-        assertEq(derived.bytecodeHashes[1], keccak256(suite.storedRuntimeCode));
+        assertEq(derived.bytecodeHashes[1], keccak256(suite.storedRuntimeCode.get()));
     }
 
     function testDerivationRecordingNoCloneOnAnyOfItsNetworksIsRefused() external {
@@ -174,6 +184,6 @@ contract LibRainDeployBeaconResolutionChainGatedPerNetworkCloneTest is BeaconVer
         suite.networks = new string[](1);
         suite.networks[0] = LibRainDeploy.ARBITRUM_ONE;
         vm.expectRevert(abi.encodeWithSelector(NoDerivedDeployment.selector, suite.suite));
-        this.externalDeriveDeployment(suite);
+        this.externalDeriveDeployment(LibEncodableDeploySuite.encodable(suite));
     }
 }

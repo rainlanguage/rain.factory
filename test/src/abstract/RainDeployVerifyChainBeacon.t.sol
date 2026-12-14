@@ -72,7 +72,7 @@ contract RainDeployVerifyChainBeaconTest is BeaconVerifyFixture, RainDeployVerif
     function externalBroadcastOn(SupportedNetwork[] memory networks) external {
         DeploySuite memory carrier = releasedSuites()[1];
         carrier.networks = LibRainDeploy.networkNames(networks);
-        this.externalBroadcastLocally(carrier, carrier.networks);
+        this.externalBroadcastLocally(LibEncodableDeploySuite.encodable(carrier), carrier.networks);
     }
 
     function externalBroadcastOnSupportedNetworks() external {
@@ -540,18 +540,19 @@ contract RainDeployVerifyChainBeaconTest is BeaconVerifyFixture, RainDeployVerif
             LibRainDeploy.ZOLTU_FACTORY, type(MockDeployableV2).creationCode, uint64(supportedNetworks().length)
         );
         vm.expectCall(LibRainDeploy.ZOLTU_FACTORY, type(MockDeployable).creationCode, 1);
-        DerivedDeploy memory derived = this.externalDeriveUnlessResolved(other, arbitrum());
+        DerivedDeploy memory derived =
+            this.externalDeriveUnlessResolved(LibEncodableDeploySuite.encodable(other), arbitrum());
         assertEq(derived.bytecodeHashes[0], keccak256(type(MockDeployable).runtimeCode));
     }
 
     function testSuiteWithAResolvedKeyButOtherDependenciesIsDerivedAfresh() external {
         sBeacons.declare(42161, declared("beacon-implementation@0_0_1", OWNER));
         DeploySuite memory other = releasedSuites()[0];
-        other.dependencies[0].dependency.runtimeCode = hex"03";
+        other.dependencies.get()[0].dependency.runtimeCode = hex"03";
         vm.expectCall(
             LibRainDeploy.ZOLTU_FACTORY, type(MockDeployableV2).creationCode, uint64(supportedNetworks().length + 1)
         );
-        this.externalDeriveUnlessResolved(other, arbitrum());
+        this.externalDeriveUnlessResolved(LibEncodableDeploySuite.encodable(other), arbitrum());
     }
 
     // No fork: the subjects are local and persistent.
@@ -658,7 +659,8 @@ contract RainDeployVerifyChainBeaconTest is BeaconVerifyFixture, RainDeployVerif
             "test/concrete/MockDeployable.sol:MockDeployable"
         );
         vm.expectCall(LibRainDeploy.ZOLTU_FACTORY, type(MockDeployable).creationCode, 1);
-        DerivedDeploy memory derived = this.externalDeriveUnlessResolved(other, arbitrum());
+        DerivedDeploy memory derived =
+            this.externalDeriveUnlessResolved(LibEncodableDeploySuite.encodable(other), arbitrum());
         assertEq(derived.bytecodeHashes[0], keccak256(type(MockDeployable).runtimeCode));
     }
 

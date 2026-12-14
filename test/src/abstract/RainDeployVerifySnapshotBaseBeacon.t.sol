@@ -30,6 +30,7 @@ import {LibBeaconDeclarations} from "../../lib/LibBeaconDeclarations.sol";
 import {LibBeaconTest} from "../../lib/LibBeaconTest.sol";
 import {MIGRATION_HEAD_GENESIS, Prerequisite} from "rain-deploy-0.1.60/src/interface/IMigrationRegistryV5.sol";
 import {MockDeployable} from "../../concrete/MockDeployable.sol";
+import {LibLazyBytes} from "rain-deploy-0.1.60/src/lib/LibLazyBytes.sol";
 
 contract RainDeployVerifySnapshotBaseBeaconTest is RainDeployVerifySnapshotBase {
     using LibBeaconDeclarations for ChainBeacon[];
@@ -59,11 +60,12 @@ contract RainDeployVerifySnapshotBaseBeaconTest is RainDeployVerifySnapshotBase 
         address implementationAddress = released[0].storedDeployedAddress;
         released[1] = LibBeaconTest.beaconSuite("beacon@0_0_1", implementationAddress, OWNER);
         DeployDependency[] memory dependencies = new DeployDependency[](1);
-        dependencies[0] =
-            DeployDependency({deployedAddress: implementationAddress, codeHash: keccak256(type(MockDeployable).runtimeCode)});
-        released[1].dependencies = LibRainDeploy.onNetworks(dependencies, LibRainDeploy.supportedNetworks());
+        dependencies[0] = DeployDependency({
+            deployedAddress: implementationAddress, codeHash: keccak256(type(MockDeployable).runtimeCode)
+        });
+        released[1].dependencies = LibLazyBytes.inlined(LibRainDeploy.onNetworks(dependencies, LibRainDeploy.supportedNetworks()));
         released[2] = LibBeaconTest.beaconSuite("deploy-key-beacon@0_0_1", implementationAddress, DEPLOY_KEY);
-        released[2].dependencies = released[1].dependencies;
+        released[2].dependencies = LibLazyBytes.inlined(released[1].dependencies.get());
         return released;
     }
 

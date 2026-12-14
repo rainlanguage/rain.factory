@@ -21,6 +21,7 @@ import {OriginOwnedCloneDeploy, originOwnedCloneNetworks} from "../../concrete/O
 import {LibExternalDeployments} from "../../lib/LibExternalDeployments.sol";
 import {LibRegistryBeaconProxyTest} from "../../lib/LibRegistryBeaconProxyTest.sol";
 import {DeployDependency, LibRainDeploy} from "rain-deploy-0.1.60/src/lib/LibRainDeploy.sol";
+import {LibEncodableDeploySuite} from "../../lib/LibEncodableDeploySuite.sol";
 
 /// @title RainDeployBroadcastRegistryBeaconProxyTest
 /// @notice The local step and the seat check over a registry beacon proxy suite on Arbitrum One and Base whose
@@ -113,15 +114,19 @@ contract RainDeployBroadcastRegistryBeaconProxyTest is Test {
 
         Vm forkVm = Vm(address(new LocalForkVm()));
 
-        sDeploy.externalCheckSeatsNoDeployKey(forkVm, suite, only(LibRainDeploy.BASE), DEPLOYER);
+        sDeploy.externalCheckSeatsNoDeployKey(
+            forkVm, LibEncodableDeploySuite.encodable(suite), only(LibRainDeploy.BASE), DEPLOYER
+        );
 
         vm.expectRevert(refusal);
-        sDeploy.externalCheckSeatsNoDeployKey(forkVm, suite, only(LibRainDeploy.ARBITRUM_ONE), DEPLOYER);
+        sDeploy.externalCheckSeatsNoDeployKey(
+            forkVm, LibEncodableDeploySuite.encodable(suite), only(LibRainDeploy.ARBITRUM_ONE), DEPLOYER
+        );
 
         string[] memory both = new string[](2);
         both[0] = LibRainDeploy.BASE;
         both[1] = LibRainDeploy.ARBITRUM_ONE;
         vm.expectRevert(refusal);
-        sDeploy.externalCheckSeatsNoDeployKey(forkVm, suite, both, DEPLOYER);
+        sDeploy.externalCheckSeatsNoDeployKey(forkVm, LibEncodableDeploySuite.encodable(suite), both, DEPLOYER);
     }
 }

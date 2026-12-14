@@ -43,6 +43,6 @@ contract LibRainDeployCloneOnChainChecksProbeBeaconTest is Test {
         vm.expectRevert(
             abi.encodeWithSelector(BeaconSnapshotRevertFailed.selector, "snapshot-deleting@0_0_1", probeSnapshotId)
         );
-        this.externalProbeBeacon(suite);
+        this.externalProbeBeacon(LibEncodableDeploySuite.encodable(suite));
     }
 }

@@ -62,7 +62,9 @@ contract LibRainDeployCloneMechanismDependencyClosureTest is Test {
         );
     }
 
-    function externalDeployLocallyOnChain(EncodableDeploySuite memory suiteEncoded, DeployDependency memory reached) external {
+    function externalDeployLocallyOnChain(EncodableDeploySuite memory suiteEncoded, DeployDependency memory reached)
+        external
+    {
         DeploySuite memory suite = suiteEncoded.lazy();
         LibRainDeployCloneMechanism.deployLocallyOnChain(
             LibLocalDeployContexts.onCurrentChain(
@@ -88,7 +90,9 @@ contract LibRainDeployCloneMechanismDependencyClosureTest is Test {
             storedBytecodeHash: keccak256(type(MockCloneable).runtimeCode),
             storedRuntimeCode: LibLazyBytes.inlined(type(MockCloneable).runtimeCode),
             artifactPath: "test/concrete/MockCloneable.sol:MockCloneable",
-            dependencies: LibLazyBytes.inlined(LibRainDeploy.onNetworks(implementationDependencies, LibRainDeploy.supportedNetworks())),
+            dependencies: LibLazyBytes.inlined(
+                LibRainDeploy.onNetworks(implementationDependencies, LibRainDeploy.supportedNetworks())
+            ),
             mechanismData: LibLazyBytes.inlined(LibRainDeployZoltuMechanism.mechanismData()),
             networks: perNetworkCloneNetworks(),
             describedByMeta: LibLazyBytes.empty()
@@ -153,11 +157,11 @@ contract LibRainDeployCloneMechanismDependencyClosureTest is Test {
         DeployDependency memory reached = mockDeployable();
         assertEq(reached.deployedAddress.code.length, 0);
 
-        address[] memory deployed = this.externalDeployLocally(suite, reached);
+        address[] memory deployed = this.externalDeployLocally(LibEncodableDeploySuite.encodable(suite), reached);
         assertEq(reached.deployedAddress.code, reached.runtimeCode);
         assertEq(exampleCloneFactory().code, type(MockCloneFactory).runtimeCode);
         assertEq(exampleCloneImplementation().code, type(MockCloneable).runtimeCode);
-        assertEq(deployed[0].code, suite.storedRuntimeCode);
+        assertEq(deployed[0].code, suite.storedRuntimeCode.get());
     }
 
     function testPerNetworkCloneDeployLocallyEtchesItsDependenciesDependencies() external {
@@ -165,12 +169,12 @@ contract LibRainDeployCloneMechanismDependencyClosureTest is Test {
         DeployDependency memory reached = mockDeployable();
         assertEq(reached.deployedAddress.code.length, 0);
 
-        address[] memory deployed = this.externalDeployLocally(suite, reached);
+        address[] memory deployed = this.externalDeployLocally(LibEncodableDeploySuite.encodable(suite), reached);
         assertEq(reached.deployedAddress.code, reached.runtimeCode);
         assertEq(deployed[0], perNetworkAddress(PER_NETWORK_CLONE_ARBITRUM_ONE_CHAIN_ID));
         assertEq(deployed[1], perNetworkAddress(PER_NETWORK_CLONE_POLYGON_CHAIN_ID));
-        assertEq(deployed[0].code, suite.storedRuntimeCode);
-        assertEq(deployed[1].code, suite.storedRuntimeCode);
+        assertEq(deployed[0].code, suite.storedRuntimeCode.get());
+        assertEq(deployed[1].code, suite.storedRuntimeCode.get());
     }
 
     function testCloneDeployLocallyOnChainEtchesItsDependenciesDependencies() external {
@@ -179,20 +183,20 @@ contract LibRainDeployCloneMechanismDependencyClosureTest is Test {
         assertEq(reached.deployedAddress.code.length, 0);
 
         vm.chainId(PER_NETWORK_CLONE_POLYGON_CHAIN_ID);
-        this.externalDeployLocallyOnChain(suite, reached);
+        this.externalDeployLocallyOnChain(LibEncodableDeploySuite.encodable(suite), reached);
         assertEq(reached.deployedAddress.code, reached.runtimeCode);
-        assertEq(perNetworkAddress(PER_NETWORK_CLONE_POLYGON_CHAIN_ID).code, suite.storedRuntimeCode);
+        assertEq(perNetworkAddress(PER_NETWORK_CLONE_POLYGON_CHAIN_ID).code, suite.storedRuntimeCode.get());
     }
 
     function testOneDataCloneWhoseClosureReachesItIsACycle() external {
         DeploySuite memory suite = oneDataSuite();
-        DeployDependency memory reached = ownAt(suite.storedDeployedAddress, suite.storedRuntimeCode);
+        DeployDependency memory reached = ownAt(suite.storedDeployedAddress, suite.storedRuntimeCode.get());
 
         vm.expectRevert(abi.encodeWithSelector(DependencyCycle.selector, suite.suite));
-        this.externalDeployLocally(suite, reached);
+        this.externalDeployLocally(LibEncodableDeploySuite.encodable(suite), reached);
         vm.chainId(PER_NETWORK_CLONE_ARBITRUM_ONE_CHAIN_ID);
         vm.expectRevert(abi.encodeWithSelector(DependencyCycle.selector, suite.suite));
-        this.externalDeployLocallyOnChain(suite, reached);
+        this.externalDeployLocallyOnChain(LibEncodableDeploySuite.encodable(suite), reached);
         assertEq(suite.storedDeployedAddress.code.length, 0);
     }
 
@@ -201,9 +205,9 @@ contract LibRainDeployCloneMechanismDependencyClosureTest is Test {
         DeploySuite memory suite = perNetworkSuite();
         uint256[] memory chainIds = perNetworkCloneChainIds();
         for (uint256 i = 0; i < chainIds.length; i++) {
-            DeployDependency memory reached = ownAt(perNetworkAddress(chainIds[i]), suite.storedRuntimeCode);
+            DeployDependency memory reached = ownAt(perNetworkAddress(chainIds[i]), suite.storedRuntimeCode.get());
             vm.expectRevert(abi.encodeWithSelector(DependencyCycle.selector, suite.suite));
-            this.externalDeployLocally(suite, reached);
+            this.externalDeployLocally(LibEncodableDeploySuite.encodable(suite), reached);
         }
     }
 
@@ -246,11 +250,11 @@ contract LibRainDeployCloneMechanismDependencyClosureTest is Test {
     function testPerNetworkCloneOnChainWhoseClosureReachesThatNetworksCloneIsACycle() external {
         DeploySuite memory suite = perNetworkSuite();
         DeployDependency memory reached =
-            ownAt(perNetworkAddress(PER_NETWORK_CLONE_POLYGON_CHAIN_ID), suite.storedRuntimeCode);
+            ownAt(perNetworkAddress(PER_NETWORK_CLONE_POLYGON_CHAIN_ID), suite.storedRuntimeCode.get());
 
         vm.chainId(PER_NETWORK_CLONE_POLYGON_CHAIN_ID);
         vm.expectRevert(abi.encodeWithSelector(DependencyCycle.selector, suite.suite));
-        this.externalDeployLocallyOnChain(suite, reached);
+        this.externalDeployLocallyOnChain(LibEncodableDeploySuite.encodable(suite), reached);
     }
 
     /// The example declaration with `MockDeployableV2` an external deployment too.
@@ -279,12 +283,12 @@ contract LibRainDeployCloneMechanismDependencyClosureTest is Test {
         DeploySuite memory suite = perNetworkSuite();
         NetworkDependency[] memory dependencies = new NetworkDependency[](suite.dependencies.length + 1);
         for (uint256 i = 0; i < suite.dependencies.length; i++) {
-            dependencies[i] = suite.dependencies[i];
+            dependencies[i] = suite.dependencies.get()[i];
         }
         string[] memory polygon = new string[](1);
         polygon[0] = LibRainDeploy.POLYGON;
         dependencies[suite.dependencies.length] = NetworkDependency({networks: polygon, dependency: polygonOnly()});
-        suite.dependencies = dependencies;
+        suite.dependencies = LibLazyBytes.inlined(dependencies);
         return suite;
     }
 
@@ -296,7 +300,7 @@ contract LibRainDeployCloneMechanismDependencyClosureTest is Test {
         LibRainDeployCloneMechanism.deployLocallyOnChain(
             LibLocalDeployContexts.onCurrentChain(d, LibRainDeployDeclaration.emptyIndex(), vm), suite
         );
-        assertEq(perNetworkAddress(PER_NETWORK_CLONE_ARBITRUM_ONE_CHAIN_ID).code, suite.storedRuntimeCode);
+        assertEq(perNetworkAddress(PER_NETWORK_CLONE_ARBITRUM_ONE_CHAIN_ID).code, suite.storedRuntimeCode.get());
         assertEq(polygonOnly().deployedAddress.code.length, 0);
 
         vm.chainId(PER_NETWORK_CLONE_POLYGON_CHAIN_ID);
@@ -317,7 +321,7 @@ contract LibRainDeployCloneMechanismDependencyClosureTest is Test {
             suite
         );
         assertEq(deployed, perNetworkAddress(PER_NETWORK_CLONE_ARBITRUM_ONE_CHAIN_ID));
-        assertEq(deployed.code, suite.storedRuntimeCode);
+        assertEq(deployed.code, suite.storedRuntimeCode.get());
         assertEq(polygonOnly().deployedAddress.code.length, 0);
 
         deployed = LibRainDeployCloneMechanism.deployLocallyOnNetwork(

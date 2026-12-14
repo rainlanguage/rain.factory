@@ -83,7 +83,7 @@ contract RainDeployVerifyChainBeaconProxyTest is PerNetworkCloneBeaconVerifyChai
         suite.networks = perNetworkCloneNetworks();
         address[] memory deployed = deployedAddresses(declaration(), suite);
         for (uint256 i = 0; i < deployed.length; i++) {
-            vm.etch(deployed[i], suite.storedRuntimeCode);
+            vm.etch(deployed[i], suite.storedRuntimeCode.get());
             vm.makePersistent(deployed[i]);
         }
         return suite;
@@ -100,7 +100,7 @@ contract RainDeployVerifyChainBeaconProxyTest is PerNetworkCloneBeaconVerifyChai
             polygon[0] = LibRainDeploy.POLYGON;
             suite.networks = polygon;
         }
-        this.externalBroadcastLocally(suite, suite.networks);
+        this.externalBroadcastLocally(LibEncodableDeploySuite.encodable(suite), suite.networks);
     }
 
     /// A proxy over the beacon declared on Polygon passes on Polygon, with the beacon's own checks run on the beacon
@@ -108,7 +108,7 @@ contract RainDeployVerifyChainBeaconProxyTest is PerNetworkCloneBeaconVerifyChai
     function testProxyOverTheDeclaredBeaconPasses() external {
         DeploySuite memory suite = liveProxySuite(sBeacon);
         bytes memory beaconCode = sBeacon.code;
-        this.externalCheckOnLocalForks(suite);
+        this.externalCheckOnLocalForks(LibEncodableDeploySuite.encodable(suite));
         assertEq(sBeacon.code, beaconCode);
         assertEq(UpgradeableBeacon(sBeacon).owner(), OWNER);
     }
@@ -122,7 +122,7 @@ contract RainDeployVerifyChainBeaconProxyTest is PerNetworkCloneBeaconVerifyChai
                 BeaconProxyBeaconUndeclared.selector, PROXY_SUITE, LibRainDeploy.ARBITRUM_ONE, sBeacon
             )
         );
-        this.externalCheckOnLocalForks(suite);
+        this.externalCheckOnLocalForks(LibEncodableDeploySuite.encodable(suite));
     }
 
     /// A proxy over a beacon `beacons()` does not declare is refused on Polygon.
@@ -135,7 +135,7 @@ contract RainDeployVerifyChainBeaconProxyTest is PerNetworkCloneBeaconVerifyChai
         vm.expectRevert(
             abi.encodeWithSelector(BeaconProxyBeaconUndeclared.selector, PROXY_SUITE, LibRainDeploy.POLYGON, other)
         );
-        this.externalCheckOnLocalForks(suite);
+        this.externalCheckOnLocalForks(LibEncodableDeploySuite.encodable(suite));
     }
 
     /// A declared beacon whose owner moved is caught by the beacon's checks.
@@ -149,14 +149,14 @@ contract RainDeployVerifyChainBeaconProxyTest is PerNetworkCloneBeaconVerifyChai
                 LibRainDeploy.UnexpectedResolvedAddress.selector, LibRainDeploy.POLYGON, sBeacon, 1, OWNER, moved
             )
         );
-        this.externalCheckOnLocalForks(suite);
+        this.externalCheckOnLocalForks(LibEncodableDeploySuite.encodable(suite));
     }
 
     /// A per-network proxy over the beacon declared on Polygon passes on Polygon, where it is required.
     function testPerNetworkProxyOverTheDeclaredBeaconPasses() external {
         DeploySuite memory suite = liveProxySuite(sBeacon, true);
-        assertEq(LibRainDeployCloneMechanism.mechanismTag(suite.mechanismData), BEACON_PROXY_PER_NETWORK_MECHANISM);
-        this.externalCheckOnLocalForks(suite);
+        assertEq(LibRainDeployCloneMechanism.mechanismTag(suite.mechanismData.get()), BEACON_PROXY_PER_NETWORK_MECHANISM);
+        this.externalCheckOnLocalForks(LibEncodableDeploySuite.encodable(suite));
         assertEq(UpgradeableBeacon(sBeacon).owner(), OWNER);
     }
 
@@ -170,6 +170,6 @@ contract RainDeployVerifyChainBeaconProxyTest is PerNetworkCloneBeaconVerifyChai
                 BeaconProxyBeaconUndeclared.selector, PROXY_SUITE, LibRainDeploy.ARBITRUM_ONE, sBeacon
             )
         );
-        this.externalCheckOnLocalForks(suite);
+        this.externalCheckOnLocalForks(LibEncodableDeploySuite.encodable(suite));
     }
 }

@@ -79,8 +79,9 @@ library LibBeaconProxyTest {
         dependencies[0] = DeployDependency({
             deployedAddress: exampleFactory(), codeHash: keccak256(type(MockBeaconProxyFactory).runtimeCode)
         });
-        dependencies[1] =
-            DeployDependency({deployedAddress: exampleBeacon(), codeHash: keccak256(type(UpgradeableBeacon).runtimeCode)});
+        dependencies[1] = DeployDependency({
+            deployedAddress: exampleBeacon(), codeHash: keccak256(type(UpgradeableBeacon).runtimeCode)
+        });
         return BeaconProxyDeploy({
             suite: "example-beacon-proxy",
             factory: exampleFactory(),

@@ -21,7 +21,8 @@ abstract contract LocalForkBroadcast is RainDeployBroadcast {
         external
         returns (address[] memory)
     {
-        (address[] memory deployed,) = deployAndBroadcast(declaration(), Vm(address(sForkVm)), networks, 1, suite.lazy());
+        (address[] memory deployed,) =
+            deployAndBroadcast(declaration(), Vm(address(sForkVm)), networks, 1, suite.lazy());
         return deployed;
     }
 }

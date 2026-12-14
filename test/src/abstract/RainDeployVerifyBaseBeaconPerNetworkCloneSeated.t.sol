@@ -4,7 +4,12 @@ pragma solidity =0.8.25;
 
 import {CLONE_PER_NETWORK_MECHANISM} from "../../../src/lib/LibRainDeployCloneMechanism.sol";
 import {LibRainDeployBeaconDeclarationChecks} from "../../../src/lib/LibRainDeployBeaconDeclarationChecks.sol";
-import {DeployDeclaration, DeployDependency, DeploySuite, ExternalDeployment} from "rain-deploy-0.1.60/src/abstract/RainDeploySuitesBase.sol";
+import {
+    DeployDeclaration,
+    DeployDependency,
+    DeploySuite,
+    ExternalDeployment
+} from "rain-deploy-0.1.60/src/abstract/RainDeploySuitesBase.sol";
 import {ChainBeacon} from "../../../src/lib/LibRainDeployBeacon.sol";
 import {CLONE_ARTIFACT_PATH, CloneNetworks, LibRainDeployClone} from "../../../src/lib/LibRainDeployClone.sol";
 import {ChainDeploy} from "../../../src/lib/LibRainDeployExtendedNetworks.sol";
@@ -30,8 +35,13 @@ contract RainDeployVerifyBaseBeaconPerNetworkCloneSeatedTest is BeaconVerifyFixt
 
     function chainRefusingExternalDeployments() internal pure returns (ExternalDeployment[] memory) {
         ExternalDeployment[] memory deployments = new ExternalDeployment[](2);
-        deployments[0] = LibExternalDeployments.at(LibRainDeploy.zoltuAddress(type(MockCloneFactory).creationCode), type(MockCloneFactory).runtimeCode);
-        deployments[1] = LibExternalDeployments.at(LibRainDeploy.zoltuAddress(type(MockChainRefusingCloneable).creationCode), type(MockChainRefusingCloneable).runtimeCode);
+        deployments[0] = LibExternalDeployments.at(
+            LibRainDeploy.zoltuAddress(type(MockCloneFactory).creationCode), type(MockCloneFactory).runtimeCode
+        );
+        deployments[1] = LibExternalDeployments.at(
+            LibRainDeploy.zoltuAddress(type(MockChainRefusingCloneable).creationCode),
+            type(MockChainRefusingCloneable).runtimeCode
+        );
         return deployments;
     }
 
@@ -64,7 +74,9 @@ contract RainDeployVerifyBaseBeaconPerNetworkCloneSeatedTest is BeaconVerifyFixt
             storedBytecodeHash: keccak256(runtimeCode),
             storedRuntimeCode: LibLazyBytes.inlined(runtimeCode),
             artifactPath: CLONE_ARTIFACT_PATH,
-            dependencies: LibLazyBytes.inlined(LibRainDeploy.onNetworks(dependencies, LibRainDeploy.supportedNetworks())),
+            dependencies: LibLazyBytes.inlined(
+                LibRainDeploy.onNetworks(dependencies, LibRainDeploy.supportedNetworks())
+            ),
             mechanismData: LibLazyBytes.inlined(abi.encode(CLONE_PER_NETWORK_MECHANISM, abi.encode(clones))),
             networks: new string[](0),
             describedByMeta: LibLazyBytes.empty()

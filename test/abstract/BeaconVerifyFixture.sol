@@ -99,8 +99,9 @@ abstract contract BeaconVerifyFixture is RainDeployVerifyBase {
             type(MockDeployableV2).runtimeCode,
             "test/concrete/MockDeployableV2.sol:MockDeployableV2"
         );
-        released[0].dependencies =
-            LibLazyBytes.inlined(everywhere(DeployDependency({deployedAddress: DEPENDENCY, codeHash: keccak256(DEPENDENCY_CODE)})));
+        released[0].dependencies = LibLazyBytes.inlined(
+            everywhere(DeployDependency({deployedAddress: DEPENDENCY, codeHash: keccak256(DEPENDENCY_CODE)}))
+        );
         released[1] = LibBeaconTest.zoltuSuite(
             "beacon-upgrade@0_0_1",
             type(MockDeployable).creationCode,
@@ -110,19 +111,19 @@ abstract contract BeaconVerifyFixture is RainDeployVerifyBase {
         released[2] = LibBeaconTest.beaconSuite(
             "beacon@0_0_1", LibRainDeploy.zoltuAddress(type(MockDeployableV2).creationCode), OWNER
         );
-        released[2].dependencies =
-            LibLazyBytes.inlined(
-                everywhere(DeployDependency({deployedAddress: BEACON_DEPENDENCY, codeHash: keccak256(BEACON_DEPENDENCY_CODE)}))
-            );
+        released[2].dependencies = LibLazyBytes.inlined(
+            everywhere(
+                DeployDependency({deployedAddress: BEACON_DEPENDENCY, codeHash: keccak256(BEACON_DEPENDENCY_CODE)})
+            )
+        );
         return released;
     }
 
     /// @return The `beacon@0_0_1` creation code: a beacon at the implementation suite, owned by `OWNER`.
     function beaconCreationCode() internal pure returns (bytes memory) {
         return LibBeaconTest.beaconSuite(
-            "beacon@0_0_1", LibRainDeploy.zoltuAddress(type(MockDeployableV2).creationCode), OWNER
-        )
-        .creationCode.get();
+                "beacon@0_0_1", LibRainDeploy.zoltuAddress(type(MockDeployableV2).creationCode), OWNER
+            ).creationCode.get();
     }
 
     /// @return The beacons the clone layer of `declaration()` resolves through.

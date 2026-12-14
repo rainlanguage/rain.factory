@@ -24,6 +24,7 @@ import {
 import {MockCloneFactory} from "../../concrete/MockCloneFactory.sol";
 import {MockCloneable} from "../../concrete/MockCloneable.sol";
 import {LibNetworkDependencies} from "../../lib/LibNetworkDependencies.sol";
+import {LibLazyBytes} from "rain-deploy-0.1.60/src/lib/LibLazyBytes.sol";
 
 /// @title RainDeployVerifyDeclarationCloneTest
 /// @notice The declaration checks over a clone release whose factory is reached only through its mechanism data.
@@ -51,7 +52,7 @@ contract RainDeployVerifyDeclarationCloneTest is RainDeployDeclarationChecks {
             new uint256[](0)
         );
         if (sUndeclaredMechanismDependency) {
-            released[0].dependencies = LibNetworkDependencies.without(released[0].dependencies, exampleCloneFactory());
+            released[0].dependencies = LibLazyBytes.inlined(LibNetworkDependencies.without(released[0].dependencies.get(), exampleCloneFactory()));
         }
         LibRainDeployDeclaration.addReleased(d, released);
         d.externalDeployments = new ExternalDeployment[](2);

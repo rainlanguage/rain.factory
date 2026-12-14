@@ -35,9 +35,12 @@ function originOwnedCloneExternalDeployments() pure returns (ExternalDeployment[
 /// @return The factory and the implementation as dependencies, in that order.
 function originOwnedCloneSetup() pure returns (address, address, DeployDependency[] memory) {
     ExternalDeployment[] memory deployments = originOwnedCloneExternalDeployments();
-    return (
-        deployments[0].deployedAddress, deployments[1].deployedAddress, LibExternalDeployments.dependencies(deployments)
-    );
+    return
+        (
+            deployments[0].deployedAddress,
+            deployments[1].deployedAddress,
+            LibExternalDeployments.dependencies(deployments)
+        );
 }
 
 /// The init data of the `origin-owned-clone` release: Base's clone seats its initialization's origin, every

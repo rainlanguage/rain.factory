@@ -42,7 +42,7 @@ contract RainDeployVerifyChainClonePerNetworkUnrecordedUpgradedTest is
     /// @param suitesEncoded The suites.
     function externalCheckDeployedOnSupportedNetworks(EncodableDeploySuite[] memory suitesEncoded) external {
         DeploySuite[] memory suites = LibEncodableDeploySuite.lazy(suitesEncoded);
-        this.externalBroadcastLocally(suites[0], declaration().networks);
+        this.externalBroadcastLocally(LibEncodableDeploySuite.encodable(suites[0]), declaration().networks);
     }
 
     /// The release is refused on Polygon as unrecorded, whether its clone is at the release-derived
@@ -68,7 +68,7 @@ contract RainDeployVerifyChainClonePerNetworkUnrecordedUpgradedTest is
                 UnrecordedOnNetwork.selector, "per-network-clone@0_0_1", PER_NETWORK_CLONE_POLYGON_CHAIN_ID
             )
         );
-        this.externalCheckDeployedOnSupportedNetworks(suites);
+        this.externalCheckDeployedOnSupportedNetworks(LibEncodableDeploySuite.encodable(suites));
 
         vm.etch(polygonAddress, hex"");
         vm.expectRevert(
@@ -76,6 +76,6 @@ contract RainDeployVerifyChainClonePerNetworkUnrecordedUpgradedTest is
                 UnrecordedOnNetwork.selector, "per-network-clone@0_0_1", PER_NETWORK_CLONE_POLYGON_CHAIN_ID
             )
         );
-        this.externalCheckDeployedOnSupportedNetworks(suites);
+        this.externalCheckDeployedOnSupportedNetworks(LibEncodableDeploySuite.encodable(suites));
     }
 }

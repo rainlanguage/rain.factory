@@ -6,7 +6,12 @@ import {EncodableDeploySuite, LibEncodableDeploySuite} from "../../lib/LibEncoda
 import {LibLazyBytes} from "rain-deploy-0.1.60/src/lib/LibLazyBytes.sol";
 
 import {Test} from "forge-std-1.17.0/src/Test.sol";
-import {DeployDeclaration, DeployDependency, DeploySuite, ExternalDeployment} from "rain-deploy-0.1.60/src/abstract/RainDeploySuitesBase.sol";
+import {
+    DeployDeclaration,
+    DeployDependency,
+    DeploySuite,
+    ExternalDeployment
+} from "rain-deploy-0.1.60/src/abstract/RainDeploySuitesBase.sol";
 import {LibRainDeploy} from "rain-deploy-0.1.60/src/lib/LibRainDeploy.sol";
 import {LibRainDeployDeclaration} from "rain-deploy-0.1.60/src/lib/LibRainDeployDeclaration.sol";
 import {CLONE_ARTIFACT_PATH, CloneNetworks, LibRainDeployClone} from "../../../src/lib/LibRainDeployClone.sol";
@@ -32,8 +37,13 @@ contract LibRainDeployCloneMechanismDeployLocallyTest is Test {
 
     function snapshotDeletingExternalDeployments() internal pure returns (ExternalDeployment[] memory) {
         ExternalDeployment[] memory deployments = new ExternalDeployment[](2);
-        deployments[0] = LibExternalDeployments.at(LibRainDeploy.zoltuAddress(type(MockCloneFactory).creationCode), type(MockCloneFactory).runtimeCode);
-        deployments[1] = LibExternalDeployments.at(LibRainDeploy.zoltuAddress(type(MockSnapshotDeletingCloneable).creationCode), type(MockSnapshotDeletingCloneable).runtimeCode);
+        deployments[0] = LibExternalDeployments.at(
+            LibRainDeploy.zoltuAddress(type(MockCloneFactory).creationCode), type(MockCloneFactory).runtimeCode
+        );
+        deployments[1] = LibExternalDeployments.at(
+            LibRainDeploy.zoltuAddress(type(MockSnapshotDeletingCloneable).creationCode),
+            type(MockSnapshotDeletingCloneable).runtimeCode
+        );
         return deployments;
     }
 
@@ -63,7 +73,9 @@ contract LibRainDeployCloneMechanismDeployLocallyTest is Test {
             storedBytecodeHash: keccak256(runtimeCode),
             storedRuntimeCode: LibLazyBytes.inlined(runtimeCode),
             artifactPath: CLONE_ARTIFACT_PATH,
-            dependencies: LibLazyBytes.inlined(LibRainDeploy.onNetworks(dependencies, LibRainDeploy.supportedNetworks())),
+            dependencies: LibLazyBytes.inlined(
+                LibRainDeploy.onNetworks(dependencies, LibRainDeploy.supportedNetworks())
+            ),
             mechanismData: LibLazyBytes.inlined(abi.encode(CLONE_PER_NETWORK_MECHANISM, abi.encode(clones))),
             networks: networks,
             describedByMeta: LibLazyBytes.empty()
@@ -78,6 +90,6 @@ contract LibRainDeployCloneMechanismDeployLocallyTest is Test {
                 CloneSnapshotRevertFailed.selector, "snapshot-deleting-clone@0_0_1", sharedSnapshotId
             )
         );
-        this.externalDeployLocally(suite);
+        this.externalDeployLocally(LibEncodableDeploySuite.encodable(suite));
     }
 }

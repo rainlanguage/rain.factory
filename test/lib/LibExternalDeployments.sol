@@ -39,7 +39,9 @@ library LibExternalDeployments {
     /// @return The deployment of `runtimeCode` at `deployedAddress`.
     function at(address deployedAddress, bytes memory runtimeCode) internal pure returns (ExternalDeployment memory) {
         return ExternalDeployment({
-            deployedAddress: deployedAddress, codeHash: keccak256(runtimeCode), runtimeCode: LibLazyBytes.inlined(runtimeCode)
+            deployedAddress: deployedAddress,
+            codeHash: keccak256(runtimeCode),
+            runtimeCode: LibLazyBytes.inlined(runtimeCode)
         });
     }
 
@@ -48,7 +50,8 @@ library LibExternalDeployments {
     function dependencies(ExternalDeployment[] memory deployments) internal pure returns (DeployDependency[] memory) {
         DeployDependency[] memory out = new DeployDependency[](deployments.length);
         for (uint256 i = 0; i < deployments.length; i++) {
-            out[i] = DeployDependency({deployedAddress: deployments[i].deployedAddress, codeHash: deployments[i].codeHash});
+            out[i] =
+                DeployDependency({deployedAddress: deployments[i].deployedAddress, codeHash: deployments[i].codeHash});
         }
         return out;
     }

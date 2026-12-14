@@ -20,7 +20,10 @@ import {perNetworkCloneNetworks} from "../../abstract/PerNetworkCloneDeploys.sol
 /// @title LibRainDeployCloneOnChainChecksCheckDependenciesTest
 /// @notice `checkDependencies` requires what a suite deploys on a network among that network's dependencies only.
 contract LibRainDeployCloneOnChainChecksCheckDependenciesTest is Test {
-    function externalCheckDependencies(EncodableDeploySuite memory suiteEncoded, string memory network, uint256 chainId) external pure {
+    function externalCheckDependencies(EncodableDeploySuite memory suiteEncoded, string memory network, uint256 chainId)
+        external
+        pure
+    {
         DeploySuite memory suite = suiteEncoded.lazy();
         LibRainDeployCloneOnChainChecks.checkDependencies(suite, network, chainId);
     }
@@ -56,10 +59,10 @@ contract LibRainDeployCloneOnChainChecksCheckDependenciesTest is Test {
         assertEq(exampleCloneDependencies()[0].deployedAddress, exampleCloneFactory());
         assertEq(exampleCloneDependencies()[1].deployedAddress, exampleCloneImplementation());
 
-        this.externalCheckDependencies(suite, LibRainDeploy.ARBITRUM_ONE, 42161);
+        this.externalCheckDependencies(LibEncodableDeploySuite.encodable(suite), LibRainDeploy.ARBITRUM_ONE, 42161);
         vm.expectRevert(
             abi.encodeWithSelector(LibRainDeployClone.CloneDependencyUndeclared.selector, exampleCloneImplementation())
         );
-        this.externalCheckDependencies(suite, LibRainDeploy.POLYGON, 137);
+        this.externalCheckDependencies(LibEncodableDeploySuite.encodable(suite), LibRainDeploy.POLYGON, 137);
     }
 }

@@ -5,7 +5,11 @@ pragma solidity =0.8.25;
 import {EncodableDeploySuite, LibEncodableDeploySuite} from "../../lib/LibEncodableDeploySuite.sol";
 
 import {Test} from "forge-std-1.17.0/src/Test.sol";
-import {DeployDeclaration, DeploySuite, ExternalDeployment} from "rain-deploy-0.1.60/src/abstract/RainDeploySuitesBase.sol";
+import {
+    DeployDeclaration,
+    DeploySuite,
+    ExternalDeployment
+} from "rain-deploy-0.1.60/src/abstract/RainDeploySuitesBase.sol";
 import {DeployDependency, LibRainDeploy} from "rain-deploy-0.1.60/src/lib/LibRainDeploy.sol";
 import {LibRainDeployDeclaration} from "rain-deploy-0.1.60/src/lib/LibRainDeployDeclaration.sol";
 import {IConfigRegistryV5} from "rain-deploy-0.1.60/src/interface/IConfigRegistryV5.sol";
@@ -50,8 +54,13 @@ contract LibRainDeployCloneMechanismConfigRegistryReadTest is Test {
     /// @return The clone's factory, its implementation and the registry.
     function registryReadingExternalDeployments() internal pure returns (ExternalDeployment[] memory) {
         ExternalDeployment[] memory deployments = new ExternalDeployment[](3);
-        deployments[0] = LibExternalDeployments.at(LibRainDeploy.zoltuAddress(type(MockCloneFactory).creationCode), type(MockCloneFactory).runtimeCode);
-        deployments[1] = LibExternalDeployments.at(LibRainDeploy.zoltuAddress(type(MockRegistryReadingCloneable).creationCode), type(MockRegistryReadingCloneable).runtimeCode);
+        deployments[0] = LibExternalDeployments.at(
+            LibRainDeploy.zoltuAddress(type(MockCloneFactory).creationCode), type(MockCloneFactory).runtimeCode
+        );
+        deployments[1] = LibExternalDeployments.at(
+            LibRainDeploy.zoltuAddress(type(MockRegistryReadingCloneable).creationCode),
+            type(MockRegistryReadingCloneable).runtimeCode
+        );
         deployments[2] = LibExternalDeployments.at(REGISTRY, CONFIG_REGISTRY_RUNTIME_CODE);
         return deployments;
     }
@@ -93,14 +102,14 @@ contract LibRainDeployCloneMechanismConfigRegistryReadTest is Test {
         DeploySuite memory suite = registryReadingSuite();
 
         uint256 snapshotId = vm.snapshotState();
-        address[] memory deployed = this.externalDeployLocally(suite);
+        address[] memory deployed = this.externalDeployLocally(LibEncodableDeploySuite.encodable(suite));
         assertEq(deployed.length, 1);
         assertEq(deployed[0], suite.storedDeployedAddress);
         assertEq(MockRegistryReadingCloneable(deployed[0]).sValue(), "arbitrum binding");
         assertTrue(vm.revertToStateAndDelete(snapshotId));
 
-        this.externalDeployLocallyOnChain(suite);
-        assertEq(suite.storedDeployedAddress.code, suite.storedRuntimeCode);
+        this.externalDeployLocallyOnChain(LibEncodableDeploySuite.encodable(suite));
+        assertEq(suite.storedDeployedAddress.code, suite.storedRuntimeCode.get());
         assertEq(MockRegistryReadingCloneable(suite.storedDeployedAddress).sValue(), "arbitrum binding");
     }
 }

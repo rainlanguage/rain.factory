@@ -35,7 +35,10 @@ import {LibForeignLineBreaks} from "../../lib/LibForeignLineBreaks.sol";
 contract RainDeployVerifySnapshotBaseClonePerNetworkTest is PerNetworkCloneDeploys, RainDeployVerifySnapshotBase {
     /// @param paths The frozen record paths.
     /// @param releasedEncoded The released suites.
-    function externalCheckFrozenSnapshotsReleased(string[] memory paths, EncodableDeploySuite[] memory releasedEncoded) external view {
+    function externalCheckFrozenSnapshotsReleased(string[] memory paths, EncodableDeploySuite[] memory releasedEncoded)
+        external
+        view
+    {
         DeploySuite[] memory released = LibEncodableDeploySuite.lazy(releasedEncoded);
         checkFrozenSnapshotsReleased(declaration(), paths, released);
     }
@@ -77,7 +80,7 @@ contract RainDeployVerifySnapshotBaseClonePerNetworkTest is PerNetworkCloneDeplo
 
         DeploySuite memory declared =
             LibRainDeployCloneMechanism.cloneSuite(perNetworkCloneRelease(), perNetworkCloneChainIds());
-        assertEq(release.mechanismData, declared.mechanismData);
+        assertEq(release.mechanismData.get(), declared.mechanismData.get());
         assertEq(
             addresses[0],
             LibRainDeployCloneMechanism.deployedAddress(declaration(), release, PER_NETWORK_CLONE_ARBITRUM_ONE_CHAIN_ID)
@@ -99,7 +102,7 @@ contract RainDeployVerifySnapshotBaseClonePerNetworkTest is PerNetworkCloneDeplo
         release = LibRainDeployCloneMechanism.withPayload(release, abi.encode(clones));
 
         vm.expectRevert(abi.encodeWithSelector(StoredAddressMismatch.selector, release.suite, staled, derived[1]));
-        this.externalCheckInternallyConsistent(release);
+        this.externalCheckInternallyConsistent(LibEncodableDeploySuite.encodable(release));
     }
 
     /// The committed per-network record is accounted for by the release declared from it.
@@ -137,13 +140,13 @@ contract RainDeployVerifySnapshotBaseClonePerNetworkTest is PerNetworkCloneDeplo
             deployedAddress(declaration(), released[0], PER_NETWORK_CLONE_POLYGON_CHAIN_ID),
             "the swapped release derives polygon's address under arbitrum's chain id"
         );
-        this.externalCheckInternallyConsistent(swapped);
+        this.externalCheckInternallyConsistent(LibEncodableDeploySuite.encodable(swapped));
 
         DeploySuite[] memory swappedReleased = new DeploySuite[](1);
         swappedReleased[0] = swapped;
         string[] memory paths = recordPaths();
         vm.expectRevert(abi.encodeWithSelector(FrozenSnapshotNotReleased.selector, paths[0]));
-        this.externalCheckFrozenSnapshotsReleased(paths, swappedReleased);
+        this.externalCheckFrozenSnapshotsReleased(paths, LibEncodableDeploySuite.encodable(swappedReleased));
     }
 
     /// Two copies of the per-network record against one release is a record outnumbering its

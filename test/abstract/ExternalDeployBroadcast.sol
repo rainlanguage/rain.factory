@@ -22,10 +22,11 @@ abstract contract ExternalDeployBroadcast is ExternalDeploySuites, RainDeployBro
     /// @param deployerPrivateKey The key to broadcast as.
     /// @return Where the suite is on each network.
     /// @return The fork each network was deployed on.
-    function externalBroadcastSuite(EncodableDeploySuite memory suite, string[] memory networks, uint256 deployerPrivateKey)
-        external
-        returns (address[] memory, uint256[] memory)
-    {
+    function externalBroadcastSuite(
+        EncodableDeploySuite memory suite,
+        string[] memory networks,
+        uint256 deployerPrivateKey
+    ) external returns (address[] memory, uint256[] memory) {
         return broadcastSuite(declaration(), suite.lazy(), networks, deployerPrivateKey);
     }
 

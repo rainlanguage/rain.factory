@@ -34,6 +34,7 @@ import {LocalForkVm} from "../../concrete/LocalForkVm.sol";
 import {LibExtendedNetworksFixture} from "../../lib/LibExtendedNetworksFixture.sol";
 import {LibExternalDeployments} from "../../lib/LibExternalDeployments.sol";
 import {exampleCloneExternalDeployments} from "../../abstract/ExampleCloneDeploys.sol";
+import {LibEncodableDeploySuite} from "../../lib/LibEncodableDeploySuite.sol";
 
 /// @dev An admin Polygon was never broadcast with.
 address constant MOVED_POLYGON_ADMIN = address(0xC4c4c4C4C4c4C4c4c4C4c4c4c4c4c4C4c4c4c4C4);
@@ -125,7 +126,7 @@ contract RainDeployVerifyChainClonePerNetworkExtendedTest is
     /// @return Where it is on each network.
     function externalCheckOnLocalForks() external returns (address[] memory) {
         DeployDeclaration memory d = declaration();
-        return this.externalBroadcastLocally(d.released[0], d.networks);
+        return this.externalBroadcastLocally(LibEncodableDeploySuite.encodable(d.released[0]), d.networks);
     }
 
     /// Unfrozen, Polygon is refused as unrecorded before any fork while the release's clone is live at its broadcast
@@ -146,7 +147,7 @@ contract RainDeployVerifyChainClonePerNetworkExtendedTest is
     function externalCheckPolygonOnLocalForks() external {
         string[] memory networks = new string[](1);
         networks[0] = LibRainDeploy.POLYGON;
-        this.externalBroadcastLocally(declaration().released[0], networks);
+        this.externalBroadcastLocally(LibEncodableDeploySuite.encodable(declaration().released[0]), networks);
     }
 
     /// Unfrozen, Polygon is refused as unrecorded even when a dependency is missing there: what the network lacks is a
@@ -155,7 +156,7 @@ contract RainDeployVerifyChainClonePerNetworkExtendedTest is
         sFirstNetworkOnly = true;
         DeploySuite memory release = declaration().released[0];
         assertGt(release.dependencies.length, 0);
-        vm.etch(release.dependencies[0].dependency.deployedAddress, hex"");
+        vm.etch(release.dependencies.get()[0].dependency.deployedAddress, hex"");
         vm.expectRevert(
             abi.encodeWithSelector(
                 UnrecordedOnNetwork.selector, "per-network-clone@0_0_1", PER_NETWORK_CLONE_POLYGON_CHAIN_ID

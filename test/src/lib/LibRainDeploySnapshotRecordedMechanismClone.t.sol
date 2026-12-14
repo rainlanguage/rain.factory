@@ -122,26 +122,26 @@ contract LibRainDeploySnapshotRecordedMechanismCloneTest is Test {
 
         assertEq(suites[0].suite, "mock-cloneable@0_0_1");
         assertEq(mechanismOf(d, suites[0]).id, ZOLTU_MECHANISM_ID);
-        assertEq(suites[0].mechanismData, LibRainDeployZoltuMechanism.mechanismData());
+        assertEq(suites[0].mechanismData.get(), LibRainDeployZoltuMechanism.mechanismData());
         assertEq(suites[0].storedDeployedAddress, ZOLTU_DEPLOYED_ADDRESS);
         assertEq(suites[0].storedDeployedAddress, LibRainDeploy.zoltuAddress(type(MockCloneable).creationCode));
         assertEq(suites[0].storedBytecodeHash, ZOLTU_BYTECODE_HASH);
 
         assertEq(suites[1].suite, "mock-cloneable@0_0_2");
         assertEq(mechanismOf(d, suites[1]).id, CLONE_MECHANISM);
-        assertEq(suites[1].mechanismData, abi.encode(CLONE_MECHANISM, CLONE_MECHANISM_DATA));
+        assertEq(suites[1].mechanismData.get(), abi.encode(CLONE_MECHANISM, CLONE_MECHANISM_DATA));
         assertEq(suites[1].storedDeployedAddress, CLONE_DEPLOYED_ADDRESS);
         assertEq(suites[1].storedBytecodeHash, CLONE_BYTECODE_HASH);
 
         assertEq(suites[2].suite, "mock-cloneable@0_0_3");
         assertEq(mechanismOf(d, suites[2]).id, CLONE_PER_NETWORK_MECHANISM);
-        assertEq(suites[2].mechanismData, abi.encode(CLONE_PER_NETWORK_MECHANISM, PER_NETWORK_MECHANISM_DATA));
+        assertEq(suites[2].mechanismData.get(), abi.encode(CLONE_PER_NETWORK_MECHANISM, PER_NETWORK_MECHANISM_DATA));
         assertEq(suites[2].storedDeployedAddress, address(0));
         assertEq(suites[2].storedBytecodeHash, PER_NETWORK_BYTECODE_HASH);
 
         for (uint256 i = 0; i < suites.length; i++) {
             assertEq(suites[i].artifactPath, CLONE_ARTIFACT_PATH);
-            assertEq(keccak256(suites[i].storedRuntimeCode), suites[i].storedBytecodeHash);
+            assertEq(keccak256(suites[i].storedRuntimeCode.get()), suites[i].storedBytecodeHash);
         }
         assertEq(mechanismOf(d, suites[0]).deployedAddress(d, suites[0], 1), suites[0].storedDeployedAddress);
         assertEq(mechanismOf(d, suites[1]).deployedAddress(d, suites[1], 1), suites[1].storedDeployedAddress);

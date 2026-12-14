@@ -23,7 +23,10 @@ import {
 contract RainDeployVerifySnapshotBaseCloneTest is ExampleCloneDeploys, RainDeployVerifySnapshotBase {
     /// @param paths The frozen record paths.
     /// @param releasedEncoded The released suites.
-    function externalCheckFrozenSnapshotsReleased(string[] memory paths, EncodableDeploySuite[] memory releasedEncoded) external view {
+    function externalCheckFrozenSnapshotsReleased(string[] memory paths, EncodableDeploySuite[] memory releasedEncoded)
+        external
+        view
+    {
         DeploySuite[] memory released = LibEncodableDeploySuite.lazy(releasedEncoded);
         checkFrozenSnapshotsReleased(declaration(), paths, released);
     }
@@ -34,7 +37,7 @@ contract RainDeployVerifySnapshotBaseCloneTest is ExampleCloneDeploys, RainDeplo
         DeployDeclaration memory d = declaration();
         DeploySuite memory release = d.released[0];
         assertEq(release.storedDeployedAddress, deployedAddresses(d, release)[0]);
-        assertNotEq(release.storedDeployedAddress, LibRainDeploy.zoltuAddress(release.creationCode));
+        assertNotEq(release.storedDeployedAddress, LibRainDeploy.zoltuAddress(release.creationCode.get()));
         assertEq(
             release.storedDeployedAddress,
             LibRainDeployCloneMechanism.cloneSuite(exampleCloneRelease(), new uint256[](0)).storedDeployedAddress

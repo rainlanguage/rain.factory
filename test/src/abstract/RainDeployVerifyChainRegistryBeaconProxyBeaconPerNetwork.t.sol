@@ -3,6 +3,7 @@
 pragma solidity =0.8.25;
 
 import {EncodableDeploySuite, LibEncodableDeploySuite} from "../../lib/LibEncodableDeploySuite.sol";
+import {LibLazyBytes} from "rain-deploy-0.1.60/src/lib/LibLazyBytes.sol";
 
 import {UpgradeableBeacon} from "@openzeppelin-contracts-5.7.0/proxy/beacon/UpgradeableBeacon.sol";
 import {
@@ -105,7 +106,10 @@ contract RainDeployVerifyChainRegistryBeaconProxyBeaconPerNetworkTest is RainDep
         );
     }
 
-    function externalProxySuite(RegistryBeaconProxyParams memory params) external returns (EncodableDeploySuite memory) {
+    function externalProxySuite(RegistryBeaconProxyParams memory params)
+        external
+        returns (EncodableDeploySuite memory)
+    {
         return LibEncodableDeploySuite.encodable(proxySuite(params));
     }
 
@@ -122,7 +126,7 @@ contract RainDeployVerifyChainRegistryBeaconProxyBeaconPerNetworkTest is RainDep
         string[] memory target = new string[](1);
         target[0] = network;
         suite.networks = target;
-        this.externalBroadcastLocally(suite, target);
+        this.externalBroadcastLocally(LibEncodableDeploySuite.encodable(suite), target);
     }
 
     /// On each chain, from the same state: the name bound to that chain's beacon, the proxy simulated locally on that
@@ -148,7 +152,7 @@ contract RainDeployVerifyChainRegistryBeaconProxyBeaconPerNetworkTest is RainDep
             assertTrue(vm.revertToState(state));
             bindOn(params, configs[i], onNetwork.beacon);
             vm.etch(proxy, deployed);
-            this.externalCheckOnLocalForks(suite, configs[i].name);
+            this.externalCheckOnLocalForks(LibEncodableDeploySuite.encodable(suite), configs[i].name);
             assertTrue(vm.revertToState(state));
         }
     }
@@ -183,7 +187,7 @@ contract RainDeployVerifyChainRegistryBeaconProxyBeaconPerNetworkTest is RainDep
         uint256 state = vm.snapshotState();
         for (uint256 i = 0; i < names.length; i++) {
             liveOn(params, suite, i, params.beaconPerNetwork[i].beacon);
-            this.externalCheckOnLocalForks(suite, names[i]);
+            this.externalCheckOnLocalForks(LibEncodableDeploySuite.encodable(suite), names[i]);
             assertTrue(vm.revertToState(state));
         }
     }
@@ -209,7 +213,7 @@ contract RainDeployVerifyChainRegistryBeaconProxyBeaconPerNetworkTest is RainDep
                         params.beaconPerNetwork[j].proxyCodeHash
                     )
                 );
-                this.externalCheckOnLocalForks(suite, names[i]);
+                this.externalCheckOnLocalForks(LibEncodableDeploySuite.encodable(suite), names[i]);
                 assertTrue(vm.revertToState(state));
             }
         }
@@ -227,7 +231,7 @@ contract RainDeployVerifyChainRegistryBeaconProxyBeaconPerNetworkTest is RainDep
                 params.beaconPerNetwork[2].beacon
             )
         );
-        this.externalCheckOnLocalForks(suite, LibRainDeploy.BASE);
+        this.externalCheckOnLocalForks(LibEncodableDeploySuite.encodable(suite), LibRainDeploy.BASE);
     }
 
     function testOneSuiteOverThreeChainsIsRefusedOnAChainWhoseBeaconCodeChanged() external {
@@ -245,7 +249,7 @@ contract RainDeployVerifyChainRegistryBeaconProxyBeaconPerNetworkTest is RainDep
                 keccak256(type(UpgradeableBeacon).runtimeCode)
             )
         );
-        this.externalCheckOnLocalForks(suite, LibRainDeploy.BASE);
+        this.externalCheckOnLocalForks(LibEncodableDeploySuite.encodable(suite), LibRainDeploy.BASE);
     }
 
     function testOneSuiteOverThreeChainsIsRefusedOnAChainWhoseBeaconHasNoCode() external {
@@ -263,7 +267,7 @@ contract RainDeployVerifyChainRegistryBeaconProxyBeaconPerNetworkTest is RainDep
                 beacon.codehash
             )
         );
-        this.externalCheckOnLocalForks(suite, LibRainDeploy.POLYGON);
+        this.externalCheckOnLocalForks(LibEncodableDeploySuite.encodable(suite), LibRainDeploy.POLYGON);
     }
 
     function testOneSuiteOverThreeChainsIsRefusedOnAChainItDoesNotList() external {
@@ -279,7 +283,7 @@ contract RainDeployVerifyChainRegistryBeaconProxyBeaconPerNetworkTest is RainDep
                 LibRainDeployRegistryBeaconProxy.RegistryBeaconProxyNoBeaconOnNetwork.selector, uint256(8453)
             )
         );
-        this.externalCheckOnLocalForks(suite, LibRainDeploy.BASE);
+        this.externalCheckOnLocalForks(LibEncodableDeploySuite.encodable(suite), LibRainDeploy.BASE);
     }
 
     function testOneSuiteOverThreeChainsIsRefusedOnAChainItListsTwice() external {
@@ -297,13 +301,13 @@ contract RainDeployVerifyChainRegistryBeaconProxyBeaconPerNetworkTest is RainDep
             )
         );
         this.externalProxySuite(params);
-        suite.mechanismData = abi.encode(REGISTRY_BEACON_PROXY_MECHANISM, abi.encode(params));
+        suite.mechanismData = LibLazyBytes.inlined(abi.encode(REGISTRY_BEACON_PROXY_MECHANISM, abi.encode(params)));
         liveOn(params, suite, 1, four[1].beacon);
         vm.expectRevert(
             abi.encodeWithSelector(
                 LibRainDeployRegistryBeaconProxy.RegistryBeaconProxyBeaconListedTwice.selector, uint256(8453)
             )
         );
-        this.externalCheckOnLocalForks(suite, LibRainDeploy.BASE);
+        this.externalCheckOnLocalForks(LibEncodableDeploySuite.encodable(suite), LibRainDeploy.BASE);
     }
 }

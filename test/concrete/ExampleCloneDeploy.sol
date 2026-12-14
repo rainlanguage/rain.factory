@@ -15,7 +15,9 @@ import {ChainBeacon} from "../../src/lib/LibRainDeployBeacon.sol";
 import {LibRainDeployCloneMechanism} from "../../src/lib/LibRainDeployCloneMechanism.sol";
 import {LibExternalDeployments} from "../lib/LibExternalDeployments.sol";
 import {
-    EncodableDeploySuite, EncodableExternalDeployment, LibEncodableDeploySuite
+    EncodableDeploySuite,
+    EncodableExternalDeployment,
+    LibEncodableDeploySuite
 } from "../lib/LibEncodableDeploySuite.sol";
 
 /// @title ExampleCloneDeploy
