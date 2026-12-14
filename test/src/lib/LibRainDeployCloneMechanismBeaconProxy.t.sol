@@ -73,7 +73,7 @@ contract LibRainDeployCloneMechanismBeaconProxyTest is Test {
     /// Declares `deployed`, with the code it holds now, as an external deployment here and of `sDeploy`.
     /// @return `deployed`.
     function declareExternal(address deployed) internal returns (address) {
-        DeployDependency memory deployment = LibExternalDeployments.deployedNow(deployed);
+        EncodableExternalDeployment memory deployment = LibExternalDeployments.deployedNow(deployed);
         sExternalDeployments.push(deployment);
         sDeploy.addExternalDeployment(deployment);
         return deployed;
@@ -268,7 +268,7 @@ contract LibRainDeployCloneMechanismBeaconProxyTest is Test {
         }
         assertEq(deployed[0].code, suite.storedRuntimeCode.get());
         address beacon = abi.decode(LibRainDeployCloneMechanism.payload(suite), (CloneParams)).implementation;
-        assertEq(beacon.code, suite.dependencies.get()[1].dependency.runtimeCode);
+        assertEq(keccak256(beacon.code), suite.dependencies.get()[1].dependency.codeHash);
         assertEq(vm.load(deployed[0], ERC1967Utils.BEACON_SLOT), bytes32(uint256(uint160(beacon))), "beacon slot");
     }
 

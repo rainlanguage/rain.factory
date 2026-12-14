@@ -261,7 +261,7 @@ contract LibRainDeployCloneMechanismDependencyClosureTest is Test {
         for (uint256 i = 0; i < d.externalDeployments.length; i++) {
             externals[i] = d.externalDeployments[i];
         }
-        externals[d.externalDeployments.length] = LibExternalDeployments.at(polygonOnly().deployedAddress, polygonOnly().runtimeCode);
+        externals[d.externalDeployments.length] = polygonOnly();
         d.externalDeployments = externals;
         return d;
     }

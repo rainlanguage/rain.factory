@@ -124,7 +124,7 @@ contract LibRainDeployCloneMechanismBroadcastTest is ZoltuDeployOrAdopt {
     function zoltuSuite(address recordedAddress) internal pure returns (DeploySuite memory) {
         return DeploySuite({
             suite: "zoltu",
-            creationCode: type(MockCloneable).creationCode,
+            creationCode: LibLazyBytes.inlined(type(MockCloneable).creationCode),
             storedDeployedAddress: recordedAddress,
             storedBytecodeHash: bytes32(0),
             storedRuntimeCode: LibLazyBytes.empty(),
