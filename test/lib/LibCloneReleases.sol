@@ -57,8 +57,8 @@ library LibCloneReleases {
             constantPrefix: "",
             suite: suite.suite,
             artifactPath: suite.artifactPath,
-            dependencies: suite.dependencies,
-            mechanismData: suite.mechanismData,
+            dependencies: suite.dependencies.get(),
+            mechanismData: suite.mechanismData.get(),
             unanchorableReason: CLONE_UNANCHORABLE_REASON
         });
     }

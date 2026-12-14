@@ -4,7 +4,7 @@ pragma solidity ^0.8.25;
 
 import {Vm} from "forge-std-1.17.0/src/Vm.sol";
 import {RainDeployBroadcast} from "rain-deploy-0.1.60/src/abstract/RainDeployBroadcast.sol";
-import {DeploySuite} from "rain-deploy-0.1.60/src/abstract/RainDeploySuitesBase.sol";
+import {EncodableDeploySuite} from "../lib/LibEncodableDeploySuite.sol";
 import {LocalForkVm} from "../concrete/LocalForkVm.sol";
 
 /// @title LocalForkBroadcast
@@ -17,11 +17,11 @@ abstract contract LocalForkBroadcast is RainDeployBroadcast {
     /// @param suite The suite to broadcast.
     /// @param networks The networks to broadcast to.
     /// @return Where the suite is on each network.
-    function externalBroadcastLocally(DeploySuite memory suite, string[] memory networks)
+    function externalBroadcastLocally(EncodableDeploySuite memory suite, string[] memory networks)
         external
         returns (address[] memory)
     {
-        (address[] memory deployed,) = deployAndBroadcast(declaration(), Vm(address(sForkVm)), networks, 1, suite);
+        (address[] memory deployed,) = deployAndBroadcast(declaration(), Vm(address(sForkVm)), networks, 1, suite.lazy());
         return deployed;
     }
 }

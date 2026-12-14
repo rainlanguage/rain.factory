@@ -37,15 +37,12 @@ contract RainDeployVerifyChainRegistryBeaconProxyTest is PerNetworkCloneBeaconVe
     /// `RainDeployVerifyChainBeaconProxyTest` does, plus a factory and a registry binding the beacon.
     function setUp() external {
         DeploySuite memory release = released()[0];
-        for (uint256 i = 0; i < release.dependencies.length; i++) {
-            vm.etch(release.dependencies[i].dependency.deployedAddress, release.dependencies[i].dependency.runtimeCode);
-            vm.makePersistent(release.dependencies[i].dependency.deployedAddress);
-        }
+        LibExternalDeployments.etch(vm, declaration(), release.dependencies.get());
         address[] memory addresses = new address[](2);
         addresses[0] = perNetworkCloneReleaseAddress(PER_NETWORK_CLONE_ARBITRUM_ONE_CHAIN_ID);
         addresses[1] = perNetworkCloneReleaseAddress(PER_NETWORK_CLONE_POLYGON_CHAIN_ID);
         for (uint256 i = 0; i < addresses.length; i++) {
-            vm.etch(addresses[i], release.storedRuntimeCode);
+            vm.etch(addresses[i], release.storedRuntimeCode.get());
             vm.makePersistent(addresses[i]);
         }
         RegistryBeaconProxyParams memory params =

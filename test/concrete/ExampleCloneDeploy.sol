@@ -14,12 +14,13 @@ import {DeployDependency} from "rain-deploy-0.1.60/src/lib/LibRainDeploy.sol";
 import {ChainBeacon} from "../../src/lib/LibRainDeployBeacon.sol";
 import {LibRainDeployCloneMechanism} from "../../src/lib/LibRainDeployCloneMechanism.sol";
 import {LibExternalDeployments} from "../lib/LibExternalDeployments.sol";
+import {EncodableExternalDeployment} from "../lib/LibEncodableDeploySuite.sol";
 
 /// @title ExampleCloneDeploy
 /// @notice The example clone declaration as a broadcast script, with no mechanism override and its broadcast exposed,
 /// also declaring each external deployment, release and beacon its caller adds.
 contract ExampleCloneDeploy is ExampleCloneDeploys, ExternalDeployBroadcast {
-    DeployDependency[] internal sExternalDeployments;
+    EncodableExternalDeployment[] internal sExternalDeployments;
 
     /// The caller's added releases, abi-encoded, empty for none.
     bytes internal sReleased;
@@ -28,7 +29,7 @@ contract ExampleCloneDeploy is ExampleCloneDeploys, ExternalDeployBroadcast {
     bytes internal sBeacons;
 
     /// Declares `deployment` an external deployment of every later `declaration()`.
-    function addExternalDeployment(DeployDependency memory deployment) external {
+    function addExternalDeployment(EncodableExternalDeployment memory deployment) external {
         sExternalDeployments.push(deployment);
     }
 

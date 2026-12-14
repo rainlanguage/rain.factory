@@ -46,12 +46,13 @@ import {
 } from "../../abstract/PerNetworkCloneDeploys.sol";
 import {LibBeaconProxyTest} from "../../lib/LibBeaconProxyTest.sol";
 import {LibExternalDeployments} from "../../lib/LibExternalDeployments.sol";
+import {EncodableExternalDeployment} from "../../lib/LibEncodableDeploySuite.sol";
 
 /// @title LibRainDeployCloneSnapshotBeaconProxyTest
 /// @notice The beacon proxy record marker: what the writer emits, how `recordedMechanism` reads it,
 /// and the released lib entries it produces; and the chain id each per-network address is written under.
 contract LibRainDeployCloneSnapshotBeaconProxyTest is Test, RainDeploySuitesBase {
-    DeployDependency[] internal sExternalDeployments;
+    EncodableExternalDeployment[] internal sExternalDeployments;
 
     function declaration() internal view override returns (DeployDeclaration memory) {
         DeployDeclaration memory d = perNetworkCloneLayers();

@@ -4,7 +4,7 @@ pragma solidity ^0.8.25;
 
 import {RainDeployBroadcast} from "rain-deploy-0.1.60/src/abstract/RainDeployBroadcast.sol";
 import {ExternalDeploySuites} from "./ExternalDeploySuites.sol";
-import {DeploySuite} from "rain-deploy-0.1.60/src/abstract/RainDeploySuitesBase.sol";
+import {EncodableDeploySuite} from "../lib/LibEncodableDeploySuite.sol";
 import {LibRainDeploy} from "rain-deploy-0.1.60/src/lib/LibRainDeploy.sol";
 import {MockOriginOwned} from "../concrete/MockOriginOwned.sol";
 import {Vm} from "forge-std-1.17.0/src/Vm.sol";
@@ -22,11 +22,11 @@ abstract contract ExternalDeployBroadcast is ExternalDeploySuites, RainDeployBro
     /// @param deployerPrivateKey The key to broadcast as.
     /// @return Where the suite is on each network.
     /// @return The fork each network was deployed on.
-    function externalBroadcastSuite(DeploySuite memory suite, string[] memory networks, uint256 deployerPrivateKey)
+    function externalBroadcastSuite(EncodableDeploySuite memory suite, string[] memory networks, uint256 deployerPrivateKey)
         external
         returns (address[] memory, uint256[] memory)
     {
-        return broadcastSuite(declaration(), suite, networks, deployerPrivateKey);
+        return broadcastSuite(declaration(), suite.lazy(), networks, deployerPrivateKey);
     }
 
     /// @param forkVm The Vm to fork and broadcast with.
@@ -37,11 +37,11 @@ abstract contract ExternalDeployBroadcast is ExternalDeploySuites, RainDeployBro
     /// @return The fork each network was deployed on.
     function externalBroadcastSuite(
         Vm forkVm,
-        DeploySuite memory suite,
+        EncodableDeploySuite memory suite,
         string[] memory networks,
         uint256 deployerPrivateKey
     ) external returns (address[] memory, uint256[] memory) {
-        return broadcastSuite(declaration(), forkVm, suite, networks, deployerPrivateKey);
+        return broadcastSuite(declaration(), forkVm, suite.lazy(), networks, deployerPrivateKey);
     }
 
     /// `checkSeatsNoDeployKey` on a fresh fork of each of `networks`.
@@ -51,14 +51,14 @@ abstract contract ExternalDeployBroadcast is ExternalDeploySuites, RainDeployBro
     /// @param deployer The deploy key's address.
     function externalCheckSeatsNoDeployKey(
         Vm forkVm,
-        DeploySuite memory suite,
+        EncodableDeploySuite memory suite,
         string[] memory networks,
         address deployer
     ) external {
         checkSeatsNoDeployKey(
             declaration(),
             forkVm,
-            suite,
+            suite.lazy(),
             LibRainDeploy.declaredNetworkConfigs(networks),
             LibRainDeploy.createForks(forkVm, networks),
             deployer
@@ -72,14 +72,14 @@ abstract contract ExternalDeployBroadcast is ExternalDeploySuites, RainDeployBro
     /// @return The origin of a contract this deploy creates once the check returns.
     function externalCheckSeatsNoDeployKeyThenOrigin(
         Vm forkVm,
-        DeploySuite memory suite,
+        EncodableDeploySuite memory suite,
         string[] memory networks,
         address deployer
     ) external returns (address) {
         checkSeatsNoDeployKey(
             declaration(),
             forkVm,
-            suite,
+            suite.lazy(),
             LibRainDeploy.declaredNetworkConfigs(networks),
             LibRainDeploy.createForks(forkVm, networks),
             deployer
@@ -97,8 +97,8 @@ abstract contract ExternalDeployBroadcast is ExternalDeploySuites, RainDeployBro
         Vm forkVm,
         string[] memory networks,
         uint256 deployerPrivateKey,
-        DeploySuite memory frozen
+        EncodableDeploySuite memory frozen
     ) external returns (address[] memory, uint256[] memory) {
-        return deployAndBroadcast(declaration(), forkVm, networks, deployerPrivateKey, frozen);
+        return deployAndBroadcast(declaration(), forkVm, networks, deployerPrivateKey, frozen.lazy());
     }
 }

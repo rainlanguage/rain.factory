@@ -48,6 +48,7 @@ import {MockDeployable} from "../../concrete/MockDeployable.sol";
 import {LocalForkVm} from "../../concrete/LocalForkVm.sol";
 import {
     exampleCloneDependencies,
+    exampleCloneExternalDeployments,
     exampleCloneFactory,
     exampleCloneImplementation
 } from "../../abstract/ExampleCloneDeploys.sol";

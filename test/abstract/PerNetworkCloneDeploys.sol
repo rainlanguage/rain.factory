@@ -29,7 +29,7 @@ import {
 import {ChainDeploy} from "../../src/lib/LibRainDeployExtendedNetworks.sol";
 import {LibRainDeploy, NetworkDependency} from "rain-deploy-0.1.60/src/lib/LibRainDeploy.sol";
 import {
-    exampleCloneDependencies,
+    exampleCloneExternalDeployments,
     exampleCloneFactory,
     exampleCloneImplementation,
     exampleCloneNetworkDependencies
@@ -152,15 +152,18 @@ function perNetworkCloneReleaseAddresses() pure returns (address[] memory) {
 
 /// Etches a release's dependencies, and its runtime code at each of `addresses`, persistent across forks.
 /// @param vm The cheatcodes.
+/// @param d The declaration whose external deployments hold the dependencies' code.
 /// @param release The release.
 /// @param addresses Where its clone is live.
-function etchPerNetworkCloneRelease(Vm vm, DeploySuite memory release, address[] memory addresses) {
-    for (uint256 i = 0; i < release.dependencies.length; i++) {
-        vm.etch(release.dependencies[i].dependency.deployedAddress, release.dependencies[i].dependency.runtimeCode);
-        vm.makePersistent(release.dependencies[i].dependency.deployedAddress);
-    }
+function etchPerNetworkCloneRelease(
+    Vm vm,
+    DeployDeclaration memory d,
+    DeploySuite memory release,
+    address[] memory addresses
+) {
+    LibExternalDeployments.etch(vm, d, release.dependencies.get());
     for (uint256 i = 0; i < addresses.length; i++) {
-        vm.etch(addresses[i], release.storedRuntimeCode);
+        vm.etch(addresses[i], release.storedRuntimeCode.get());
         vm.makePersistent(addresses[i]);
     }
 }

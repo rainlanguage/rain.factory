@@ -33,7 +33,7 @@ contract RainDeployVerifyChainClonePerNetworkUnrecordedUpgradedTest is
     /// Puts the release's dependencies, and its clone at the release's address for each network, on
     /// every fork.
     function setUp() external {
-        etchPerNetworkCloneRelease(vm, declaration().released[0], perNetworkCloneReleaseAddresses());
+        etchPerNetworkCloneRelease(vm, declaration(), declaration().released[0], perNetworkCloneReleaseAddresses());
     }
 
     /// Broadcasts the first of `suites` to every declared network on local forks.

@@ -11,6 +11,7 @@ import {LibRainDeployCloneMechanism} from "../../src/lib/LibRainDeployCloneMecha
 import {ExternalDeployBroadcast} from "../abstract/ExternalDeployBroadcast.sol";
 import {LibCloneReleases} from "../lib/LibCloneReleases.sol";
 import {LibExternalDeployments} from "../lib/LibExternalDeployments.sol";
+import {EncodableExternalDeployment} from "../lib/LibEncodableDeploySuite.sol";
 import {MockCloneFactory} from "./MockCloneFactory.sol";
 import {MockOriginOwnedCloneable} from "./MockOriginOwnedCloneable.sol";
 
@@ -65,10 +66,10 @@ function originOwnedCloneDeploys() pure returns (CloneDeploy[] memory) {
 /// @notice A per-network clone repo on Arbitrum One and Base whose release's Base clone seats the deploy key,
 /// with `broadcastSuite` exposed, also declaring each external deployment its caller adds.
 contract OriginOwnedCloneDeploy is ExternalDeployBroadcast {
-    DeployDependency[] internal sExternalDeployments;
+    EncodableExternalDeployment[] internal sExternalDeployments;
 
     /// Declares `deployment` an external deployment of every later `declaration()`.
-    function addExternalDeployment(DeployDependency memory deployment) external {
+    function addExternalDeployment(EncodableExternalDeployment memory deployment) external {
         sExternalDeployments.push(deployment);
     }
 

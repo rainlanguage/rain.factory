@@ -37,7 +37,7 @@ contract RainDeployVerifyChainClonePerNetworkUndeclaredTest is
     /// fork.
     function setUp() external {
         DeployDeclaration memory d = declaration();
-        etchPerNetworkCloneRelease(vm, d.released[0], deployedAddresses(d, d.released[0]));
+        etchPerNetworkCloneRelease(vm, d, d.released[0], deployedAddresses(d, d.released[0]));
     }
 
     function declaration()

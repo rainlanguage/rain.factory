@@ -33,7 +33,7 @@ import {LocalForkBroadcast} from "../../abstract/LocalForkBroadcast.sol";
 import {LocalForkVm} from "../../concrete/LocalForkVm.sol";
 import {LibExtendedNetworksFixture} from "../../lib/LibExtendedNetworksFixture.sol";
 import {LibExternalDeployments} from "../../lib/LibExternalDeployments.sol";
-import {exampleCloneDependencies} from "../../abstract/ExampleCloneDeploys.sol";
+import {exampleCloneExternalDeployments} from "../../abstract/ExampleCloneDeploys.sol";
 
 /// @dev An admin Polygon was never broadcast with.
 address constant MOVED_POLYGON_ADMIN = address(0xC4c4c4C4C4c4C4c4c4C4c4c4c4c4c4C4c4c4c4C4);
@@ -117,7 +117,7 @@ contract RainDeployVerifyChainClonePerNetworkExtendedTest is
 
     /// Puts the release's dependencies, and its clone at its original address on each network, on every fork.
     function setUp() external {
-        etchPerNetworkCloneRelease(vm, declaration().released[0], perNetworkCloneReleaseAddresses());
+        etchPerNetworkCloneRelease(vm, declaration(), declaration().released[0], perNetworkCloneReleaseAddresses());
         sFrozenAddress = perNetworkCloneReleaseAddress(PER_NETWORK_CLONE_POLYGON_CHAIN_ID);
     }
 

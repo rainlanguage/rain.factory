@@ -15,8 +15,9 @@ import {BeaconState, ChainBeacon} from "../../src/lib/LibRainDeployBeacon.sol";
 import {LibRainDeployCloneMechanism} from "../../src/lib/LibRainDeployCloneMechanism.sol";
 import {LibCloneReleases} from "../lib/LibCloneReleases.sol";
 import {LibExternalDeployments} from "../lib/LibExternalDeployments.sol";
+import {EncodableExternalDeployment} from "../lib/LibEncodableDeploySuite.sol";
 import {LocalForkBroadcast} from "./LocalForkBroadcast.sol";
-import {exampleCloneDependencies} from "./ExampleCloneDeploys.sol";
+import {exampleCloneExternalDeployments} from "./ExampleCloneDeploys.sol";
 import {
     PER_NETWORK_CLONE_POLYGON_CHAIN_ID,
     perNetworkCloneDeploys,
@@ -38,7 +39,7 @@ abstract contract PerNetworkCloneBeaconVerifyChain is RainDeployVerifyChain, Loc
     bool internal sBeaconBySuite;
 
     /// The external deployments a test adds beside the example clone's factory and implementation.
-    DeployDependency[] internal sExternalDeployments;
+    EncodableExternalDeployment[] internal sExternalDeployments;
 
     /// @return The root the clone layer reads extended networks records under.
     function extendedNetworksRoot() internal view virtual returns (string memory) {

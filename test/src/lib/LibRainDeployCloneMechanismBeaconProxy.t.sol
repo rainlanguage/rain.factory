@@ -45,6 +45,7 @@ import {
 } from "../../abstract/PerNetworkCloneDeploys.sol";
 import {LibBeaconProxyTest} from "../../lib/LibBeaconProxyTest.sol";
 import {LibExternalDeployments} from "../../lib/LibExternalDeployments.sol";
+import {EncodableExternalDeployment} from "../../lib/LibEncodableDeploySuite.sol";
 import {LibLocalDeployContexts} from "../../lib/LibLocalDeployContexts.sol";
 import {LibNetworkDependencies} from "../../lib/LibNetworkDependencies.sol";
 
@@ -58,7 +59,7 @@ contract LibRainDeployCloneMechanismBeaconProxyTest is Test {
 
     ExampleCloneDeploy internal sDeploy;
 
-    DeployDependency[] internal sExternalDeployments;
+    EncodableExternalDeployment[] internal sExternalDeployments;
 
     function setUp() external {
         sDeploy = new ExampleCloneDeploy();

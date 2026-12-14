@@ -6,12 +6,14 @@ import {UpgradeableBeacon} from "@openzeppelin-contracts-5.7.0/proxy/beacon/Upgr
 import {
     DeployDeclaration,
     DeployDependency,
+    ExternalDeployment,
     DeploySuite,
     RainDeploySuitesBase
 } from "rain-deploy-0.1.60/src/abstract/RainDeploySuitesBase.sol";
 import {RainDeployVerifyBase} from "rain-deploy-0.1.60/src/abstract/RainDeployVerifyBase.sol";
 import {LibRainDeployDeclaration} from "rain-deploy-0.1.60/src/lib/LibRainDeployDeclaration.sol";
 import {LibRainDeployZoltuMechanism} from "rain-deploy-0.1.60/src/lib/LibRainDeployZoltuMechanism.sol";
+import {LibLazyBytes} from "rain-deploy-0.1.60/src/lib/LibLazyBytes.sol";
 import {BeaconState, BeaconTransition, ChainBeacon, DeployBeacon} from "../../src/lib/LibRainDeployBeacon.sol";
 import {LibRainDeployCloneMechanism} from "../../src/lib/LibRainDeployCloneMechanism.sol";
 import {LibRainDeploy, NetworkDependency, SupportedNetwork} from "rain-deploy-0.1.60/src/lib/LibRainDeploy.sol";
@@ -68,17 +70,17 @@ abstract contract BeaconVerifyFixture is RainDeployVerifyBase {
         LibRainDeployZoltuMechanism.extend(d);
         LibRainDeployCloneMechanism.extend(d);
         LibRainDeployCloneMechanism.setBeacons(d, beacons());
-        LibExternalDeployments.add(d, externalDependencies());
+        LibExternalDeployments.add(d, externalDeployments());
         LibRainDeployDeclaration.addReleased(d, releasedSuites());
         return d;
     }
 
     /// @return `DEPENDENCY` then `BEACON_DEPENDENCY`, which no suite deploys.
-    function externalDependencies() internal pure returns (DeployDependency[] memory) {
-        DeployDependency[] memory dependencies = new DeployDependency[](2);
-        dependencies[0] = DeployDependency({deployedAddress: DEPENDENCY, runtimeCode: DEPENDENCY_CODE});
-        dependencies[1] = DeployDependency({deployedAddress: BEACON_DEPENDENCY, runtimeCode: BEACON_DEPENDENCY_CODE});
-        return dependencies;
+    function externalDeployments() internal pure returns (ExternalDeployment[] memory) {
+        ExternalDeployment[] memory deployments = new ExternalDeployment[](2);
+        deployments[0] = LibExternalDeployments.at(DEPENDENCY, DEPENDENCY_CODE);
+        deployments[1] = LibExternalDeployments.at(BEACON_DEPENDENCY, BEACON_DEPENDENCY_CODE);
+        return deployments;
     }
 
     /// @return `dependency` on every supported network.
@@ -98,7 +100,7 @@ abstract contract BeaconVerifyFixture is RainDeployVerifyBase {
             "test/concrete/MockDeployableV2.sol:MockDeployableV2"
         );
         released[0].dependencies =
-            everywhere(DeployDependency({deployedAddress: DEPENDENCY, runtimeCode: DEPENDENCY_CODE}));
+            LibLazyBytes.inlined(everywhere(DeployDependency({deployedAddress: DEPENDENCY, codeHash: keccak256(DEPENDENCY_CODE)})));
         released[1] = LibBeaconTest.zoltuSuite(
             "beacon-upgrade@0_0_1",
             type(MockDeployable).creationCode,
@@ -109,7 +111,9 @@ abstract contract BeaconVerifyFixture is RainDeployVerifyBase {
             "beacon@0_0_1", LibRainDeploy.zoltuAddress(type(MockDeployableV2).creationCode), OWNER
         );
         released[2].dependencies =
-            everywhere(DeployDependency({deployedAddress: BEACON_DEPENDENCY, runtimeCode: BEACON_DEPENDENCY_CODE}));
+            LibLazyBytes.inlined(
+                everywhere(DeployDependency({deployedAddress: BEACON_DEPENDENCY, codeHash: keccak256(BEACON_DEPENDENCY_CODE)}))
+            );
         return released;
     }
 
@@ -118,7 +122,7 @@ abstract contract BeaconVerifyFixture is RainDeployVerifyBase {
         return LibBeaconTest.beaconSuite(
             "beacon@0_0_1", LibRainDeploy.zoltuAddress(type(MockDeployableV2).creationCode), OWNER
         )
-        .creationCode;
+        .creationCode.get();
     }
 
     /// @return The beacons the clone layer of `declaration()` resolves through.
