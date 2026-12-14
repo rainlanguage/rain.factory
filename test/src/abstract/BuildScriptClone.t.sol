@@ -65,11 +65,11 @@ contract BuildScriptCloneTest is Test {
         }
     }
 
-    /// The released-suites lib entry of a tagged record's `mechanismData`: the record's constant verbatim.
+    /// The released-suites lib `mechanismData` table row of a tagged record: the record's constant verbatim.
     /// @param prefix The record's constant prefix.
-    /// @return The entry.
+    /// @return The row.
     function mechanismDataEntry(string memory prefix) internal pure returns (string memory) {
-        return string.concat("mechanismData: ", prefix, "_MECHANISM_DATA,");
+        return string.concat("return ", prefix, "_MECHANISM_DATA;");
     }
 
     /// PROPERTY: `cutRelease()` freezes the regenerated clone snapshot as the committed clone record and releases it

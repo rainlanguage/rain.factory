@@ -243,20 +243,19 @@ contract LibRainDeployCloneSnapshotTest is Test, RainDeploySuitesBase {
         "    BYTECODE_HASH as PerNetworkClone_0_0_1_BYTECODE_HASH,\n"
         "    CREATION_CODE as PerNetworkClone_0_0_1_CREATION_CODE,\n"
         "    RUNTIME_CODE as PerNetworkClone_0_0_1_RUNTIME_CODE,\n"
-        "    DEPENDENCIES as PerNetworkClone_0_0_1_DEPENDENCIES,\n"
+        "    DEPENDENCY_HASHES as PerNetworkClone_0_0_1_DEPENDENCY_HASHES,\n"
         "    MECHANISM_DATA as PerNetworkClone_0_0_1_MECHANISM_DATA\n" "} from \"./0_0_1/PerNetworkClone.sol\";\n\n";
 
     /// The entry a per-network clone release contributes.
     string constant EXPECTED_PER_NETWORK_ENTRY = "        suites[0] = DeploySuite({\n"
-        "            suite: \"per-network-clone@0_0_1\",\n"
-        "            creationCode: PerNetworkClone_0_0_1_CREATION_CODE,\n"
+        "            suite: \"per-network-clone@0_0_1\",\n" "            creationCode: LazyBytes(creationCode, 0),\n"
         "            storedDeployedAddress: address(0),\n"
         "            storedBytecodeHash: PerNetworkClone_0_0_1_BYTECODE_HASH,\n"
-        "            storedRuntimeCode: PerNetworkClone_0_0_1_RUNTIME_CODE,\n"
+        "            storedRuntimeCode: LazyBytes(runtimeCode, 0),\n"
         "            artifactPath: \"rain-factory/EIP1167Clone.sol:EIP1167Clone\",\n"
-        "            dependencies: LibRainDeploy.decodedDependencies(PerNetworkClone_0_0_1_DEPENDENCIES),\n"
-        "            mechanismData: PerNetworkClone_0_0_1_MECHANISM_DATA,\n" "            networks: networks,\n"
-        "            describedByMeta: \"\"\n" "        });\n";
+        "            dependencies: LazyDependencies(dependencies, 0),\n"
+        "            mechanismData: LazyBytes(mechanismData, 0),\n" "            networks: networks,\n"
+        "            describedByMeta: LibLazyBytes.empty()\n" "        });\n";
 
     /// The committed `per-network-clone` record's path, as `frozenSnapshotPaths` spells it.
     /// @return The one record file.
@@ -305,7 +304,7 @@ contract LibRainDeployCloneSnapshotTest is Test, RainDeploySuitesBase {
         );
     }
 
-    /// A per-network clone release's entry stores no address and carries the record's `MECHANISM_DATA`, the shape of
+    /// A per-network clone release's entry stores no address and reads its fields through the lazy tables, the shape of
     /// `perNetworkCloneReleased()`.
     function testReleasedSuiteEntryOfAPerNetworkCloneRelease() external view {
         assertEq(
@@ -356,7 +355,8 @@ contract LibRainDeployCloneSnapshotTest is Test, RainDeploySuitesBase {
             emitted,
             string.concat(
                 generatedFilePrefix(),
-                "import {DeployDependency, DeploySuite, LibRainDeploy, NetworkDependency} from \"",
+                "import {\n    DeployDependency,\n    DeploySuite,\n    LazyBytes,\n    LazyDependencies,\n",
+                "    LazyKeyOutOfRange,\n    LibLazyBytes,\n    LibRainDeploy,\n    NetworkDependency\n} from \"",
                 LibRainDeploySnapshot.derivedSuitesImportPath(vm),
                 "\";\n",
                 "import {CLONE_PER_NETWORK_MECHANISM} from \"../lib/LibRainDeployCloneMechanism.sol\";\n\n",
@@ -372,6 +372,15 @@ contract LibRainDeployCloneSnapshotTest is Test, RainDeploySuitesBase {
             )
         );
         assertTrue(vm.contains(emitted, EXPECTED_PER_NETWORK_ENTRY));
+        assertTrue(vm.contains(emitted, "        if (i == 0) return PerNetworkClone_0_0_1_CREATION_CODE;\n"));
+        assertTrue(vm.contains(emitted, "        if (i == 0) return PerNetworkClone_0_0_1_RUNTIME_CODE;\n"));
+        assertTrue(
+            vm.contains(
+                emitted,
+                "        if (i == 0) return LibRainDeploy.decodedDependencyHashes(PerNetworkClone_0_0_1_DEPENDENCY_HASHES);\n"
+            )
+        );
+        assertTrue(vm.contains(emitted, "        if (i == 0) return PerNetworkClone_0_0_1_MECHANISM_DATA;\n"));
         assertFalse(vm.contains(emitted, "DEPLOYED_ADDRESS"));
     }
 
