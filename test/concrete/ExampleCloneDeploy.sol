@@ -14,7 +14,9 @@ import {DeployDependency} from "rain-deploy-0.1.60/src/lib/LibRainDeploy.sol";
 import {ChainBeacon} from "../../src/lib/LibRainDeployBeacon.sol";
 import {LibRainDeployCloneMechanism} from "../../src/lib/LibRainDeployCloneMechanism.sol";
 import {LibExternalDeployments} from "../lib/LibExternalDeployments.sol";
-import {EncodableDeploySuite, EncodableExternalDeployment} from "../lib/LibEncodableDeploySuite.sol";
+import {
+    EncodableDeploySuite, EncodableExternalDeployment, LibEncodableDeploySuite
+} from "../lib/LibEncodableDeploySuite.sol";
 
 /// @title ExampleCloneDeploy
 /// @notice The example clone declaration as a broadcast script, with no mechanism override and its broadcast exposed,

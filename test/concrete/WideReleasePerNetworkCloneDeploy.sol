@@ -7,7 +7,7 @@ import {LibRainDeploy} from "rain-deploy-0.1.60/src/lib/LibRainDeploy.sol";
 import {LibRainDeployDeclaration} from "rain-deploy-0.1.60/src/lib/LibRainDeployDeclaration.sol";
 import {LibRainDeployZoltuMechanism} from "rain-deploy-0.1.60/src/lib/LibRainDeployZoltuMechanism.sol";
 import {LibRainDeployCloneMechanism} from "../../src/lib/LibRainDeployCloneMechanism.sol";
-import {exampleCloneDependencies} from "../abstract/ExampleCloneDeploys.sol";
+import {exampleCloneExternalDeployments} from "../abstract/ExampleCloneDeploys.sol";
 import {ExternalDeployBroadcast} from "../abstract/ExternalDeployBroadcast.sol";
 import {perNetworkCloneNetworks, perNetworkCloneReleased} from "../abstract/PerNetworkCloneDeploys.sol";
 import {LibExternalDeployments} from "../lib/LibExternalDeployments.sol";
@@ -24,7 +24,7 @@ contract WideReleasePerNetworkCloneDeploy is ExternalDeployBroadcast {
         LibRainDeployDeclaration.setNetworks(d, networks);
         LibRainDeployZoltuMechanism.extend(d);
         LibRainDeployCloneMechanism.extend(d);
-        LibExternalDeployments.add(d, exampleCloneDependencies());
+        LibExternalDeployments.add(d, exampleCloneExternalDeployments());
         DeploySuite[] memory released = perNetworkCloneReleased();
         released[0].networks = perNetworkCloneNetworks();
         LibRainDeployDeclaration.addReleased(d, released);

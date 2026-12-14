@@ -14,6 +14,7 @@ import {
 } from "./PerNetworkCloneDeploys.sol";
 import {PerNetworkCloneBeaconVerifyChain} from "./PerNetworkCloneBeaconVerifyChain.sol";
 import {LibExternalDeployments} from "../lib/LibExternalDeployments.sol";
+import {LibEncodableDeploySuite} from "../lib/LibEncodableDeploySuite.sol";
 
 /// @title RainDeployVerifyChainBeaconPerNetworkCloneTestBase
 /// @notice The per-network clone beacon tests, run over each per-network clone release fixture.
@@ -47,7 +48,7 @@ abstract contract RainDeployVerifyChainBeaconPerNetworkCloneTestBase is PerNetwo
                 arbitrumAddress
             )
         );
-        this.externalBroadcastLocally(declaration().released[0], declaration().networks);
+        this.externalBroadcastLocally(LibEncodableDeploySuite.encodable(declaration().released[0]), declaration().networks);
     }
 
     /// External wrapper for `resolveBeacon` over the declared beacon on one network.

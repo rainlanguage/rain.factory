@@ -4,11 +4,7 @@ pragma solidity =0.8.25;
 
 import {EncodableDeploySuite, LibEncodableDeploySuite} from "../../lib/LibEncodableDeploySuite.sol";
 
-import {
-    DeployDeclaration,
-    DeployDependency,
-    DeploySuite
-} from "rain-deploy-0.1.60/src/abstract/RainDeploySuitesBase.sol";
+import {DeployDeclaration, DeployDependency, DeploySuite, ExternalDeployment} from "rain-deploy-0.1.60/src/abstract/RainDeploySuitesBase.sol";
 import {NoDerivedDeployment} from "rain-deploy-0.1.60/src/abstract/RainDeployVerifyBase.sol";
 import {DerivedDeploy, LibRainDeploy, SupportedNetwork} from "rain-deploy-0.1.60/src/lib/LibRainDeploy.sol";
 import {LibRainDeployDeclaration} from "rain-deploy-0.1.60/src/lib/LibRainDeployDeclaration.sol";
@@ -46,15 +42,17 @@ contract LibRainDeployBeaconResolutionChainGatedPerNetworkCloneTest is BeaconVer
         return chainGatedSuite(chainGatedClones(abi.encode(uint256(8453))));
     }
 
-    function chainGatedDependencies() internal pure returns (DeployDependency[] memory) {
+    function chainGatedExternalDeployments() internal pure returns (ExternalDeployment[] memory) {
         CloneNetworks memory clones = chainGatedClones("");
-        DeployDependency[] memory dependencies = new DeployDependency[](2);
-        dependencies[0] =
-            DeployDependency({deployedAddress: clones.factory, codeHash: keccak256(type(MockCloneFactory).runtimeCode)});
-        dependencies[1] = DeployDependency({
-            deployedAddress: clones.implementation, codeHash: keccak256(type(MockChainGatedCloneable).runtimeCode)
-        });
-        return dependencies;
+        ExternalDeployment[] memory deployments = new ExternalDeployment[](2);
+        deployments[0] = LibExternalDeployments.at(clones.factory, type(MockCloneFactory).runtimeCode);
+        deployments[1] = LibExternalDeployments.at(clones.implementation, type(MockChainGatedCloneable).runtimeCode);
+        return deployments;
+    }
+
+    /// `chainGatedExternalDeployments` as dependencies.
+    function chainGatedDependencies() internal pure returns (DeployDependency[] memory) {
+        return LibExternalDeployments.dependencies(chainGatedExternalDeployments());
     }
 
     function chainGatedSuite(CloneNetworks memory clones) internal pure returns (DeploySuite memory) {
@@ -88,7 +86,7 @@ contract LibRainDeployBeaconResolutionChainGatedPerNetworkCloneTest is BeaconVer
 
     function declaration() internal view override returns (DeployDeclaration memory) {
         DeployDeclaration memory d = super.declaration();
-        LibExternalDeployments.add(d, chainGatedDependencies());
+        LibExternalDeployments.add(d, chainGatedExternalDeployments());
         return d;
     }
 

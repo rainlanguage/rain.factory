@@ -557,7 +557,7 @@ contract LibRainDeployCloneSnapshotBeaconProxyTest is Test, RainDeploySuitesBase
         ];
         for (uint256 i = 0; i < tags.length; i++) {
             assertEq(
-                LibRainDeployDeclaration.mechanismById(d, tags[i], "").releasedImport(d, ""),
+                d.mechanisms[LibRainDeployDeclaration.mechanismIndexById(d, tags[i], "")].releasedImport(d, ""),
                 string.concat("import {", names[i], "} from \"../lib/LibRainDeployCloneMechanism.sol\";\n")
             );
         }

@@ -14,7 +14,7 @@ import {ExtendedNetworksDeclaration, LibRainDeployCloneMechanism} from "../../sr
 import {ChainDeploy} from "../../src/lib/LibRainDeployExtendedNetworks.sol";
 import {LibCloneReleases} from "../lib/LibCloneReleases.sol";
 import {LibExternalDeployments} from "../lib/LibExternalDeployments.sol";
-import {exampleCloneDependencies} from "../abstract/ExampleCloneDeploys.sol";
+import {exampleCloneExternalDeployments} from "../abstract/ExampleCloneDeploys.sol";
 import {
     PER_NETWORK_CLONE_RECORD_CONTRACT,
     perNetworkCloneChainIds,
@@ -67,7 +67,7 @@ contract PerNetworkCloneBuildScriptHarness is BuildScript {
         LibRainDeployCloneMechanism.extend(d);
         LibRainDeployCloneMechanism.setExtendedNetworksRoot(d, sRoot);
         LibRainDeployCloneMechanism.setExtendedNetworks(d, extended());
-        LibExternalDeployments.add(d, exampleCloneDependencies());
+        LibExternalDeployments.add(d, exampleCloneExternalDeployments());
         LibRainDeployDeclaration.addReleased(d, released());
         return d;
     }

@@ -4,11 +4,7 @@ pragma solidity =0.8.25;
 
 import {CLONE_PER_NETWORK_MECHANISM} from "../../../src/lib/LibRainDeployCloneMechanism.sol";
 import {LibRainDeployBeaconDeclarationChecks} from "../../../src/lib/LibRainDeployBeaconDeclarationChecks.sol";
-import {
-    DeployDeclaration,
-    DeployDependency,
-    DeploySuite
-} from "rain-deploy-0.1.60/src/abstract/RainDeploySuitesBase.sol";
+import {DeployDeclaration, DeployDependency, DeploySuite, ExternalDeployment} from "rain-deploy-0.1.60/src/abstract/RainDeploySuitesBase.sol";
 import {ChainBeacon} from "../../../src/lib/LibRainDeployBeacon.sol";
 import {CLONE_ARTIFACT_PATH, CloneNetworks, LibRainDeployClone} from "../../../src/lib/LibRainDeployClone.sol";
 import {ChainDeploy} from "../../../src/lib/LibRainDeployExtendedNetworks.sol";
@@ -27,21 +23,20 @@ contract RainDeployVerifyBaseBeaconPerNetworkCloneSeatedTest is BeaconVerifyFixt
 
     function declaration() internal view override returns (DeployDeclaration memory) {
         DeployDeclaration memory d = super.declaration();
-        LibExternalDeployments.add(d, chainRefusingDependencies());
+        LibExternalDeployments.add(d, chainRefusingExternalDeployments());
         return d;
     }
 
+    function chainRefusingExternalDeployments() internal pure returns (ExternalDeployment[] memory) {
+        ExternalDeployment[] memory deployments = new ExternalDeployment[](2);
+        deployments[0] = LibExternalDeployments.at(LibRainDeploy.zoltuAddress(type(MockCloneFactory).creationCode), type(MockCloneFactory).runtimeCode);
+        deployments[1] = LibExternalDeployments.at(LibRainDeploy.zoltuAddress(type(MockChainRefusingCloneable).creationCode), type(MockChainRefusingCloneable).runtimeCode);
+        return deployments;
+    }
+
+    /// `chainRefusingExternalDeployments` as dependencies.
     function chainRefusingDependencies() internal pure returns (DeployDependency[] memory) {
-        DeployDependency[] memory dependencies = new DeployDependency[](2);
-        dependencies[0] = DeployDependency({
-            deployedAddress: LibRainDeploy.zoltuAddress(type(MockCloneFactory).creationCode),
-            codeHash: keccak256(type(MockCloneFactory).runtimeCode)
-        });
-        dependencies[1] = DeployDependency({
-            deployedAddress: LibRainDeploy.zoltuAddress(type(MockChainRefusingCloneable).creationCode),
-            codeHash: keccak256(type(MockChainRefusingCloneable).runtimeCode)
-        });
-        return dependencies;
+        return LibExternalDeployments.dependencies(chainRefusingExternalDeployments());
     }
 
     /// @inheritdoc BeaconVerifyFixture

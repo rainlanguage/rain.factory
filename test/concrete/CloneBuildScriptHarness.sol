@@ -16,7 +16,7 @@ import {LibCloneReleases} from "../lib/LibCloneReleases.sol";
 import {LibExternalDeployments} from "../lib/LibExternalDeployments.sol";
 import {
     EXAMPLE_CLONE_RECORD_CONTRACT,
-    exampleCloneDependencies,
+    exampleCloneExternalDeployments,
     exampleCloneDeploys,
     exampleCloneRelease,
     exampleCloneReleased
@@ -52,7 +52,7 @@ contract CloneBuildScriptHarness is BuildScript {
         LibRainDeployCloneMechanism.extend(d);
         LibRainDeployCloneMechanism.setExtendedNetworksRoot(d, sRoot);
         LibRainDeployCloneMechanism.setExtendedNetworks(d, extended);
-        LibExternalDeployments.add(d, exampleCloneDependencies());
+        LibExternalDeployments.add(d, exampleCloneExternalDeployments());
         LibRainDeployDeclaration.addReleased(d, exampleCloneReleased());
         return d;
     }

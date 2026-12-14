@@ -350,7 +350,7 @@ contract LibRainDeployCloneSnapshotRegistryBeaconProxyTest is Test, RainDeploySu
     function testTheRegistryBeaconProxyReleasedImportNamesItsOwnTag() external view {
         DeployDeclaration memory d = declaration();
         assertEq(
-            LibRainDeployDeclaration.mechanismById(d, REGISTRY_BEACON_PROXY_MECHANISM, "").releasedImport(d, ""),
+            d.mechanisms[LibRainDeployDeclaration.mechanismIndexById(d, REGISTRY_BEACON_PROXY_MECHANISM, "")].releasedImport(d, ""),
             "import {REGISTRY_BEACON_PROXY_MECHANISM} from \"../lib/LibRainDeployCloneMechanism.sol\";\n"
         );
         assertEq(

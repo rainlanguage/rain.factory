@@ -45,7 +45,7 @@ import {
 } from "../../abstract/PerNetworkCloneDeploys.sol";
 import {LibBeaconProxyTest} from "../../lib/LibBeaconProxyTest.sol";
 import {LibExternalDeployments} from "../../lib/LibExternalDeployments.sol";
-import {EncodableExternalDeployment} from "../../lib/LibEncodableDeploySuite.sol";
+import {EncodableDeploySuite, EncodableExternalDeployment, LibEncodableDeploySuite} from "../../lib/LibEncodableDeploySuite.sol";
 import {LibLocalDeployContexts} from "../../lib/LibLocalDeployContexts.sol";
 import {LibNetworkDependencies} from "../../lib/LibNetworkDependencies.sol";
 

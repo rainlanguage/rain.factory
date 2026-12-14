@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: Copyright (c) 2020 Rain Open Source Software Ltd
 pragma solidity ^0.8.25;
 
-import {DeployDeclaration, RainDeploySuitesBase} from "rain-deploy-0.1.60/src/abstract/RainDeploySuitesBase.sol";
+import {DeployDeclaration, ExternalDeployment, RainDeploySuitesBase} from "rain-deploy-0.1.60/src/abstract/RainDeploySuitesBase.sol";
 import {LibRainDeployDeclaration} from "rain-deploy-0.1.60/src/lib/LibRainDeployDeclaration.sol";
 import {LibCloneReleases} from "../lib/LibCloneReleases.sol";
 import {CloneDeploy, CloneParams, LibRainDeployClone} from "../../src/lib/LibRainDeployClone.sol";
@@ -10,6 +10,7 @@ import {DeployDependency, LibRainDeploy} from "rain-deploy-0.1.60/src/lib/LibRai
 import {MockCloneFactory} from "../concrete/MockCloneFactory.sol";
 import {MockCloneableV2} from "../concrete/MockCloneableV2.sol";
 import {perNetworkCloneInitData, perNetworkCloneLayers, perNetworkCloneReleased} from "./PerNetworkCloneDeploys.sol";
+import {LibExternalDeployments} from "../lib/LibExternalDeployments.sol";
 
 /// The factory the upgraded release clones through.
 /// @return The factory address.
@@ -25,14 +26,16 @@ function upgradedCloneImplementation() pure returns (address) {
 
 /// The upgraded release's dependencies.
 /// @return The dependencies.
+function upgradedCloneExternalDeployments() pure returns (ExternalDeployment[] memory) {
+    ExternalDeployment[] memory deployments = new ExternalDeployment[](2);
+    deployments[0] = LibExternalDeployments.at(upgradedCloneFactory(), type(MockCloneFactory).runtimeCode);
+    deployments[1] = LibExternalDeployments.at(upgradedCloneImplementation(), type(MockCloneableV2).runtimeCode);
+    return deployments;
+}
+
+/// `upgradedCloneExternalDeployments` as dependencies.
 function upgradedCloneDependencies() pure returns (DeployDependency[] memory) {
-    DeployDependency[] memory dependencies = new DeployDependency[](2);
-    dependencies[0] =
-        DeployDependency({deployedAddress: upgradedCloneFactory(), codeHash: keccak256(type(MockCloneFactory).runtimeCode)});
-    dependencies[1] = DeployDependency({
-        deployedAddress: upgradedCloneImplementation(), codeHash: keccak256(type(MockCloneableV2).runtimeCode)
-    });
-    return dependencies;
+    return LibExternalDeployments.dependencies(upgradedCloneExternalDeployments());
 }
 
 /// The `per-network-clone` release after it moved to the upgraded factory and implementation,

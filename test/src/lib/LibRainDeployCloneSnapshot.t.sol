@@ -5,13 +5,7 @@ pragma solidity =0.8.25;
 import {EncodableDeploySuite, LibEncodableDeploySuite} from "../../lib/LibEncodableDeploySuite.sol";
 
 import {Test} from "forge-std-1.17.0/src/Test.sol";
-import {
-    DeployDeclaration,
-    DeployDependency,
-    DeploySuite,
-    RainDeploySuitesBase,
-    SnapshotFile
-} from "rain-deploy-0.1.60/src/abstract/RainDeploySuitesBase.sol";
+import {DeployDeclaration, DeployDependency, DeploySuite, ExternalDeployment, RainDeploySuitesBase, SnapshotFile} from "rain-deploy-0.1.60/src/abstract/RainDeploySuitesBase.sol";
 import {RAIN_COPYRIGHT_TEXT, RAIN_SPDX_LICENSE_IDENTIFIER} from "rain-sol-codegen-0.1.39/src/lib/LibCodeGen.sol";
 import {LibRainDeploy} from "rain-deploy-0.1.60/src/lib/LibRainDeploy.sol";
 import {DeploySuiteIndex, LibRainDeployDeclaration} from "rain-deploy-0.1.60/src/lib/LibRainDeployDeclaration.sol";
@@ -62,7 +56,7 @@ contract LibRainDeployCloneSnapshotTest is Test, RainDeploySuitesBase {
 
     function declaration() internal view override returns (DeployDeclaration memory) {
         DeployDeclaration memory d = perNetworkCloneLayers();
-        DeployDependency[] memory implementation = new DeployDependency[](1);
+        ExternalDeployment[] memory implementation = new ExternalDeployment[](1);
         implementation[0] = snapshotDeletingImplementation();
         LibExternalDeployments.add(d, implementation);
         return d;
@@ -407,11 +401,10 @@ contract LibRainDeployCloneSnapshotTest is Test, RainDeploySuitesBase {
     }
 
     /// @return An implementation whose initialization deletes every state snapshot.
-    function snapshotDeletingImplementation() internal pure returns (DeployDependency memory) {
-        return DeployDependency({
-            deployedAddress: LibRainDeploy.zoltuAddress(type(MockSnapshotDeletingCloneable).creationCode),
-            codeHash: keccak256(type(MockSnapshotDeletingCloneable).runtimeCode)
-        });
+    function snapshotDeletingImplementation() internal pure returns (ExternalDeployment memory) {
+        return LibExternalDeployments.at(
+            LibRainDeploy.zoltuAddress(type(MockSnapshotDeletingCloneable).creationCode), type(MockSnapshotDeletingCloneable).runtimeCode
+        );
     }
 
     /// @return A per-network clone on Arbitrum One of `snapshotDeletingImplementation()`.
@@ -426,7 +419,9 @@ contract LibRainDeployCloneSnapshotTest is Test, RainDeploySuitesBase {
         DeployDependency[] memory dependencies = new DeployDependency[](2);
         dependencies[0] =
             DeployDependency({deployedAddress: clones.factory, codeHash: keccak256(type(MockCloneFactory).runtimeCode)});
-        dependencies[1] = snapshotDeletingImplementation();
+        ExternalDeployment memory implementation = snapshotDeletingImplementation();
+        dependencies[1] =
+            DeployDependency({deployedAddress: implementation.deployedAddress, codeHash: implementation.codeHash});
         string[] memory networks = new string[](1);
         networks[0] = LibRainDeploy.ARBITRUM_ONE;
         bytes memory runtimeCode = LibRainDeployClone.cloneRuntimeCode(clones.implementation);

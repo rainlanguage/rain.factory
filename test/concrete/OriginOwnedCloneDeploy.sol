@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: Copyright (c) 2020 Rain Open Source Software Ltd
 pragma solidity =0.8.25;
 
-import {DeployDeclaration} from "rain-deploy-0.1.60/src/abstract/RainDeploySuitesBase.sol";
+import {DeployDeclaration, ExternalDeployment} from "rain-deploy-0.1.60/src/abstract/RainDeploySuitesBase.sol";
 import {DeployDependency, LibRainDeploy} from "rain-deploy-0.1.60/src/lib/LibRainDeploy.sol";
 import {LibRainDeployDeclaration} from "rain-deploy-0.1.60/src/lib/LibRainDeployDeclaration.sol";
 import {LibRainDeployZoltuMechanism} from "rain-deploy-0.1.60/src/lib/LibRainDeployZoltuMechanism.sol";
@@ -15,18 +15,29 @@ import {EncodableExternalDeployment} from "../lib/LibEncodableDeploySuite.sol";
 import {MockCloneFactory} from "./MockCloneFactory.sol";
 import {MockOriginOwnedCloneable} from "./MockOriginOwnedCloneable.sol";
 
+/// The `origin-owned-clone` factory and implementation, with the runtime code each MUST hold.
+/// @return The factory, then the implementation.
+function originOwnedCloneExternalDeployments() pure returns (ExternalDeployment[] memory) {
+    ExternalDeployment[] memory deployments = new ExternalDeployment[](2);
+    deployments[0] = LibExternalDeployments.at(
+        LibRainDeploy.zoltuAddress(type(MockCloneFactory).creationCode), type(MockCloneFactory).runtimeCode
+    );
+    deployments[1] = LibExternalDeployments.at(
+        LibRainDeploy.zoltuAddress(type(MockOriginOwnedCloneable).creationCode),
+        type(MockOriginOwnedCloneable).runtimeCode
+    );
+    return deployments;
+}
+
 /// The `origin-owned-clone` factory and implementation, each a declared dependency.
 /// @return The factory.
 /// @return The implementation.
 /// @return The factory and the implementation as dependencies, in that order.
 function originOwnedCloneSetup() pure returns (address, address, DeployDependency[] memory) {
-    address factory = LibRainDeploy.zoltuAddress(type(MockCloneFactory).creationCode);
-    address implementation = LibRainDeploy.zoltuAddress(type(MockOriginOwnedCloneable).creationCode);
-    DeployDependency[] memory dependencies = new DeployDependency[](2);
-    dependencies[0] = DeployDependency({deployedAddress: factory, codeHash: keccak256(type(MockCloneFactory).runtimeCode)});
-    dependencies[1] =
-        DeployDependency({deployedAddress: implementation, codeHash: keccak256(type(MockOriginOwnedCloneable).runtimeCode)});
-    return (factory, implementation, dependencies);
+    ExternalDeployment[] memory deployments = originOwnedCloneExternalDeployments();
+    return (
+        deployments[0].deployedAddress, deployments[1].deployedAddress, LibExternalDeployments.dependencies(deployments)
+    );
 }
 
 /// The init data of the `origin-owned-clone` release: Base's clone seats its initialization's origin, every
@@ -79,8 +90,7 @@ contract OriginOwnedCloneDeploy is ExternalDeployBroadcast {
         LibRainDeployDeclaration.setNetworks(d, originOwnedCloneNetworks());
         LibRainDeployZoltuMechanism.extend(d);
         LibRainDeployCloneMechanism.extend(d);
-        (,, DeployDependency[] memory dependencies) = originOwnedCloneSetup();
-        LibExternalDeployments.add(d, dependencies);
+        LibExternalDeployments.add(d, originOwnedCloneExternalDeployments());
         LibExternalDeployments.add(d, sExternalDeployments);
         LibCloneReleases.addClones(d, originOwnedCloneDeploys());
         return d;

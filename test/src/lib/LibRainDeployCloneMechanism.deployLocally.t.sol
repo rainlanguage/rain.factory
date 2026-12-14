@@ -5,11 +5,7 @@ pragma solidity =0.8.25;
 import {EncodableDeploySuite, LibEncodableDeploySuite} from "../../lib/LibEncodableDeploySuite.sol";
 
 import {Test} from "forge-std-1.17.0/src/Test.sol";
-import {
-    DeployDeclaration,
-    DeployDependency,
-    DeploySuite
-} from "rain-deploy-0.1.60/src/abstract/RainDeploySuitesBase.sol";
+import {DeployDeclaration, DeployDependency, DeploySuite, ExternalDeployment} from "rain-deploy-0.1.60/src/abstract/RainDeploySuitesBase.sol";
 import {LibRainDeploy} from "rain-deploy-0.1.60/src/lib/LibRainDeploy.sol";
 import {LibRainDeployDeclaration} from "rain-deploy-0.1.60/src/lib/LibRainDeployDeclaration.sol";
 import {CLONE_ARTIFACT_PATH, CloneNetworks, LibRainDeployClone} from "../../../src/lib/LibRainDeployClone.sol";
@@ -29,21 +25,20 @@ contract LibRainDeployCloneMechanismDeployLocallyTest is Test {
     function externalDeployLocally(EncodableDeploySuite memory suiteEncoded) external returns (address[] memory) {
         DeploySuite memory suite = suiteEncoded.lazy();
         DeployDeclaration memory d;
-        LibExternalDeployments.add(d, snapshotDeletingDependencies());
+        LibExternalDeployments.add(d, snapshotDeletingExternalDeployments());
         return LibRainDeployCloneMechanism.deployLocally(d, LibRainDeployDeclaration.emptyIndex(), vm, suite);
     }
 
+    function snapshotDeletingExternalDeployments() internal pure returns (ExternalDeployment[] memory) {
+        ExternalDeployment[] memory deployments = new ExternalDeployment[](2);
+        deployments[0] = LibExternalDeployments.at(LibRainDeploy.zoltuAddress(type(MockCloneFactory).creationCode), type(MockCloneFactory).runtimeCode);
+        deployments[1] = LibExternalDeployments.at(LibRainDeploy.zoltuAddress(type(MockSnapshotDeletingCloneable).creationCode), type(MockSnapshotDeletingCloneable).runtimeCode);
+        return deployments;
+    }
+
+    /// `snapshotDeletingExternalDeployments` as dependencies.
     function snapshotDeletingDependencies() internal pure returns (DeployDependency[] memory) {
-        DeployDependency[] memory dependencies = new DeployDependency[](2);
-        dependencies[0] = DeployDependency({
-            deployedAddress: LibRainDeploy.zoltuAddress(type(MockCloneFactory).creationCode),
-            codeHash: keccak256(type(MockCloneFactory).runtimeCode)
-        });
-        dependencies[1] = DeployDependency({
-            deployedAddress: LibRainDeploy.zoltuAddress(type(MockSnapshotDeletingCloneable).creationCode),
-            codeHash: keccak256(type(MockSnapshotDeletingCloneable).runtimeCode)
-        });
-        return dependencies;
+        return LibExternalDeployments.dependencies(snapshotDeletingExternalDeployments());
     }
 
     function sharedSnapshotDeletingSuite() internal pure returns (DeploySuite memory) {

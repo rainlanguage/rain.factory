@@ -58,12 +58,11 @@ contract LibRainDeployCloneMechanismDeployStepLocallyTest is Test {
 
     function handlerOf(DeployDeclaration memory d, DeploySuite memory suite)
         internal
-        pure
+        view
         returns (DeployMechanismHandler memory)
     {
-        return LibRainDeployDeclaration.mechanismById(
-            d, LibRainDeployCloneMechanism.mechanismTag(suite.mechanismData), suite.suite
-        );
+        return d.mechanisms[LibRainDeployDeclaration.mechanismIndexById(d, LibRainDeployCloneMechanism.mechanismTag(suite.mechanismData.get()), suite.suite
+        )];
     }
 
     function externalDeployStep(EncodableDeploySuite memory suiteEncoded) external returns (address) {

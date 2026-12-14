@@ -7,6 +7,8 @@ import {UpgradeableBeacon} from "@openzeppelin-contracts-5.7.0/proxy/beacon/Upgr
 import {ConfigRegistry} from "rain-deploy-0.1.60/src/concrete/ConfigRegistry.sol";
 import {IConfigRegistryV5} from "rain-deploy-0.1.60/src/interface/IConfigRegistryV5.sol";
 import {DeployDependency, LibRainDeploy, NetworkDependency} from "rain-deploy-0.1.60/src/lib/LibRainDeploy.sol";
+import {ExternalDeployment} from "rain-deploy-0.1.60/src/abstract/RainDeploySuitesBase.sol";
+import {LibExternalDeployments} from "./LibExternalDeployments.sol";
 import {TestCloneFactory} from "../../src/test/TestCloneFactory.sol";
 import {
     LibRainDeployRegistryBeaconProxy,
@@ -195,27 +197,37 @@ library LibRegistryBeaconProxyTest {
 
     /// `params`'s factory, registry and each distinct implementation its beacons serve, with the code they hold now.
     /// @param params The factory call.
-    /// @return The dependencies.
-    function dependenciesOf(RegistryBeaconProxyParams memory params) internal view returns (DeployDependency[] memory) {
-        DeployDependency[] memory dependencies = new DeployDependency[](2 + params.beaconPerNetwork.length);
-        dependencies[0] = DeployDependency({deployedAddress: params.factory, codeHash: keccak256(params.factory.code)});
-        dependencies[1] = DeployDependency({deployedAddress: params.registry, codeHash: keccak256(params.registry.code)});
+    /// @return The deployments.
+    function externalDeploymentsOf(RegistryBeaconProxyParams memory params)
+        internal
+        view
+        returns (ExternalDeployment[] memory)
+    {
+        ExternalDeployment[] memory deployments = new ExternalDeployment[](2 + params.beaconPerNetwork.length);
+        deployments[0] = LibExternalDeployments.at(params.factory, params.factory.code);
+        deployments[1] = LibExternalDeployments.at(params.registry, params.registry.code);
         uint256 count = 2;
         for (uint256 i = 0; i < params.beaconPerNetwork.length; i++) {
             address implementation = params.beaconPerNetwork[i].implementation;
             bool seen = false;
             for (uint256 j = 2; j < count; j++) {
-                seen = seen || dependencies[j].deployedAddress == implementation;
+                seen = seen || deployments[j].deployedAddress == implementation;
             }
             if (!seen) {
-                dependencies[count++] =
-                    DeployDependency({deployedAddress: implementation, codeHash: keccak256(implementation.code)});
+                deployments[count++] = LibExternalDeployments.at(implementation, implementation.code);
             }
         }
         assembly ("memory-safe") {
-            mstore(dependencies, count)
+            mstore(deployments, count)
         }
-        return dependencies;
+        return deployments;
+    }
+
+    /// `externalDeploymentsOf(params)` as dependencies.
+    /// @param params The factory call.
+    /// @return The dependencies.
+    function dependenciesOf(RegistryBeaconProxyParams memory params) internal view returns (DeployDependency[] memory) {
+        return LibExternalDeployments.dependencies(externalDeploymentsOf(params));
     }
 
     /// `dependenciesOf(params)` on every supported network.

@@ -80,10 +80,10 @@ contract LibRainDeploySnapshotRecordedMechanismCloneTest is Test {
 
     function mechanismOf(DeployDeclaration memory d, DeploySuite memory suite)
         internal
-        pure
+        view
         returns (DeployMechanismHandler memory)
     {
-        return LibRainDeployDeclaration.mechanismOf(d, suite);
+        return d.mechanisms[LibRainDeployDeclaration.mechanismIndexOf(d, suite)];
     }
 
     /// Each record reads as the mechanism it was cut with, the untagged clone records through `legacyRecordId`.

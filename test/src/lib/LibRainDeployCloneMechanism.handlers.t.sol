@@ -19,8 +19,8 @@ import {LibRainDeployCloneSnapshot} from "../../../src/lib/LibRainDeployCloneSna
 contract LibRainDeployCloneMechanismHandlersTest is Test {
     string constant FACTORY_IMPORT_ROOT = "rain-factory-0.2.5/src/";
 
-    function releasedImportOf(DeployDeclaration memory d, bytes32 id) internal pure returns (string memory) {
-        return LibRainDeployDeclaration.mechanismById(d, id, "").releasedImport(d, "");
+    function releasedImportOf(DeployDeclaration memory d, bytes32 id) internal view returns (string memory) {
+        return d.mechanisms[LibRainDeployDeclaration.mechanismIndexById(d, id, "")].releasedImport(d, "");
     }
 
     function expectedImport(string memory constantName) internal pure returns (string memory) {

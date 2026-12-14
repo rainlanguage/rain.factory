@@ -5,7 +5,7 @@ pragma solidity =0.8.25;
 import {EncodableDeploySuite, LibEncodableDeploySuite} from "../../lib/LibEncodableDeploySuite.sol";
 
 import {Test} from "forge-std-1.17.0/src/Test.sol";
-import {DeployDeclaration, DeploySuite} from "rain-deploy-0.1.60/src/abstract/RainDeploySuitesBase.sol";
+import {DeployDeclaration, DeploySuite, ExternalDeployment} from "rain-deploy-0.1.60/src/abstract/RainDeploySuitesBase.sol";
 import {DeployDependency, LibRainDeploy} from "rain-deploy-0.1.60/src/lib/LibRainDeploy.sol";
 import {LibRainDeployDeclaration} from "rain-deploy-0.1.60/src/lib/LibRainDeployDeclaration.sol";
 import {IConfigRegistryV5} from "rain-deploy-0.1.60/src/interface/IConfigRegistryV5.sol";
@@ -43,23 +43,22 @@ contract LibRainDeployCloneMechanismConfigRegistryReadTest is Test {
 
     function declaration() internal pure returns (DeployDeclaration memory) {
         DeployDeclaration memory d;
-        LibExternalDeployments.add(d, registryReadingDependencies());
+        LibExternalDeployments.add(d, registryReadingExternalDeployments());
         return d;
     }
 
     /// @return The clone's factory, its implementation and the registry.
+    function registryReadingExternalDeployments() internal pure returns (ExternalDeployment[] memory) {
+        ExternalDeployment[] memory deployments = new ExternalDeployment[](3);
+        deployments[0] = LibExternalDeployments.at(LibRainDeploy.zoltuAddress(type(MockCloneFactory).creationCode), type(MockCloneFactory).runtimeCode);
+        deployments[1] = LibExternalDeployments.at(LibRainDeploy.zoltuAddress(type(MockRegistryReadingCloneable).creationCode), type(MockRegistryReadingCloneable).runtimeCode);
+        deployments[2] = LibExternalDeployments.at(REGISTRY, CONFIG_REGISTRY_RUNTIME_CODE);
+        return deployments;
+    }
+
+    /// `registryReadingExternalDeployments` as dependencies.
     function registryReadingDependencies() internal pure returns (DeployDependency[] memory) {
-        DeployDependency[] memory dependencies = new DeployDependency[](3);
-        dependencies[0] = DeployDependency({
-            deployedAddress: LibRainDeploy.zoltuAddress(type(MockCloneFactory).creationCode),
-            codeHash: keccak256(type(MockCloneFactory).runtimeCode)
-        });
-        dependencies[1] = DeployDependency({
-            deployedAddress: LibRainDeploy.zoltuAddress(type(MockRegistryReadingCloneable).creationCode),
-            codeHash: keccak256(type(MockRegistryReadingCloneable).runtimeCode)
-        });
-        dependencies[2] = DeployDependency({deployedAddress: REGISTRY, codeHash: keccak256(CONFIG_REGISTRY_RUNTIME_CODE)});
-        return dependencies;
+        return LibExternalDeployments.dependencies(registryReadingExternalDeployments());
     }
 
     /// A clone of `MockRegistryReadingCloneable` on Arbitrum One reading `NAME` from the deployed `ConfigRegistry`,
