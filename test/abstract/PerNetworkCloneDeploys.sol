@@ -4,6 +4,12 @@ pragma solidity ^0.8.25;
 
 import {LibRainDeployCloneMechanism} from "../../src/lib/LibRainDeployCloneMechanism.sol";
 import {LibRainDeployDeclaration} from "rain-deploy-0.1.60/src/lib/LibRainDeployDeclaration.sol";
+import {
+    LazyBytes,
+    LazyDependencies,
+    LazyKeyOutOfRange,
+    LibLazyBytes
+} from "rain-deploy-0.1.60/src/lib/LibLazyBytes.sol";
 import {LibRainDeployZoltuMechanism} from "rain-deploy-0.1.60/src/lib/LibRainDeployZoltuMechanism.sol";
 import {LibCloneReleases} from "../lib/LibCloneReleases.sol";
 import {LibExternalDeployments} from "../lib/LibExternalDeployments.sol";
@@ -181,15 +187,15 @@ function perNetworkCloneReleased() pure returns (DeploySuite[] memory) {
     DeploySuite[] memory suites = new DeploySuite[](1);
     suites[0] = DeploySuite({
         suite: "per-network-clone@0_0_1",
-        creationCode: PER_NETWORK_CLONE_CREATION_CODE,
+        creationCode: LazyBytes(perNetworkCloneReleasedCreationCode, 0),
         storedDeployedAddress: address(0),
         storedBytecodeHash: PER_NETWORK_CLONE_BYTECODE_HASH,
-        storedRuntimeCode: PER_NETWORK_CLONE_RUNTIME_CODE,
+        storedRuntimeCode: LazyBytes(perNetworkCloneReleasedRuntimeCode, 0),
         artifactPath: CLONE_ARTIFACT_PATH,
-        dependencies: LibRainDeploy.decodedDependencies(PER_NETWORK_CLONE_DEPENDENCIES),
-        mechanismData: PER_NETWORK_CLONE_MECHANISM_DATA,
+        dependencies: LazyDependencies(perNetworkCloneReleasedDependencies, 0),
+        mechanismData: LazyBytes(perNetworkCloneReleasedMechanismData, 0),
         networks: new string[](0),
-        describedByMeta: ""
+        describedByMeta: LibLazyBytes.empty()
     });
     return suites;
 }
@@ -224,4 +230,24 @@ abstract contract PerNetworkCloneDeploys is RainDeploySuitesBase {
         LibCloneReleases.addClones(d, perNetworkCloneDeploys());
         return d;
     }
+}
+
+function perNetworkCloneReleasedCreationCode(uint256 i) pure returns (bytes memory) {
+    if (i == 0) return PER_NETWORK_CLONE_CREATION_CODE;
+    revert LazyKeyOutOfRange(i);
+}
+
+function perNetworkCloneReleasedRuntimeCode(uint256 i) pure returns (bytes memory) {
+    if (i == 0) return PER_NETWORK_CLONE_RUNTIME_CODE;
+    revert LazyKeyOutOfRange(i);
+}
+
+function perNetworkCloneReleasedDependencies(uint256 i) pure returns (NetworkDependency[] memory) {
+    if (i == 0) return LibRainDeploy.decodedDependencies(PER_NETWORK_CLONE_DEPENDENCIES);
+    revert LazyKeyOutOfRange(i);
+}
+
+function perNetworkCloneReleasedMechanismData(uint256 i) pure returns (bytes memory) {
+    if (i == 0) return PER_NETWORK_CLONE_MECHANISM_DATA;
+    revert LazyKeyOutOfRange(i);
 }
