@@ -6,6 +6,7 @@ import {LibRainDeployCloneMechanism} from "../../src/lib/LibRainDeployCloneMecha
 import {
     DeployDeclaration,
     DeploySuite,
+    ExternalDeployment,
     RainDeploySuitesBase
 } from "rain-deploy-0.1.60/src/abstract/RainDeploySuitesBase.sol";
 import {LibRainDeployDeclaration} from "rain-deploy-0.1.60/src/lib/LibRainDeployDeclaration.sol";
@@ -44,16 +45,19 @@ function exampleCloneImplementation() pure returns (address) {
     return LibRainDeploy.zoltuAddress(type(MockCloneable).creationCode);
 }
 
-/// The factory and the implementation every example clone is made from, declared as dependencies
-/// with the runtime code each MUST hold.
+/// The factory and the implementation every example clone is made from, with the runtime code each MUST hold.
+/// @return The factory, then the implementation.
+function exampleCloneExternalDeployments() pure returns (ExternalDeployment[] memory) {
+    ExternalDeployment[] memory deployments = new ExternalDeployment[](2);
+    deployments[0] = LibExternalDeployments.at(exampleCloneFactory(), type(MockCloneFactory).runtimeCode);
+    deployments[1] = LibExternalDeployments.at(exampleCloneImplementation(), type(MockCloneable).runtimeCode);
+    return deployments;
+}
+
+/// `exampleCloneExternalDeployments` as dependencies.
 /// @return The factory, then the implementation.
 function exampleCloneDependencies() pure returns (DeployDependency[] memory) {
-    DeployDependency[] memory dependencies = new DeployDependency[](2);
-    dependencies[0] =
-        DeployDependency({deployedAddress: exampleCloneFactory(), runtimeCode: type(MockCloneFactory).runtimeCode});
-    dependencies[1] =
-        DeployDependency({deployedAddress: exampleCloneImplementation(), runtimeCode: type(MockCloneable).runtimeCode});
-    return dependencies;
+    return LibExternalDeployments.dependencies(exampleCloneExternalDeployments());
 }
 
 /// `exampleCloneDependencies` on every supported network.
@@ -139,7 +143,7 @@ abstract contract ExampleCloneDeploys is RainDeploySuitesBase {
         LibRainDeployDeclaration.extend(d);
         LibRainDeployZoltuMechanism.extend(d);
         LibRainDeployCloneMechanism.extend(d);
-        LibExternalDeployments.add(d, exampleCloneDependencies());
+        LibExternalDeployments.add(d, exampleCloneExternalDeployments());
         addExampleClone(d);
         return d;
     }

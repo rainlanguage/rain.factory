@@ -72,7 +72,7 @@ abstract contract PerNetworkCloneBeaconVerifyChain is RainDeployVerifyChain, Loc
         LibRainDeployCloneMechanism.extend(d);
         LibRainDeployCloneMechanism.setBeacons(d, beacons());
         LibRainDeployCloneMechanism.setExtendedNetworksRoot(d, extendedNetworksRoot());
-        LibExternalDeployments.add(d, exampleCloneDependencies());
+        LibExternalDeployments.add(d, exampleCloneExternalDeployments());
         LibExternalDeployments.add(d, sExternalDeployments);
         LibRainDeployDeclaration.addReleased(d, released());
         LibCloneReleases.addClones(d, perNetworkCloneDeploys());

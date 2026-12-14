@@ -80,7 +80,7 @@ contract RainDeployVerifyChainClonePerNetworkExtendedTest is
         LibRainDeployZoltuMechanism.extend(d);
         LibRainDeployCloneMechanism.extend(d);
         LibRainDeployCloneMechanism.setExtendedNetworksRoot(d, sExtendedRoot);
-        LibExternalDeployments.add(d, exampleCloneDependencies());
+        LibExternalDeployments.add(d, exampleCloneExternalDeployments());
         DeploySuite[] memory released = perNetworkCloneReleased();
         LibRainDeployDeclaration.addReleased(
             d, sFirstNetworkOnly ? onlyFirstRecordedNetworkSuites(released[0]) : released

@@ -101,7 +101,7 @@ contract LibRainDeployCloneMechanismTest is Test {
     /// @return A declaration of only the example clones' factory and implementation, as external deployments.
     function exampleExternalsOnly() internal pure returns (DeployDeclaration memory) {
         DeployDeclaration memory d;
-        LibExternalDeployments.add(d, exampleCloneDependencies());
+        LibExternalDeployments.add(d, exampleCloneExternalDeployments());
         return d;
     }
 

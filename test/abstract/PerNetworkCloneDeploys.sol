@@ -215,7 +215,7 @@ function perNetworkCloneLayers() view returns (DeployDeclaration memory) {
     LibRainDeployDeclaration.setNetworks(d, perNetworkCloneNetworks());
     LibRainDeployZoltuMechanism.extend(d);
     LibRainDeployCloneMechanism.extend(d);
-    LibExternalDeployments.add(d, exampleCloneDependencies());
+    LibExternalDeployments.add(d, exampleCloneExternalDeployments());
     return d;
 }
 
