@@ -58,6 +58,6 @@ contract RainDeployVerifySnapshotBaseCloneTest is ExampleCloneDeploys, RainDeplo
         assertEq(paths.length, 1, "the fixture record holds one release");
 
         vm.expectRevert(abi.encodeWithSelector(FrozenSnapshotNotReleased.selector, paths[0]));
-        this.externalCheckFrozenSnapshotsReleased(paths, new DeploySuite[](0));
+        this.externalCheckFrozenSnapshotsReleased(paths, LibEncodableDeploySuite.encodable(new DeploySuite[](0)));
     }
 }

@@ -91,6 +91,16 @@ library LibEncodableDeploySuite {
         });
     }
 
+    function encodable(ExternalDeployment memory external_) internal view returns (EncodableExternalDeployment memory) {
+        return EncodableExternalDeployment(external_.deployedAddress, external_.codeHash, external_.runtimeCode.get());
+    }
+
+    function lazy(EncodableExternalDeployment memory external_) internal pure returns (ExternalDeployment memory) {
+        return ExternalDeployment(
+            external_.deployedAddress, external_.codeHash, LibLazyBytes.inlined(external_.runtimeCode)
+        );
+    }
+
     function encodable(ExternalDeployment[] memory externals)
         internal
         view
@@ -98,9 +108,7 @@ library LibEncodableDeploySuite {
     {
         EncodableExternalDeployment[] memory out = new EncodableExternalDeployment[](externals.length);
         for (uint256 i = 0; i < externals.length; i++) {
-            out[i] = EncodableExternalDeployment(
-                externals[i].deployedAddress, externals[i].codeHash, externals[i].runtimeCode.get()
-            );
+            out[i] = encodable(externals[i]);
         }
         return out;
     }
@@ -108,9 +116,7 @@ library LibEncodableDeploySuite {
     function lazy(EncodableExternalDeployment[] memory externals) internal pure returns (ExternalDeployment[] memory) {
         ExternalDeployment[] memory out = new ExternalDeployment[](externals.length);
         for (uint256 i = 0; i < externals.length; i++) {
-            out[i] = ExternalDeployment(
-                externals[i].deployedAddress, externals[i].codeHash, LibLazyBytes.inlined(externals[i].runtimeCode)
-            );
+            out[i] = lazy(externals[i]);
         }
         return out;
     }

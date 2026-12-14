@@ -25,6 +25,7 @@ import {MockCloneFactory} from "../../concrete/MockCloneFactory.sol";
 import {MockCloneable} from "../../concrete/MockCloneable.sol";
 import {LibNetworkDependencies} from "../../lib/LibNetworkDependencies.sol";
 import {LibLazyBytes} from "rain-deploy-0.1.60/src/lib/LibLazyBytes.sol";
+import {LibExternalDeployments} from "../../lib/LibExternalDeployments.sol";
 
 /// @title RainDeployVerifyDeclarationCloneTest
 /// @notice The declaration checks over a clone release whose factory is reached only through its mechanism data.
@@ -56,12 +57,8 @@ contract RainDeployVerifyDeclarationCloneTest is RainDeployDeclarationChecks {
         }
         LibRainDeployDeclaration.addReleased(d, released);
         d.externalDeployments = new ExternalDeployment[](2);
-        d.externalDeployments[0] = ExternalDeployment({
-            deployedAddress: exampleCloneImplementation(), codeHash: keccak256(type(MockCloneable).runtimeCode)
-        });
-        d.externalDeployments[1] = ExternalDeployment({
-            deployedAddress: exampleCloneFactory(), codeHash: keccak256(type(MockCloneFactory).runtimeCode)
-        });
+        d.externalDeployments[0] = LibExternalDeployments.at(exampleCloneImplementation(), type(MockCloneable).runtimeCode);
+        d.externalDeployments[1] = LibExternalDeployments.at(exampleCloneFactory(), type(MockCloneFactory).runtimeCode);
         return d;
     }
 

@@ -115,7 +115,7 @@ contract RainDeployVerifySnapshotBaseClonePerNetworkTest is PerNetworkCloneDeplo
         string[] memory paths = recordPaths();
 
         vm.expectRevert(abi.encodeWithSelector(FrozenSnapshotNotReleased.selector, paths[0]));
-        this.externalCheckFrozenSnapshotsReleased(paths, new DeploySuite[](0));
+        this.externalCheckFrozenSnapshotsReleased(paths, LibEncodableDeploySuite.encodable(new DeploySuite[](0)));
     }
 
     /// A release that derives the record's addresses but labels them with each other's chain ids is
@@ -165,7 +165,7 @@ contract RainDeployVerifySnapshotBaseClonePerNetworkTest is PerNetworkCloneDeplo
                 uint256(1)
             )
         );
-        this.externalCheckFrozenSnapshotsReleased(paths, declaration().released);
+        this.externalCheckFrozenSnapshotsReleased(paths, LibEncodableDeploySuite.encodable(declaration().released));
     }
 
     /// One per-network declaration line.
