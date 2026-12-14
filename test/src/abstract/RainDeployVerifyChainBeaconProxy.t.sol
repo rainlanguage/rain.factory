@@ -90,7 +90,7 @@ contract RainDeployVerifyChainBeaconProxyTest is PerNetworkCloneBeaconVerifyChai
     }
 
     /// Broadcasts `suite` on local forks to Polygon alone unless `sRequiredEverywhere` is set.
-    /// @param suite The suite.
+    /// @param suiteEncoded The suite.
     function externalCheckOnLocalForks(EncodableDeploySuite memory suiteEncoded) external {
         DeploySuite memory suite = suiteEncoded.lazy();
         if (sRequiredEverywhere) {

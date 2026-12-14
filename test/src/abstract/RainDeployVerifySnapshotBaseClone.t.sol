@@ -22,7 +22,7 @@ import {
 /// @notice The snapshot group over a clone deploy repo.
 contract RainDeployVerifySnapshotBaseCloneTest is ExampleCloneDeploys, RainDeployVerifySnapshotBase {
     /// @param paths The frozen record paths.
-    /// @param released The released suites.
+    /// @param releasedEncoded The released suites.
     function externalCheckFrozenSnapshotsReleased(string[] memory paths, EncodableDeploySuite[] memory releasedEncoded) external view {
         DeploySuite[] memory released = LibEncodableDeploySuite.lazy(releasedEncoded);
         checkFrozenSnapshotsReleased(declaration(), paths, released);

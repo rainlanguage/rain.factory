@@ -543,7 +543,7 @@ contract LibRainDeployCloneMechanismTest is Test {
         sDeploy.externalDeployLocally(vm, suite);
     }
 
-    /// @param suite The suite.
+    /// @param suiteEncoded The suite.
     /// @return The chain id each of the suite's addresses is for.
     function externalAddressChainIds(EncodableDeploySuite memory suiteEncoded) external pure returns (uint256[] memory) {
         DeploySuite memory suite = suiteEncoded.lazy();
@@ -767,7 +767,7 @@ contract LibRainDeployCloneMechanismTest is Test {
     }
 
     /// External wrapper for `LibRainDeployCloneMechanism.appendExtendedNetworks`.
-    /// @param suite The release.
+    /// @param suiteEncoded The release.
     /// @param extended The networks it was extended to.
     /// @return The release with them.
     function externalWithExtendedNetworks(EncodableDeploySuite memory suiteEncoded, ChainDeploy[] memory extended)
@@ -982,7 +982,7 @@ contract LibRainDeployCloneMechanismTest is Test {
     }
 
     /// External wrapper for `LibRainDeployCloneMechanism.withPayload`.
-    /// @param suite The suite.
+    /// @param suiteEncoded The suite.
     /// @param data The payload it takes.
     /// @return The suite with that payload under its tag.
     function externalWithPayload(EncodableDeploySuite memory suiteEncoded, bytes memory data)

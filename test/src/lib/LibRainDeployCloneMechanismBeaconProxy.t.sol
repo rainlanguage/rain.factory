@@ -384,7 +384,7 @@ contract LibRainDeployCloneMechanismBeaconProxyTest is Test {
         return LibRainDeployCloneMechanism.withPayload(suite, abi.encode(clones));
     }
 
-    /// @param suite The release.
+    /// @param suiteEncoded The release.
     /// @param extended The networks declared for it.
     /// @return The release with them.
     function externalWithExtendedNetworks(EncodableDeploySuite memory suiteEncoded, ChainDeploy[] memory extended)

@@ -34,13 +34,13 @@ import {LibForeignLineBreaks} from "../../lib/LibForeignLineBreaks.sol";
 /// @notice The snapshot group over a per-network clone deploy repo.
 contract RainDeployVerifySnapshotBaseClonePerNetworkTest is PerNetworkCloneDeploys, RainDeployVerifySnapshotBase {
     /// @param paths The frozen record paths.
-    /// @param released The released suites.
+    /// @param releasedEncoded The released suites.
     function externalCheckFrozenSnapshotsReleased(string[] memory paths, EncodableDeploySuite[] memory releasedEncoded) external view {
         DeploySuite[] memory released = LibEncodableDeploySuite.lazy(releasedEncoded);
         checkFrozenSnapshotsReleased(declaration(), paths, released);
     }
 
-    /// @param suite The suite to check.
+    /// @param suiteEncoded The suite to check.
     function externalCheckInternallyConsistent(EncodableDeploySuite memory suiteEncoded) external {
         DeploySuite memory suite = suiteEncoded.lazy();
         checkInternallyConsistent(declaration(), LibRainDeployDeclaration.emptyIndex(), suite);

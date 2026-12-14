@@ -37,14 +37,14 @@ contract RainDeployVerifyChainClonePerNetworkUnrecordedTest is
     }
 
     /// Broadcasts the first of `suites` to every declared network on local forks.
-    /// @param suites The suites.
+    /// @param suitesEncoded The suites.
     function externalCheckDeployedOnSupportedNetworks(EncodableDeploySuite[] memory suitesEncoded) external {
         DeploySuite[] memory suites = LibEncodableDeploySuite.lazy(suitesEncoded);
         this.externalBroadcastLocally(suites[0], declaration().networks);
     }
 
     /// Broadcasts the first of `suites` to its own networks on local forks.
-    /// @param suites The suites.
+    /// @param suitesEncoded The suites.
     function externalCheckOnLocalForks(EncodableDeploySuite[] memory suitesEncoded) external {
         DeploySuite[] memory suites = LibEncodableDeploySuite.lazy(suitesEncoded);
         this.externalBroadcastLocally(suites[0], suites[0].networks);
