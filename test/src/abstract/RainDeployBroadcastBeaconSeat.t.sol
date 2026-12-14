@@ -16,6 +16,7 @@ import {LocalForkVm} from "../../concrete/LocalForkVm.sol";
 import {MockBeaconProxyFactory} from "../../concrete/MockBeaconProxyFactory.sol";
 import {MockOriginOwnedCloneable} from "../../concrete/MockOriginOwnedCloneable.sol";
 import {LibBeaconProxyTest} from "../../lib/LibBeaconProxyTest.sol";
+import {EncodableDeploySuite, LibEncodableDeploySuite} from "../../lib/LibEncodableDeploySuite.sol";
 
 /// @title RainDeployBroadcastBeaconSeatTest
 /// @notice `broadcastSuite`'s pre-fork seat checks beside declared beacons and over a beacon proxy suite.
@@ -40,7 +41,7 @@ contract RainDeployBroadcastBeaconSeatTest is Test {
     }
 
     function expectBroadcastRefused(BeaconOwnerDeploy deploy, bytes memory refusal) internal {
-        DeploySuite memory suite = deploy.externalSuiteByName(BEACON_OWNER_DEPLOY_RELEASE);
+        EncodableDeploySuite memory suite = deploy.externalSuiteByName(BEACON_OWNER_DEPLOY_RELEASE);
         Vm forkVm = Vm(address(new LocalForkVm()));
         vm.expectRevert(refusal);
         deploy.externalBroadcastSuite(forkVm, suite, new string[](0), 1);
@@ -72,6 +73,6 @@ contract RainDeployBroadcastBeaconSeatTest is Test {
             perNetworkCloneChainIds()
         );
         vm.expectRevert(abi.encodeWithSelector(LibRainDeploy.NoNetworks.selector));
-        deploy.externalBroadcastSuite(suite, new string[](0), 1);
+        deploy.externalBroadcastSuite(LibEncodableDeploySuite.encodable(suite), new string[](0), 1);
     }
 }

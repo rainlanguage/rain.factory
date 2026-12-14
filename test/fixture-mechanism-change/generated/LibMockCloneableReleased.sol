@@ -6,6 +6,7 @@ pragma solidity ^0.8.25;
 
 import {DeployDependency, DeploySuite, LibRainDeploy, NetworkDependency} from "rain-deploy-0.1.60/src/abstract/RainDeploySuitesBase.sol";
 import {LibRainDeployZoltuMechanism} from "rain-deploy-0.1.60/src/lib/LibRainDeployZoltuMechanism.sol";
+import {LibLazyBytes} from "rain-deploy-0.1.60/src/lib/LibLazyBytes.sol";
 import {CLONE_MECHANISM} from "../../../src/lib/LibRainDeployCloneMechanism.sol";
 import {CLONE_PER_NETWORK_MECHANISM} from "../../../src/lib/LibRainDeployCloneMechanism.sol";
 
@@ -58,39 +59,39 @@ library LibMockCloneableReleased {
         DeploySuite[] memory suites = new DeploySuite[](3);
         suites[0] = DeploySuite({
             suite: "mock-cloneable@0_0_1",
-            creationCode: MockCloneable_0_0_1_CREATION_CODE,
+            creationCode: LibLazyBytes.inlined(MockCloneable_0_0_1_CREATION_CODE),
             storedDeployedAddress: MockCloneable_0_0_1_DEPLOYED_ADDRESS,
             storedBytecodeHash: MockCloneable_0_0_1_BYTECODE_HASH,
-            storedRuntimeCode: MockCloneable_0_0_1_RUNTIME_CODE,
+            storedRuntimeCode: LibLazyBytes.inlined(MockCloneable_0_0_1_RUNTIME_CODE),
             artifactPath: "rain-factory/EIP1167Clone.sol:EIP1167Clone",
-            dependencies: LibRainDeploy.decodedDependencies(MockCloneable_0_0_1_DEPENDENCIES),
-            mechanismData: LibRainDeployZoltuMechanism.mechanismData(),
+            dependencies: LibLazyBytes.inlined(LibRainDeploy.decodedDependencies(MockCloneable_0_0_1_DEPENDENCIES)),
+            mechanismData: LibLazyBytes.inlined(LibRainDeployZoltuMechanism.mechanismData()),
             networks: networks,
-            describedByMeta: ""
+            describedByMeta: LibLazyBytes.empty()
         });
         suites[1] = DeploySuite({
             suite: "mock-cloneable@0_0_2",
-            creationCode: MockCloneable_0_0_2_CREATION_CODE,
+            creationCode: LibLazyBytes.inlined(MockCloneable_0_0_2_CREATION_CODE),
             storedDeployedAddress: MockCloneable_0_0_2_DEPLOYED_ADDRESS,
             storedBytecodeHash: MockCloneable_0_0_2_BYTECODE_HASH,
-            storedRuntimeCode: MockCloneable_0_0_2_RUNTIME_CODE,
+            storedRuntimeCode: LibLazyBytes.inlined(MockCloneable_0_0_2_RUNTIME_CODE),
             artifactPath: "rain-factory/EIP1167Clone.sol:EIP1167Clone",
-            dependencies: LibRainDeploy.decodedDependencies(MockCloneable_0_0_2_DEPENDENCIES),
-            mechanismData: abi.encode(CLONE_MECHANISM, MockCloneable_0_0_2_MECHANISM_DATA),
+            dependencies: LibLazyBytes.inlined(LibRainDeploy.decodedDependencies(MockCloneable_0_0_2_DEPENDENCIES)),
+            mechanismData: LibLazyBytes.inlined(abi.encode(CLONE_MECHANISM, MockCloneable_0_0_2_MECHANISM_DATA)),
             networks: networks,
-            describedByMeta: ""
+            describedByMeta: LibLazyBytes.empty()
         });
         suites[2] = DeploySuite({
             suite: "mock-cloneable@0_0_3",
-            creationCode: MockCloneable_0_0_3_CREATION_CODE,
+            creationCode: LibLazyBytes.inlined(MockCloneable_0_0_3_CREATION_CODE),
             storedDeployedAddress: address(0),
             storedBytecodeHash: MockCloneable_0_0_3_BYTECODE_HASH,
-            storedRuntimeCode: MockCloneable_0_0_3_RUNTIME_CODE,
+            storedRuntimeCode: LibLazyBytes.inlined(MockCloneable_0_0_3_RUNTIME_CODE),
             artifactPath: "rain-factory/EIP1167Clone.sol:EIP1167Clone",
-            dependencies: LibRainDeploy.decodedDependencies(MockCloneable_0_0_3_DEPENDENCIES),
-            mechanismData: abi.encode(CLONE_PER_NETWORK_MECHANISM, MockCloneable_0_0_3_MECHANISM_DATA),
+            dependencies: LibLazyBytes.inlined(LibRainDeploy.decodedDependencies(MockCloneable_0_0_3_DEPENDENCIES)),
+            mechanismData: LibLazyBytes.inlined(abi.encode(CLONE_PER_NETWORK_MECHANISM, MockCloneable_0_0_3_MECHANISM_DATA)),
             networks: networks,
-            describedByMeta: ""
+            describedByMeta: LibLazyBytes.empty()
         });
         return suites;
     }
