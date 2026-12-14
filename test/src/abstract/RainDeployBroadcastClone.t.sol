@@ -26,6 +26,7 @@ import {
     originOwnedCloneNetworks,
     originOwnedCloneSetup
 } from "../../concrete/OriginOwnedCloneDeploy.sol";
+import {LibLazyBytes} from "rain-deploy-0.1.60/src/lib/LibLazyBytes.sol";
 
 /// @title RainDeployBroadcastCloneTest
 /// @notice `broadcastSuite` and the seat check over clone and per-network clone suites.
@@ -67,15 +68,15 @@ contract RainDeployBroadcastCloneTest is Test {
         bytes memory runtimeCode = LibRainDeployClone.cloneRuntimeCode(implementation);
         return DeploySuite({
             suite: "origin-owned-clone",
-            creationCode: LibRainDeployClone.cloneCreationCode(implementation),
+            creationCode: LibLazyBytes.inlined(LibRainDeployClone.cloneCreationCode(implementation)),
             storedDeployedAddress: address(0),
             storedBytecodeHash: keccak256(runtimeCode),
-            storedRuntimeCode: runtimeCode,
+            storedRuntimeCode: LibLazyBytes.inlined(runtimeCode),
             artifactPath: CLONE_ARTIFACT_PATH,
-            dependencies: LibRainDeploy.onNetworks(dependencies, LibRainDeploy.supportedNetworks()),
-            mechanismData: abi.encode(CLONE_PER_NETWORK_MECHANISM, abi.encode(clones)),
+            dependencies: LibLazyBytes.inlined(LibRainDeploy.onNetworks(dependencies, LibRainDeploy.supportedNetworks())),
+            mechanismData: LibLazyBytes.inlined(abi.encode(CLONE_PER_NETWORK_MECHANISM, abi.encode(clones))),
             networks: originOwnedCloneNetworks(),
-            describedByMeta: ""
+            describedByMeta: LibLazyBytes.empty()
         });
     }
 
@@ -174,15 +175,15 @@ contract RainDeployBroadcastCloneTest is Test {
         bytes memory runtimeCode = LibRainDeployClone.cloneRuntimeCode(implementation);
         return DeploySuite({
             suite: "origin-owned-clone",
-            creationCode: LibRainDeployClone.cloneCreationCode(implementation),
+            creationCode: LibLazyBytes.inlined(LibRainDeployClone.cloneCreationCode(implementation)),
             storedDeployedAddress: LibRainDeployClone.cloneDeployedAddress(params),
             storedBytecodeHash: keccak256(runtimeCode),
-            storedRuntimeCode: runtimeCode,
+            storedRuntimeCode: LibLazyBytes.inlined(runtimeCode),
             artifactPath: CLONE_ARTIFACT_PATH,
-            dependencies: LibRainDeploy.onNetworks(dependencies, LibRainDeploy.supportedNetworks()),
-            mechanismData: abi.encode(CLONE_MECHANISM, abi.encode(params)),
+            dependencies: LibLazyBytes.inlined(LibRainDeploy.onNetworks(dependencies, LibRainDeploy.supportedNetworks())),
+            mechanismData: LibLazyBytes.inlined(abi.encode(CLONE_MECHANISM, abi.encode(params))),
             networks: originOwnedCloneNetworks(),
-            describedByMeta: ""
+            describedByMeta: LibLazyBytes.empty()
         });
     }
 

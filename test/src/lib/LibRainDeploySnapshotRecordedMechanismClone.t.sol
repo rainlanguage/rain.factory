@@ -37,6 +37,7 @@ import {
     MECHANISM_DATA as PER_NETWORK_MECHANISM_DATA
 } from "../../fixture-mechanism-change/generated/0_0_3/MockCloneable.sol";
 import {LibMockCloneableReleased} from "../../fixture-mechanism-change/generated/LibMockCloneableReleased.sol";
+import {LibLazyBytes} from "rain-deploy-0.1.60/src/lib/LibLazyBytes.sol";
 
 /// @title LibRainDeploySnapshotRecordedMechanismCloneTest
 /// @notice One contract's legacy untagged records, cut under Zoltu, then as a clone, then per network, each read
@@ -62,15 +63,15 @@ contract LibRainDeploySnapshotRecordedMechanismCloneTest is Test {
     function template() internal pure returns (DeploySuite memory) {
         return DeploySuite({
             suite: "mock-cloneable",
-            creationCode: "",
+            creationCode: LibLazyBytes.empty(),
             storedDeployedAddress: address(0),
             storedBytecodeHash: bytes32(0),
-            storedRuntimeCode: "",
+            storedRuntimeCode: LibLazyBytes.empty(),
             artifactPath: CLONE_ARTIFACT_PATH,
-            dependencies: new NetworkDependency[](0),
-            mechanismData: "",
+            dependencies: LibLazyBytes.inlined(new NetworkDependency[](0)),
+            mechanismData: LibLazyBytes.empty(),
             networks: new string[](0),
-            describedByMeta: ""
+            describedByMeta: LibLazyBytes.empty()
         });
     }
 

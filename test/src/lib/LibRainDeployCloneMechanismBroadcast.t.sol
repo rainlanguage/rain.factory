@@ -45,6 +45,7 @@ import {MockCloneFactory} from "../../concrete/MockCloneFactory.sol";
 import {MockCloneable} from "../../concrete/MockCloneable.sol";
 import {LocalForkVm} from "../../concrete/LocalForkVm.sol";
 import {Vm} from "forge-std-1.17.0/src/Vm.sol";
+import {LibLazyBytes} from "rain-deploy-0.1.60/src/lib/LibLazyBytes.sol";
 
 /// @title LibRainDeployCloneMechanismBroadcastTest
 /// @notice `deployAndBroadcast` through the example clone declaration, over clone, per-network clone, beacon proxy
@@ -73,15 +74,15 @@ contract LibRainDeployCloneMechanismBroadcastTest is ZoltuDeployOrAdopt {
     ) internal pure returns (DeploySuite memory) {
         return DeploySuite({
             suite: "clone",
-            creationCode: LibRainDeployClone.cloneCreationCode(clone.implementation),
+            creationCode: LibLazyBytes.inlined(LibRainDeployClone.cloneCreationCode(clone.implementation)),
             storedDeployedAddress: recordedAddress,
             storedBytecodeHash: codeHash,
-            storedRuntimeCode: "",
+            storedRuntimeCode: LibLazyBytes.empty(),
             artifactPath: CLONE_ARTIFACT_PATH,
-            dependencies: LibRainDeploy.onNetworks(dependencies, LibRainDeploy.supportedNetworks()),
-            mechanismData: abi.encode(CLONE_MECHANISM, abi.encode(clone)),
+            dependencies: LibLazyBytes.inlined(LibRainDeploy.onNetworks(dependencies, LibRainDeploy.supportedNetworks())),
+            mechanismData: LibLazyBytes.inlined(abi.encode(CLONE_MECHANISM, abi.encode(clone))),
             networks: arbitrumAndPolygon(),
-            describedByMeta: ""
+            describedByMeta: LibLazyBytes.empty()
         });
     }
 
@@ -105,15 +106,15 @@ contract LibRainDeployCloneMechanismBroadcastTest is ZoltuDeployOrAdopt {
     function perNetworkSuite(CloneNetworks memory clones) internal pure returns (DeploySuite memory) {
         return DeploySuite({
             suite: "clone-per-network",
-            creationCode: LibRainDeployClone.cloneCreationCode(clones.implementation),
+            creationCode: LibLazyBytes.inlined(LibRainDeployClone.cloneCreationCode(clones.implementation)),
             storedDeployedAddress: address(0),
             storedBytecodeHash: bytes32(0),
-            storedRuntimeCode: "",
+            storedRuntimeCode: LibLazyBytes.empty(),
             artifactPath: CLONE_ARTIFACT_PATH,
-            dependencies: exampleCloneNetworkDependencies(),
-            mechanismData: abi.encode(CLONE_PER_NETWORK_MECHANISM, abi.encode(clones)),
+            dependencies: LibLazyBytes.inlined(exampleCloneNetworkDependencies()),
+            mechanismData: LibLazyBytes.inlined(abi.encode(CLONE_PER_NETWORK_MECHANISM, abi.encode(clones))),
             networks: arbitrumAndPolygon(),
-            describedByMeta: ""
+            describedByMeta: LibLazyBytes.empty()
         });
     }
 
@@ -123,12 +124,12 @@ contract LibRainDeployCloneMechanismBroadcastTest is ZoltuDeployOrAdopt {
             creationCode: type(MockCloneable).creationCode,
             storedDeployedAddress: recordedAddress,
             storedBytecodeHash: bytes32(0),
-            storedRuntimeCode: "",
+            storedRuntimeCode: LibLazyBytes.empty(),
             artifactPath: "test/concrete/MockCloneable.sol:MockCloneable",
-            dependencies: new NetworkDependency[](0),
-            mechanismData: LibRainDeployZoltuMechanism.mechanismData(),
+            dependencies: LibLazyBytes.inlined(new NetworkDependency[](0)),
+            mechanismData: LibLazyBytes.inlined(LibRainDeployZoltuMechanism.mechanismData()),
             networks: arbitrumAndPolygon(),
-            describedByMeta: ""
+            describedByMeta: LibLazyBytes.empty()
         });
     }
 
@@ -178,15 +179,15 @@ contract LibRainDeployCloneMechanismBroadcastTest is ZoltuDeployOrAdopt {
         DeploySuite[] memory released = new DeploySuite[](1);
         released[0] = DeploySuite({
             suite: "owned-implementation@0_0_1",
-            creationCode: creationCode,
+            creationCode: LibLazyBytes.inlined(creationCode),
             storedDeployedAddress: implementation,
             storedBytecodeHash: implementation.codehash,
-            storedRuntimeCode: implementation.code,
+            storedRuntimeCode: LibLazyBytes.inlined(implementation.code),
             artifactPath: "test/concrete/MockOriginOwnedCloneable.sol:MockOriginOwnedCloneable",
-            dependencies: new NetworkDependency[](0),
-            mechanismData: LibRainDeployZoltuMechanism.mechanismData(),
+            dependencies: LibLazyBytes.inlined(new NetworkDependency[](0)),
+            mechanismData: LibLazyBytes.inlined(LibRainDeployZoltuMechanism.mechanismData()),
             networks: arbitrumAndPolygon(),
-            describedByMeta: ""
+            describedByMeta: LibLazyBytes.empty()
         });
         uint256[] memory chainIds = perNetworkCloneChainIds();
         ChainBeacon[] memory beacons = new ChainBeacon[](chainIds.length);

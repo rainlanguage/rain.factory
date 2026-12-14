@@ -3,6 +3,7 @@
 pragma solidity =0.8.25;
 
 import {EncodableDeploySuite, LibEncodableDeploySuite} from "../../lib/LibEncodableDeploySuite.sol";
+import {LibLazyBytes} from "rain-deploy-0.1.60/src/lib/LibLazyBytes.sol";
 
 import {Test} from "forge-std-1.17.0/src/Test.sol";
 import {
@@ -85,12 +86,12 @@ contract LibRainDeployCloneMechanismDependencyClosureTest is Test {
             creationCode: type(MockCloneable).creationCode,
             storedDeployedAddress: exampleCloneImplementation(),
             storedBytecodeHash: keccak256(type(MockCloneable).runtimeCode),
-            storedRuntimeCode: type(MockCloneable).runtimeCode,
+            storedRuntimeCode: LibLazyBytes.inlined(type(MockCloneable).runtimeCode),
             artifactPath: "test/concrete/MockCloneable.sol:MockCloneable",
-            dependencies: LibRainDeploy.onNetworks(implementationDependencies, LibRainDeploy.supportedNetworks()),
-            mechanismData: LibRainDeployZoltuMechanism.mechanismData(),
+            dependencies: LibLazyBytes.inlined(LibRainDeploy.onNetworks(implementationDependencies, LibRainDeploy.supportedNetworks())),
+            mechanismData: LibLazyBytes.inlined(LibRainDeployZoltuMechanism.mechanismData()),
             networks: perNetworkCloneNetworks(),
-            describedByMeta: ""
+            describedByMeta: LibLazyBytes.empty()
         });
         LibRainDeployDeclaration.addReleased(d, released);
         d.externalDeployments = new ExternalDeployment[](2);
