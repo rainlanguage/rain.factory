@@ -3,11 +3,12 @@
 pragma solidity =0.8.25;
 
 import {EncodableDeploySuite, LibEncodableDeploySuite} from "../../lib/LibEncodableDeploySuite.sol";
+import {LibLazyBytes} from "rain-deploy-0.1.60/src/lib/LibLazyBytes.sol";
 
 import {UpgradeableBeacon} from "@openzeppelin-contracts-5.7.0/proxy/beacon/UpgradeableBeacon.sol";
 import {DeployDeclaration, DeploySuite} from "rain-deploy-0.1.60/src/abstract/RainDeploySuitesBase.sol";
 import {RainDeployVerifyChain} from "rain-deploy-0.1.60/src/abstract/RainDeployVerifyChain.sol";
-import {DerivedDeploy, LibRainDeploy, SupportedNetwork} from "rain-deploy-0.1.60/src/lib/LibRainDeploy.sol";
+import {DerivedDeploy, LibRainDeploy, NetworkDependency, SupportedNetwork} from "rain-deploy-0.1.60/src/lib/LibRainDeploy.sol";
 import {LibRainDeployDeclaration} from "rain-deploy-0.1.60/src/lib/LibRainDeployDeclaration.sol";
 import {MIGRATION_HEAD_GENESIS, Prerequisite} from "rain-deploy-0.1.60/src/interface/IMigrationRegistryV5.sol";
 import {
@@ -548,7 +549,9 @@ contract RainDeployVerifyChainBeaconTest is BeaconVerifyFixture, RainDeployVerif
     function testSuiteWithAResolvedKeyButOtherDependenciesIsDerivedAfresh() external {
         sBeacons.declare(42161, declared("beacon-implementation@0_0_1", OWNER));
         DeploySuite memory other = releasedSuites()[0];
-        other.dependencies.get()[0].dependency.runtimeCode = hex"03";
+        NetworkDependency[] memory dependencies = other.dependencies.get();
+        dependencies[0].dependency.codeHash = keccak256(hex"03");
+        other.dependencies = LibLazyBytes.inlined(dependencies);
         vm.expectCall(
             LibRainDeploy.ZOLTU_FACTORY, type(MockDeployableV2).creationCode, uint64(supportedNetworks().length + 1)
         );

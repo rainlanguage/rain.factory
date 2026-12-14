@@ -21,7 +21,7 @@ import {OriginOwnedCloneDeploy, originOwnedCloneNetworks} from "../../concrete/O
 import {LibExternalDeployments} from "../../lib/LibExternalDeployments.sol";
 import {LibRegistryBeaconProxyTest} from "../../lib/LibRegistryBeaconProxyTest.sol";
 import {DeployDependency, LibRainDeploy} from "rain-deploy-0.1.60/src/lib/LibRainDeploy.sol";
-import {LibEncodableDeploySuite} from "../../lib/LibEncodableDeploySuite.sol";
+import {EncodableDeploySuite, EncodableExternalDeployment, LibEncodableDeploySuite} from "../../lib/LibEncodableDeploySuite.sol";
 
 /// @title RainDeployBroadcastRegistryBeaconProxyTest
 /// @notice The local step and the seat check over a registry beacon proxy suite on Arbitrum One and Base whose
@@ -58,8 +58,9 @@ contract RainDeployBroadcastRegistryBeaconProxyTest is Test {
             LibRegistryBeaconProxyTest.declared(SUITE, params, LibRegistryBeaconProxyTest.runtimeOf(vm, params))
         );
         suite.networks = originOwnedCloneNetworks();
-        sSuiteData = abi.encode(suite);
-        DeployDependency[] memory declared = LibRegistryBeaconProxyTest.dependenciesOf(params);
+        sSuiteData = abi.encode(LibEncodableDeploySuite.encodable(suite));
+        EncodableExternalDeployment[] memory declared =
+            LibEncodableDeploySuite.encodable(LibRegistryBeaconProxyTest.externalDeploymentsOf(params));
         for (uint256 i = 0; i < declared.length; i++) {
             sDeploy.addExternalDeployment(declared[i]);
         }
@@ -70,7 +71,7 @@ contract RainDeployBroadcastRegistryBeaconProxyTest is Test {
     }
 
     function storedSuite() internal view returns (DeploySuite memory) {
-        return abi.decode(sSuiteData, (DeploySuite));
+        return abi.decode(sSuiteData, (EncodableDeploySuite)).lazy();
     }
 
     function only(string memory network) internal pure returns (string[] memory) {

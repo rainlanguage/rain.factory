@@ -36,7 +36,7 @@ import {LibRegistryBeaconProxyTest} from "../../lib/LibRegistryBeaconProxyTest.s
 import {MockCloneableV2} from "../../concrete/MockCloneableV2.sol";
 import {perNetworkCloneChainIds, perNetworkCloneLayers} from "../../abstract/PerNetworkCloneDeploys.sol";
 import {LibExternalDeployments} from "../../lib/LibExternalDeployments.sol";
-import {EncodableExternalDeployment} from "../../lib/LibEncodableDeploySuite.sol";
+import {EncodableExternalDeployment, LibEncodableDeploySuite} from "../../lib/LibEncodableDeploySuite.sol";
 import {LibLazyBytes} from "rain-deploy-0.1.60/src/lib/LibLazyBytes.sol";
 
 /// @title LibRainDeployCloneSnapshotRegistryBeaconProxyTest
@@ -229,7 +229,8 @@ contract LibRainDeployCloneSnapshotRegistryBeaconProxyTest is Test, RainDeploySu
         );
         params.beaconPerNetwork =
             LibRegistryBeaconProxyTest.alsoOn(vm, params, perNetworkCloneChainIds(), params.beaconPerNetwork[0].beacon);
-        DeployDependency[] memory declared = LibRegistryBeaconProxyTest.dependenciesOf(params);
+        EncodableExternalDeployment[] memory declared =
+            LibEncodableDeploySuite.encodable(LibRegistryBeaconProxyTest.externalDeploymentsOf(params));
         for (uint256 i = 0; i < declared.length; i++) {
             sExternalDeployments.push(declared[i]);
         }

@@ -107,7 +107,7 @@ contract LibRainDeployCloneSnapshotTest is Test, RainDeploySuitesBase {
     function testCloneWriterLeavesNoDeployBehind() external {
         DeploySuite memory suite = exampleCloneReleaseSuite();
         assertEq(suite.storedDeployedAddress.code.length, 0);
-        for (uint256 i = 0; i < suite.dependencies.length; i++) {
+        for (uint256 i = 0; i < suite.dependencies.get().length; i++) {
             assertEq(suite.dependencies.get()[i].dependency.deployedAddress.code.length, 0);
         }
 
@@ -116,7 +116,7 @@ contract LibRainDeployCloneSnapshotTest is Test, RainDeploySuitesBase {
         vm.removeDir(CLONE_RECORD_NO_RESIDUE_ROOT, true);
 
         assertEq(suite.storedDeployedAddress.code.length, 0);
-        for (uint256 i = 0; i < suite.dependencies.length; i++) {
+        for (uint256 i = 0; i < suite.dependencies.get().length; i++) {
             assertEq(suite.dependencies.get()[i].dependency.deployedAddress.code.length, 0);
         }
     }

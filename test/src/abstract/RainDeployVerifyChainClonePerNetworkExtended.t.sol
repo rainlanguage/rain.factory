@@ -155,7 +155,7 @@ contract RainDeployVerifyChainClonePerNetworkExtendedTest is
     function testUnfrozenNetworkMissingADependencyIsRefusedAsUnrecorded() external {
         sFirstNetworkOnly = true;
         DeploySuite memory release = declaration().released[0];
-        assertGt(release.dependencies.length, 0);
+        assertGt(release.dependencies.get().length, 0);
         vm.etch(release.dependencies.get()[0].dependency.deployedAddress, hex"");
         vm.expectRevert(
             abi.encodeWithSelector(

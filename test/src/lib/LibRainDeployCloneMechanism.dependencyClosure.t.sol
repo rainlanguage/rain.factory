@@ -281,13 +281,13 @@ contract LibRainDeployCloneMechanismDependencyClosureTest is Test {
     /// `perNetworkSuite` with `polygonOnly` declared a dependency on Polygon alone.
     function perNetworkSuiteWithPolygonOnly() internal view returns (DeploySuite memory) {
         DeploySuite memory suite = perNetworkSuite();
-        NetworkDependency[] memory dependencies = new NetworkDependency[](suite.dependencies.length + 1);
-        for (uint256 i = 0; i < suite.dependencies.length; i++) {
+        NetworkDependency[] memory dependencies = new NetworkDependency[](suite.dependencies.get().length + 1);
+        for (uint256 i = 0; i < suite.dependencies.get().length; i++) {
             dependencies[i] = suite.dependencies.get()[i];
         }
         string[] memory polygon = new string[](1);
         polygon[0] = LibRainDeploy.POLYGON;
-        dependencies[suite.dependencies.length] = NetworkDependency({networks: polygon, dependency: polygonOnly()});
+        dependencies[suite.dependencies.get().length] = NetworkDependency({networks: polygon, dependency: polygonOnly()});
         suite.dependencies = LibLazyBytes.inlined(dependencies);
         return suite;
     }

@@ -3,6 +3,7 @@
 pragma solidity =0.8.25;
 
 import {EncodableDeploySuite, LibEncodableDeploySuite} from "../../lib/LibEncodableDeploySuite.sol";
+import {LibLazyBytes} from "rain-deploy-0.1.60/src/lib/LibLazyBytes.sol";
 
 import {Test} from "forge-std-1.17.0/src/Test.sol";
 import {DeploySuite} from "rain-deploy-0.1.60/src/abstract/RainDeploySuitesBase.sol";
@@ -203,19 +204,21 @@ contract LibRainDeployRegistryBeaconProxyProxyCodeRecordTest is Test {
         );
     }
 
-    /// Entry `k`'s implementation dropped from `goodSuite`'s dependencies, or declared with no code when `empty`.
+    /// Entry `k`'s implementation dropped from `goodSuite`'s dependencies, or declared with no code hash when `empty`.
     function withoutImplementation(uint256 k, bool empty) internal view returns (DeploySuite memory) {
         DeploySuite memory suite = goodSuite();
         address implementation = threeChains().beaconPerNetwork[k].implementation;
-        for (uint256 i = 0; i < suite.dependencies.length; i++) {
-            if (suite.dependencies.get()[i].dependency.deployedAddress == implementation) {
+        NetworkDependency[] memory dependencies = suite.dependencies.get();
+        for (uint256 i = 0; i < dependencies.length; i++) {
+            if (dependencies[i].dependency.deployedAddress == implementation) {
                 if (empty) {
-                    suite.dependencies.get()[i].dependency.runtimeCode = "";
+                    dependencies[i].dependency.codeHash = bytes32(0);
                 } else {
-                    suite.dependencies.get()[i].dependency.deployedAddress = address(0xDEAD);
+                    dependencies[i].dependency.deployedAddress = address(0xDEAD);
                 }
             }
         }
+        suite.dependencies = LibLazyBytes.inlined(dependencies);
         return suite;
     }
 
@@ -253,7 +256,7 @@ contract LibRainDeployRegistryBeaconProxyProxyCodeRecordTest is Test {
         DeploySuite memory suite = goodSuite();
         RegistryBeaconProxyParams memory params = threeChains();
         string[] memory networks = LibRainDeploy.supportedNetworks();
-        assertEq(suite.dependencies.length, 5, "dependencies");
+        assertEq(suite.dependencies.get().length, 5, "dependencies");
         for (uint256 i = 0; i < 3; i++) {
             NetworkDependency memory entry = suite.dependencies.get()[2 + i];
             assertEq(entry.networks, networks, "networks");

@@ -200,8 +200,8 @@ contract LibRainDeployCloneMechanismTest is Test {
         assertEq(LibRainDeployCloneMechanism.mechanismTag(declaredSuite.mechanismData.get()), CLONE_MECHANISM);
         assertEq(declaredSuite.mechanismData.get(), abi.encode(CLONE_MECHANISM, abi.encode(params)));
         assertEq(LibRainDeployCloneMechanism.payload(declaredSuite), abi.encode(params));
-        assertEq(declaredSuite.dependencies.length, clone.dependencies.length);
-        for (uint256 i = 0; i < clone.dependencies.length; i++) {
+        assertEq(declaredSuite.dependencies.get().length, clone.dependencies.get().length);
+        for (uint256 i = 0; i < clone.dependencies.get().length; i++) {
             assertEq(
                 declaredSuite.dependencies.get()[i].dependency.deployedAddress,
                 clone.dependencies.get()[i].dependency.deployedAddress
@@ -351,7 +351,7 @@ contract LibRainDeployCloneMechanismTest is Test {
         assertEq(deployed.code, zoltu.storedRuntimeCode.get());
 
         DeploySuite memory clone = exampleCloneSuite();
-        for (uint256 i = 0; i < clone.dependencies.length; i++) {
+        for (uint256 i = 0; i < clone.dependencies.get().length; i++) {
             vm.etch(clone.dependencies.get()[i].dependency.deployedAddress, clone.dependencies.get()[i].dependency.runtimeCode);
         }
         deployed = runDeployStep(clone);
@@ -1038,7 +1038,9 @@ contract LibRainDeployCloneMechanismTest is Test {
         DeploySuite memory replaced = this.externalWithPayload(LibEncodableDeploySuite.encodable(suite), data).lazy();
         assertEq(LibRainDeployCloneMechanism.payload(replaced), data);
         suite.mechanismData = LibLazyBytes.inlined(abi.encode(ZOLTU_MECHANISM_ID, data));
-        assertEq(abi.encode(replaced), abi.encode(suite));
+        assertEq(
+            abi.encode(LibEncodableDeploySuite.encodable(replaced)), abi.encode(LibEncodableDeploySuite.encodable(suite))
+        );
     }
 
     /// A suite that is not per network is never checked.

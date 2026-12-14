@@ -172,7 +172,7 @@ contract LibRainDeployCloneMechanismBeaconProxyTest is Test {
         assertEq(LibRainDeployCloneMechanism.payload(declaredSuite), abi.encode(params));
         assertEq(abi.encode(declaredSuite.dependencies.get()), abi.encode(proxy.dependencies));
         string[] memory networks = LibRainDeploy.supportedNetworks();
-        assertEq(declaredSuite.dependencies.length, 2);
+        assertEq(declaredSuite.dependencies.get().length, 2);
         assertEq(declaredSuite.dependencies.get()[0].networks, networks);
         assertEq(declaredSuite.dependencies.get()[0].dependency.deployedAddress, proxy.factory);
         assertEq(declaredSuite.dependencies.get()[1].networks, networks);

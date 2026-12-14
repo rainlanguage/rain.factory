@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: Copyright (c) 2020 Rain Open Source Software Ltd
 pragma solidity =0.8.25;
 
-import {EncodableDeploySuite, LibEncodableDeploySuite} from "../../lib/LibEncodableDeploySuite.sol";
+import {EncodableDeploySuite, EncodableExternalDeployment, LibEncodableDeploySuite} from "../../lib/LibEncodableDeploySuite.sol";
 import {LibLazyBytes} from "rain-deploy-0.1.60/src/lib/LibLazyBytes.sol";
 
 import {ERC1967Utils} from "@openzeppelin-contracts-5.7.0/proxy/ERC1967/ERC1967Utils.sol";
@@ -10,6 +10,7 @@ import {Test} from "forge-std-1.17.0/src/Test.sol";
 import {Vm} from "forge-std-1.17.0/src/Vm.sol";
 import {UpgradeableBeacon} from "@openzeppelin-contracts-5.7.0/proxy/beacon/UpgradeableBeacon.sol";
 import {DeploySuite} from "rain-deploy-0.1.60/src/abstract/RainDeploySuitesBase.sol";
+import {LibDeploySuiteCopy} from "rain-deploy-0.1.60/src/lib/LibDeploySuiteCopy.sol";
 import {DeployDependency, LibRainDeploy, SupportedNetwork} from "rain-deploy-0.1.60/src/lib/LibRainDeploy.sol";
 import {LibNetworkDependencies} from "../../lib/LibNetworkDependencies.sol";
 import {LibRainDeployZoltuMechanism} from "rain-deploy-0.1.60/src/lib/LibRainDeployZoltuMechanism.sol";
@@ -65,7 +66,8 @@ contract LibRainDeployCloneMechanismRegistryBeaconProxyTest is Test {
             LibRegistryBeaconProxyTest.live(vm, address(new MockCloneableV2()), address(this), TEST_DATA, TEST_SALT);
         params.beaconPerNetwork =
             LibRegistryBeaconProxyTest.alsoOn(vm, params, perNetworkCloneChainIds(), params.beaconPerNetwork[0].beacon);
-        DeployDependency[] memory declared = LibRegistryBeaconProxyTest.dependenciesOf(params);
+        EncodableExternalDeployment[] memory declared =
+            LibEncodableDeploySuite.encodable(LibRegistryBeaconProxyTest.externalDeploymentsOf(params));
         for (uint256 i = 0; i < declared.length; i++) {
             sDeploy.addExternalDeployment(declared[i]);
         }
@@ -251,7 +253,8 @@ contract LibRainDeployCloneMechanismRegistryBeaconProxyTest is Test {
         params.beaconPerNetwork = new RegistryBeaconOnNetwork[](2);
         params.beaconPerNetwork[0] = LibRegistryBeaconProxyTest.onNetwork(vm, params, 42161, arbitrumBeacon);
         params.beaconPerNetwork[1] = LibRegistryBeaconProxyTest.onNetwork(vm, params, 137, polygonBeacon);
-        DeployDependency[] memory declared = LibRegistryBeaconProxyTest.dependenciesOf(params);
+        EncodableExternalDeployment[] memory declared =
+            LibEncodableDeploySuite.encodable(LibRegistryBeaconProxyTest.externalDeploymentsOf(params));
         for (uint256 i = 0; i < declared.length; i++) {
             sDeploy.addExternalDeployment(declared[i]);
         }
@@ -447,9 +450,9 @@ contract LibRainDeployCloneMechanismRegistryBeaconProxyTest is Test {
         address[2] memory required = [params.factory, params.registry];
 
         for (uint256 missing = 0; missing < required.length; missing++) {
-            DeploySuite memory suite = abi.decode(abi.encode(declared), (DeploySuite));
+            DeploySuite memory suite = LibDeploySuiteCopy.copy(declared);
             suite.dependencies = LibLazyBytes.inlined(LibNetworkDependencies.without(declared.dependencies.get(), required[missing]));
-            assertEq(suite.dependencies.length, declared.dependencies.length - 1);
+            assertEq(suite.dependencies.get().length, declared.dependencies.get().length - 1);
 
             bytes memory refusal =
                 abi.encodeWithSelector(LibRainDeployClone.CloneDependencyUndeclared.selector, required[missing]);
