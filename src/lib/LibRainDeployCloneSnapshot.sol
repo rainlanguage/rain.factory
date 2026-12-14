@@ -9,7 +9,7 @@ import {DeployDeclaration, DeploySuite, SnapshotFile} from "rain-deploy-0.1.60/s
 import {DeploySuiteIndex} from "rain-deploy-0.1.60/src/lib/LibRainDeployDeclaration.sol";
 import {LibRainDeploy} from "rain-deploy-0.1.60/src/lib/LibRainDeploy.sol";
 import {
-    DEPENDENCIES_COMMENT,
+    DEPENDENCY_HASHES_COMMENT,
     FrozenSnapshotMechanismDataAmbiguous,
     FrozenSnapshotMechanismDataMissing,
     FrozenSnapshotUnreadable,
@@ -88,7 +88,7 @@ library LibRainDeployCloneSnapshot {
         bool registryBeaconProxy = LibRainDeployCloneMechanism.isRegistryBeaconProxy(suite);
         string memory addressConstants;
         string memory mechanismDataComment;
-        bytes memory mechanismData = suite.mechanismData;
+        bytes memory mechanismData = suite.mechanismData.get();
         if (LibRainDeployCloneMechanism.isPerNetwork(suite)) {
             addressConstants = perNetworkAddressConstants(vm, addresses, suite);
             mechanismData = perNetworkMechanismData(addresses, suite);
@@ -125,13 +125,13 @@ library LibRainDeployCloneSnapshot {
             beaconProxy ? BEACON_PROXY_MARKER : registryBeaconProxy ? REGISTRY_BEACON_PROXY_MARKER : "",
             addressConstants,
             LibCodeGen.bytesConstantString(
-                vm, "/// @dev The creation bytecode of the contract.", "CREATION_CODE", suite.creationCode
+                vm, "/// @dev The creation bytecode of the contract.", "CREATION_CODE", suite.creationCode.get()
             ),
             LibCodeGen.bytesConstantString(
                 vm, "/// @dev The runtime bytecode of the contract.", "RUNTIME_CODE", runtime.code
             ),
             LibCodeGen.bytesConstantString(
-                vm, DEPENDENCIES_COMMENT, "DEPENDENCIES", LibRainDeploy.encodedDependencies(suite.dependencies)
+                vm, DEPENDENCY_HASHES_COMMENT, "DEPENDENCY_HASHES", LibRainDeploy.encodedDependencyHashes(suite.dependencies.get())
             ),
             LibCodeGen.bytesConstantString(vm, mechanismDataComment, "MECHANISM_DATA", mechanismData)
         );
@@ -149,7 +149,7 @@ library LibRainDeployCloneSnapshot {
         for (uint256 i = 0; i < clones.networks.length; i++) {
             clones.networks[i].deployedAddress = addresses[i];
         }
-        return abi.encode(LibRainDeployCloneMechanism.mechanismTag(suite.mechanismData), abi.encode(clones));
+        return abi.encode(LibRainDeployCloneMechanism.mechanismTag(suite.mechanismData.get()), abi.encode(clones));
     }
 
     /// @param vm The Vm instance for string operations.

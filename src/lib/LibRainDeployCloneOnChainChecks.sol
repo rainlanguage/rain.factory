@@ -151,7 +151,7 @@ library LibRainDeployCloneOnChainChecks {
     function checkDeclarationDependencies(DeployDeclaration memory d) internal pure {
         DeploySuite[] memory suites = LibRainDeployDeclaration.allSuites(d);
         for (uint256 i = 0; i < suites.length; i++) {
-            bytes32 tag = LibRainDeployCloneMechanism.mechanismTag(suites[i].mechanismData);
+            bytes32 tag = LibRainDeployCloneMechanism.mechanismTag(suites[i].mechanismData.get());
             if (
                 tag != CLONE_MECHANISM && tag != CLONE_PER_NETWORK_MECHANISM && !isBeaconId(tag)
                     && tag != REGISTRY_BEACON_PROXY_MECHANISM
