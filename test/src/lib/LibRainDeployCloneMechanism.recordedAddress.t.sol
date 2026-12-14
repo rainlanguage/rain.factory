@@ -43,7 +43,9 @@ contract LibRainDeployCloneMechanismRecordedAddressTest is Test {
 
     /// `suite` as a per-network beacon proxy over the same payload.
     function asPerNetworkBeaconProxy(DeploySuite memory suite) internal view returns (DeploySuite memory) {
-        suite.mechanismData = LibLazyBytes.inlined(abi.encode(BEACON_PROXY_PER_NETWORK_MECHANISM, LibRainDeployCloneMechanism.payload(suite)));
+        suite.mechanismData = LibLazyBytes.inlined(
+            abi.encode(BEACON_PROXY_PER_NETWORK_MECHANISM, LibRainDeployCloneMechanism.payload(suite))
+        );
         return suite;
     }
 

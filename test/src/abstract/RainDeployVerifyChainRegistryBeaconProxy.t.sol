@@ -2,7 +2,11 @@
 // SPDX-FileCopyrightText: Copyright (c) 2020 Rain Open Source Software Ltd
 pragma solidity =0.8.25;
 
-import {EncodableDeploySuite, EncodableExternalDeployment, LibEncodableDeploySuite} from "../../lib/LibEncodableDeploySuite.sol";
+import {
+    EncodableDeploySuite,
+    EncodableExternalDeployment,
+    LibEncodableDeploySuite
+} from "../../lib/LibEncodableDeploySuite.sol";
 
 import {UpgradeableBeacon} from "@openzeppelin-contracts-5.7.0/proxy/beacon/UpgradeableBeacon.sol";
 import {DeploySuite} from "rain-deploy-0.1.60/src/abstract/RainDeploySuitesBase.sol";

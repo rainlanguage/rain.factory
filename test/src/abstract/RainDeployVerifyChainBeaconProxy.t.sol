@@ -155,7 +155,9 @@ contract RainDeployVerifyChainBeaconProxyTest is PerNetworkCloneBeaconVerifyChai
     /// A per-network proxy over the beacon declared on Polygon passes on Polygon, where it is required.
     function testPerNetworkProxyOverTheDeclaredBeaconPasses() external {
         DeploySuite memory suite = liveProxySuite(sBeacon, true);
-        assertEq(LibRainDeployCloneMechanism.mechanismTag(suite.mechanismData.get()), BEACON_PROXY_PER_NETWORK_MECHANISM);
+        assertEq(
+            LibRainDeployCloneMechanism.mechanismTag(suite.mechanismData.get()), BEACON_PROXY_PER_NETWORK_MECHANISM
+        );
         this.externalCheckOnLocalForks(LibEncodableDeploySuite.encodable(suite));
         assertEq(UpgradeableBeacon(sBeacon).owner(), OWNER);
     }

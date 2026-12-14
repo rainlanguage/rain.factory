@@ -69,10 +69,12 @@ contract LibRainDeployCloneMechanismReferencesTest is Test {
 
     function oneAddressSuite(bytes32 mechanism, bytes memory data) internal pure returns (DeploySuite memory) {
         DeploySuite memory suite;
-        suite.mechanismData = LibLazyBytes.inlined(abi.encode(
-            mechanism,
-            abi.encode(CloneParams({factory: FACTORY, implementation: IMPLEMENTATION, data: data, salt: SALT}))
-        ));
+        suite.mechanismData = LibLazyBytes.inlined(
+            abi.encode(
+                mechanism,
+                abi.encode(CloneParams({factory: FACTORY, implementation: IMPLEMENTATION, data: data, salt: SALT}))
+            )
+        );
         return suite;
     }
 
@@ -82,12 +84,14 @@ contract LibRainDeployCloneMechanismReferencesTest is Test {
         networks[0] = ChainDeploy({chainId: CHAIN_A, data: DATA_40, deployedAddress: address(0xA)});
         networks[1] = ChainDeploy({chainId: CHAIN_B, data: DATA_64, deployedAddress: address(0xB)});
         DeploySuite memory suite;
-        suite.mechanismData = LibLazyBytes.inlined(abi.encode(
-            mechanism,
+        suite.mechanismData = LibLazyBytes.inlined(
             abi.encode(
-                CloneNetworks({factory: FACTORY, implementation: IMPLEMENTATION, salt: SALT, networks: networks})
+                mechanism,
+                abi.encode(
+                    CloneNetworks({factory: FACTORY, implementation: IMPLEMENTATION, salt: SALT, networks: networks})
+                )
             )
-        ));
+        );
         return suite;
     }
 
@@ -110,20 +114,22 @@ contract LibRainDeployCloneMechanismReferencesTest is Test {
             implementation: IMPLEMENTATION_B
         });
         DeploySuite memory suite;
-        suite.mechanismData = LibLazyBytes.inlined(abi.encode(
-            REGISTRY_BEACON_PROXY_MECHANISM,
+        suite.mechanismData = LibLazyBytes.inlined(
             abi.encode(
-                RegistryBeaconProxyParams({
-                    factory: FACTORY,
-                    registry: REGISTRY,
-                    authority: AUTHORITY,
-                    beaconName: keccak256("beacon"),
-                    beaconPerNetwork: beacons,
-                    data: DATA_40,
-                    salt: SALT
-                })
+                REGISTRY_BEACON_PROXY_MECHANISM,
+                abi.encode(
+                    RegistryBeaconProxyParams({
+                        factory: FACTORY,
+                        registry: REGISTRY,
+                        authority: AUTHORITY,
+                        beaconName: keccak256("beacon"),
+                        beaconPerNetwork: beacons,
+                        data: DATA_40,
+                        salt: SALT
+                    })
+                )
             )
-        ));
+        );
         return suite;
     }
 

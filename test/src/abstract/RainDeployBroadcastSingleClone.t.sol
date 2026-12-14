@@ -29,7 +29,9 @@ contract RainDeployBroadcastSingleCloneTest is ZoltuDeployOrAdopt {
             deploy.externalDeployedAddresses(deploy.externalSuiteByName("example-clone"))[0],
             "the two declared clones must derive apart"
         );
-        assertNotEq(derived, LibRainDeploy.zoltuAddress(suite.creationCode.get()), "the clone is not at its Zoltu address");
+        assertNotEq(
+            derived, LibRainDeploy.zoltuAddress(suite.creationCode.get()), "the clone is not at its Zoltu address"
+        );
 
         suite.storedDeployedAddress = address(uint160(derived) + 1);
 

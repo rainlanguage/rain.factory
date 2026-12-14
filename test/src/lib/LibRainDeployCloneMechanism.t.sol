@@ -8,7 +8,13 @@ import {LibLazyBytes} from "rain-deploy-0.1.60/src/lib/LibLazyBytes.sol";
 import {Test} from "forge-std-1.17.0/src/Test.sol";
 import {Vm} from "forge-std-1.17.0/src/Vm.sol";
 import {ICloneableFactoryV4} from "../../../src/interface/deprecated/ICloneableFactoryV4.sol";
-import {DeployDeclaration, DeploySuite, ExternalDeployment, MechanismUnclaimed, UnexpectedMechanismData} from "rain-deploy-0.1.60/src/abstract/RainDeploySuitesBase.sol";
+import {
+    DeployDeclaration,
+    DeploySuite,
+    ExternalDeployment,
+    MechanismUnclaimed,
+    UnexpectedMechanismData
+} from "rain-deploy-0.1.60/src/abstract/RainDeploySuitesBase.sol";
 import {
     DeployDependency,
     LibRainDeploy,
@@ -377,13 +383,15 @@ contract LibRainDeployCloneMechanismTest is Test {
     /// formula derives is refused as a derivation mismatch.
     function testRealFactoryLandingOffTheFormulaIsADerivationMismatch() external {
         DeploySuite memory suite = exampleCloneSuite();
-        suite.dependencies = LibLazyBytes.inlined(LibNetworkDependencies.replacing(
-            suite.dependencies.get(),
-            DeployDependency({
-                deployedAddress: exampleCloneFactory(),
-                codeHash: keccak256(type(MockSaltShiftingCloneFactory).runtimeCode)
-            })
-        ));
+        suite.dependencies = LibLazyBytes.inlined(
+            LibNetworkDependencies.replacing(
+                suite.dependencies.get(),
+                DeployDependency({
+                    deployedAddress: exampleCloneFactory(),
+                    codeHash: keccak256(type(MockSaltShiftingCloneFactory).runtimeCode)
+                })
+            )
+        );
         CloneParams memory shifted = LibRainDeployCloneMechanism.cloneParams(suite);
         shifted.salt ^= bytes32(uint256(1));
         address elsewhere = LibRainDeployClone.cloneDeployedAddress(shifted);
@@ -838,7 +846,9 @@ contract LibRainDeployCloneMechanismTest is Test {
     function testNoExtendedNetworkLeavesTheSuiteUnchanged() external view {
         DeploySuite memory oneData = exampleCloneSuite();
         assertEq(
-            abi.encode(this.externalWithExtendedNetworks(LibEncodableDeploySuite.encodable(oneData), new ChainDeploy[](0))),
+            abi.encode(
+                this.externalWithExtendedNetworks(LibEncodableDeploySuite.encodable(oneData), new ChainDeploy[](0))
+            ),
             abi.encode(LibEncodableDeploySuite.encodable(oneData))
         );
     }
@@ -853,7 +863,9 @@ contract LibRainDeployCloneMechanismTest is Test {
     /// Extended networks on a Zoltu suite are refused.
     function testExtendedNetworksOnAZoltuSuiteAreRefused() external {
         vm.expectRevert(abi.encodeWithSelector(ExtendedNetworksUnexpected.selector, "zoltu"));
-        this.externalWithExtendedNetworks(LibEncodableDeploySuite.encodable(zoltuMockDeployableSuite("zoltu")), polygonAt(TEST_DATA));
+        this.externalWithExtendedNetworks(
+            LibEncodableDeploySuite.encodable(zoltuMockDeployableSuite("zoltu")), polygonAt(TEST_DATA)
+        );
     }
 
     /// An extended network at an address its init data does not derive is refused, naming both.
@@ -937,7 +949,9 @@ contract LibRainDeployCloneMechanismTest is Test {
 
     /// A suite that is not per network is frozen on every network.
     function testOneDataSuiteIsFrozenEverywhere() external view {
-        sDeploy.externalCheckNetworkFrozen(LibEncodableDeploySuite.encodable(exampleCloneSuite()), "net", 8453, address(1));
+        sDeploy.externalCheckNetworkFrozen(
+            LibEncodableDeploySuite.encodable(exampleCloneSuite()), "net", 8453, address(1)
+        );
     }
 
     /// Two network names.
@@ -1033,7 +1047,8 @@ contract LibRainDeployCloneMechanismTest is Test {
         assertEq(LibRainDeployCloneMechanism.payload(replaced), data);
         suite.mechanismData = LibLazyBytes.inlined(abi.encode(ZOLTU_MECHANISM_ID, data));
         assertEq(
-            abi.encode(LibEncodableDeploySuite.encodable(replaced)), abi.encode(LibEncodableDeploySuite.encodable(suite))
+            abi.encode(LibEncodableDeploySuite.encodable(replaced)),
+            abi.encode(LibEncodableDeploySuite.encodable(suite))
         );
     }
 

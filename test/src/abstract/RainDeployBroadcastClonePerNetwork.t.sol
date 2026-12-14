@@ -333,7 +333,8 @@ contract RainDeployBroadcastClonePerNetworkTest is ZoltuDeployOrAdopt {
             "per-network-clone@0_0_1",
             declaredPolygon()
         );
-        DeploySuite memory release = onlyFirstRecordedNetwork(deploy.externalSuiteByName("per-network-clone@0_0_1").lazy());
+        DeploySuite memory release =
+            onlyFirstRecordedNetwork(deploy.externalSuiteByName("per-network-clone@0_0_1").lazy());
 
         Vm forkVm = localForkVmNeverBroadcasting();
         vm.expectRevert(
@@ -348,7 +349,8 @@ contract RainDeployBroadcastClonePerNetworkTest is ZoltuDeployOrAdopt {
     /// network is broadcast to.
     function testBroadcastRefusesAnUndeclaredUnrecordedNetworkBeforeAnyBroadcast() external {
         PerNetworkCloneDeploy deploy = new PerNetworkCloneDeploy();
-        DeploySuite memory release = onlyFirstRecordedNetwork(deploy.externalSuiteByName("per-network-clone@0_0_1").lazy());
+        DeploySuite memory release =
+            onlyFirstRecordedNetwork(deploy.externalSuiteByName("per-network-clone@0_0_1").lazy());
 
         Vm forkVm = localForkVmNeverBroadcasting();
         vm.expectRevert(
@@ -412,7 +414,8 @@ contract RainDeployBroadcastClonePerNetworkTest is ZoltuDeployOrAdopt {
     /// declared, is refused the full set before any broadcast.
     function testBroadcastRefusesTheFullSetUnderAMovedImplementationBeforeAnyBroadcast() external {
         UpgradedPerNetworkCloneDeploy deploy = new UpgradedPerNetworkCloneDeploy();
-        DeploySuite memory suite = onlyFirstRecordedNetwork(deploy.externalSuiteByName("per-network-clone@0_0_1").lazy());
+        DeploySuite memory suite =
+            onlyFirstRecordedNetwork(deploy.externalSuiteByName("per-network-clone@0_0_1").lazy());
         CloneNetworks memory clones = abi.decode(LibRainDeployCloneMechanism.payload(suite), (CloneNetworks));
         assertEq(clones.networks.length, 1);
         assertNotEq(clones.implementation, upgradedPerNetworkClone().implementation);
@@ -435,7 +438,8 @@ contract RainDeployBroadcastClonePerNetworkTest is ZoltuDeployOrAdopt {
 
         string[] memory networks = new string[](1);
         networks[0] = LibRainDeploy.ARBITRUM_ONE;
-        DeploySuite memory suite = onlyFirstRecordedNetwork(deploy.externalSuiteByName("per-network-clone@0_0_1").lazy());
+        DeploySuite memory suite =
+            onlyFirstRecordedNetwork(deploy.externalSuiteByName("per-network-clone@0_0_1").lazy());
         suite.networks = networks;
         CloneNetworks memory clones = abi.decode(LibRainDeployCloneMechanism.payload(suite), (CloneNetworks));
         assertEq(clones.networks.length, 1);
@@ -461,7 +465,8 @@ contract RainDeployBroadcastClonePerNetworkTest is ZoltuDeployOrAdopt {
     /// refused a broadcast to Polygon as undeclared before any broadcast.
     function testBroadcastRefusesAReleasesDeclaredNetworkItDoesNotRecord() external {
         WideReleasePerNetworkCloneDeploy deploy = new WideReleasePerNetworkCloneDeploy();
-        DeploySuite memory suite = onlyFirstRecordedNetwork(deploy.externalSuiteByName("per-network-clone@0_0_1").lazy());
+        DeploySuite memory suite =
+            onlyFirstRecordedNetwork(deploy.externalSuiteByName("per-network-clone@0_0_1").lazy());
         string[] memory networks = new string[](1);
         networks[0] = LibRainDeploy.POLYGON;
 

@@ -94,9 +94,9 @@ contract RainDeployVerifyChainRegistryBeaconProxyBeaconPerNetworkTest is RainDep
         sReleasedData = abi.encode(
             LibEncodableDeploySuite.encodable(
                 LibRainDeployCloneMechanism.registryBeaconProxySuite(
-                LibRegistryBeaconProxyTest.declared(
-                    PROXY_SUITE, params, LibRegistryBeaconProxyTest.runtimeOf(vm, params)
-                )
+                    LibRegistryBeaconProxyTest.declared(
+                        PROXY_SUITE, params, LibRegistryBeaconProxyTest.runtimeOf(vm, params)
+                    )
                 )
             )
         );

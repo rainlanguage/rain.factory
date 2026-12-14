@@ -370,7 +370,9 @@ contract LibRainDeployCloneMechanismBroadcastTest is ZoltuDeployOrAdopt {
         CloneNetworks memory clones = exampleCloneNetworks();
         clones.networks[0].deployedAddress = address(1);
         vm.expectRevert(abi.encodeWithSelector(LibRainDeploy.NoNetworks.selector));
-        sDeploy.externalDeployAndBroadcast(vm, new string[](0), 0, LibEncodableDeploySuite.encodable(perNetworkSuite(clones)));
+        sDeploy.externalDeployAndBroadcast(
+            vm, new string[](0), 0, LibEncodableDeploySuite.encodable(perNetworkSuite(clones))
+        );
 
         DeploySuite memory staleZoltu = zoltuSuite(address(1));
         vm.expectRevert(abi.encodeWithSelector(LibRainDeploy.NoNetworks.selector));
@@ -418,7 +420,9 @@ contract LibRainDeployCloneMechanismBroadcastTest is ZoltuDeployOrAdopt {
         networks[2] = LibRainDeploy.BASE;
 
         vm.expectRevert(abi.encodeWithSelector(LibRainDeployClone.CloneNetworkUndeclared.selector, 8453));
-        sDeploy.externalDeployAndBroadcast(vm, networks, 1, LibEncodableDeploySuite.encodable(frozenExampleCloneNetworks()));
+        sDeploy.externalDeployAndBroadcast(
+            vm, networks, 1, LibEncodableDeploySuite.encodable(frozenExampleCloneNetworks())
+        );
         assertFalse(anyForkExists());
     }
 

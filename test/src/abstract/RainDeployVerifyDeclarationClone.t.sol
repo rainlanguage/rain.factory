@@ -53,11 +53,14 @@ contract RainDeployVerifyDeclarationCloneTest is RainDeployDeclarationChecks {
             new uint256[](0)
         );
         if (sUndeclaredMechanismDependency) {
-            released[0].dependencies = LibLazyBytes.inlined(LibNetworkDependencies.without(released[0].dependencies.get(), exampleCloneFactory()));
+            released[0].dependencies = LibLazyBytes.inlined(
+                LibNetworkDependencies.without(released[0].dependencies.get(), exampleCloneFactory())
+            );
         }
         LibRainDeployDeclaration.addReleased(d, released);
         d.externalDeployments = new ExternalDeployment[](2);
-        d.externalDeployments[0] = LibExternalDeployments.at(exampleCloneImplementation(), type(MockCloneable).runtimeCode);
+        d.externalDeployments[0] =
+            LibExternalDeployments.at(exampleCloneImplementation(), type(MockCloneable).runtimeCode);
         d.externalDeployments[1] = LibExternalDeployments.at(exampleCloneFactory(), type(MockCloneFactory).runtimeCode);
         return d;
     }

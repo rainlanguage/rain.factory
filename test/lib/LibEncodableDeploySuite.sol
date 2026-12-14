@@ -96,9 +96,10 @@ library LibEncodableDeploySuite {
     }
 
     function lazy(EncodableExternalDeployment memory external_) internal pure returns (ExternalDeployment memory) {
-        return ExternalDeployment(
-            external_.deployedAddress, external_.codeHash, LibLazyBytes.inlined(external_.runtimeCode)
-        );
+        return
+            ExternalDeployment(
+                external_.deployedAddress, external_.codeHash, LibLazyBytes.inlined(external_.runtimeCode)
+            );
     }
 
     function encodable(ExternalDeployment[] memory externals)

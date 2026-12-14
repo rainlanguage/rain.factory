@@ -69,8 +69,7 @@ contract LibRainDeployRegistryBeaconProxyProxyCodeRecordTest is Test {
 
     function goodSuite() internal view returns (DeploySuite memory) {
         RegistryBeaconProxyParams memory params = threeChains();
-        return
-            externalSuite(
+        return externalSuite(
                 LibRegistryBeaconProxyTest.declared(SUITE, params, params.beaconPerNetwork[0].proxyRuntimeCode)
             ).lazy();
     }

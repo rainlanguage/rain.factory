@@ -124,7 +124,9 @@ contract RainDeployBroadcastCloneTest is Test {
     /// Each network's clone is initialized under that network's chain id alone: an implementation refusing any
     /// other chain id passes the check under both.
     function testSeatCheckInitializesEachPerNetworkCloneOnlyUnderItsOwnChainId() external {
-        sDeploy.externalCheckSeatsNoDeployKey(forkVm(), LibEncodableDeploySuite.encodable(chainGatedCloneSuite()), originOwnedCloneNetworks(), vm.addr(1));
+        sDeploy.externalCheckSeatsNoDeployKey(
+            forkVm(), LibEncodableDeploySuite.encodable(chainGatedCloneSuite()), originOwnedCloneNetworks(), vm.addr(1)
+        );
     }
 
     /// The local derivation initializes each network's clone under that network's chain id, leaves both, and

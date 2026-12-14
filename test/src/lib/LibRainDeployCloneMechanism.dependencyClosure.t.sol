@@ -2,7 +2,11 @@
 // SPDX-FileCopyrightText: Copyright (c) 2020 Rain Open Source Software Ltd
 pragma solidity =0.8.25;
 
-import {EncodableDeploySuite, EncodableExternalDeployment, LibEncodableDeploySuite} from "../../lib/LibEncodableDeploySuite.sol";
+import {
+    EncodableDeploySuite,
+    EncodableExternalDeployment,
+    LibEncodableDeploySuite
+} from "../../lib/LibEncodableDeploySuite.sol";
 import {LibLazyBytes} from "rain-deploy-0.1.60/src/lib/LibLazyBytes.sol";
 import {LibExternalDeployments} from "../../lib/LibExternalDeployments.sol";
 
@@ -53,10 +57,10 @@ contract LibRainDeployCloneMechanismDependencyClosureTest is Test {
 
     bytes32 constant SALT = bytes32(uint256(11));
 
-    function externalDeployLocally(EncodableDeploySuite memory suiteEncoded, EncodableExternalDeployment memory reachedEncoded)
-        external
-        returns (address[] memory)
-    {
+    function externalDeployLocally(
+        EncodableDeploySuite memory suiteEncoded,
+        EncodableExternalDeployment memory reachedEncoded
+    ) external returns (address[] memory) {
         DeploySuite memory suite = suiteEncoded.lazy();
         ExternalDeployment memory reached = LibEncodableDeploySuite.lazy(reachedEncoded);
         return LibRainDeployCloneMechanism.deployLocally(
@@ -64,9 +68,10 @@ contract LibRainDeployCloneMechanismDependencyClosureTest is Test {
         );
     }
 
-    function externalDeployLocallyOnChain(EncodableDeploySuite memory suiteEncoded, EncodableExternalDeployment memory reachedEncoded)
-        external
-    {
+    function externalDeployLocallyOnChain(
+        EncodableDeploySuite memory suiteEncoded,
+        EncodableExternalDeployment memory reachedEncoded
+    ) external {
         DeploySuite memory suite = suiteEncoded.lazy();
         ExternalDeployment memory reached = LibEncodableDeploySuite.lazy(reachedEncoded);
         LibRainDeployCloneMechanism.deployLocallyOnChain(
@@ -79,12 +84,17 @@ contract LibRainDeployCloneMechanismDependencyClosureTest is Test {
 
     /// The example factory as an external deployment and the example implementation as a Zoltu release that itself
     /// depends on `reached`, an external deployment.
-    function implementationReaching(ExternalDeployment memory reached) internal view returns (DeployDeclaration memory) {
+    function implementationReaching(ExternalDeployment memory reached)
+        internal
+        view
+        returns (DeployDeclaration memory)
+    {
         DeployDeclaration memory d;
         LibRainDeployZoltuMechanism.extend(d);
         LibRainDeployCloneMechanism.extend(d);
         DeployDependency[] memory implementationDependencies = new DeployDependency[](1);
-        implementationDependencies[0] = DeployDependency({deployedAddress: reached.deployedAddress, codeHash: reached.codeHash});
+        implementationDependencies[0] =
+            DeployDependency({deployedAddress: reached.deployedAddress, codeHash: reached.codeHash});
         DeploySuite[] memory released = new DeploySuite[](1);
         released[0] = DeploySuite({
             suite: "implementation@0_0_1",
@@ -108,7 +118,9 @@ contract LibRainDeployCloneMechanismDependencyClosureTest is Test {
     }
 
     function mockDeployable() internal pure returns (ExternalDeployment memory) {
-        return LibExternalDeployments.at(LibRainDeploy.zoltuAddress(type(MockDeployable).creationCode), type(MockDeployable).runtimeCode);
+        return LibExternalDeployments.at(
+            LibRainDeploy.zoltuAddress(type(MockDeployable).creationCode), type(MockDeployable).runtimeCode
+        );
     }
 
     function oneDataSuite() internal view returns (DeploySuite memory) {
@@ -145,7 +157,11 @@ contract LibRainDeployCloneMechanismDependencyClosureTest is Test {
         );
     }
 
-    function ownAt(address deployedAddress, bytes memory runtimeCode) internal pure returns (ExternalDeployment memory) {
+    function ownAt(address deployedAddress, bytes memory runtimeCode)
+        internal
+        pure
+        returns (ExternalDeployment memory)
+    {
         return LibExternalDeployments.at(deployedAddress, runtimeCode);
     }
 
@@ -154,7 +170,9 @@ contract LibRainDeployCloneMechanismDependencyClosureTest is Test {
         ExternalDeployment memory reached = mockDeployable();
         assertEq(reached.deployedAddress.code.length, 0);
 
-        address[] memory deployed = this.externalDeployLocally(LibEncodableDeploySuite.encodable(suite), LibEncodableDeploySuite.encodable(reached));
+        address[] memory deployed = this.externalDeployLocally(
+            LibEncodableDeploySuite.encodable(suite), LibEncodableDeploySuite.encodable(reached)
+        );
         assertEq(reached.deployedAddress.code, reached.runtimeCode.get());
         assertEq(exampleCloneFactory().code, type(MockCloneFactory).runtimeCode);
         assertEq(exampleCloneImplementation().code, type(MockCloneable).runtimeCode);
@@ -166,7 +184,9 @@ contract LibRainDeployCloneMechanismDependencyClosureTest is Test {
         ExternalDeployment memory reached = mockDeployable();
         assertEq(reached.deployedAddress.code.length, 0);
 
-        address[] memory deployed = this.externalDeployLocally(LibEncodableDeploySuite.encodable(suite), LibEncodableDeploySuite.encodable(reached));
+        address[] memory deployed = this.externalDeployLocally(
+            LibEncodableDeploySuite.encodable(suite), LibEncodableDeploySuite.encodable(reached)
+        );
         assertEq(reached.deployedAddress.code, reached.runtimeCode.get());
         assertEq(deployed[0], perNetworkAddress(PER_NETWORK_CLONE_ARBITRUM_ONE_CHAIN_ID));
         assertEq(deployed[1], perNetworkAddress(PER_NETWORK_CLONE_POLYGON_CHAIN_ID));
@@ -180,7 +200,9 @@ contract LibRainDeployCloneMechanismDependencyClosureTest is Test {
         assertEq(reached.deployedAddress.code.length, 0);
 
         vm.chainId(PER_NETWORK_CLONE_POLYGON_CHAIN_ID);
-        this.externalDeployLocallyOnChain(LibEncodableDeploySuite.encodable(suite), LibEncodableDeploySuite.encodable(reached));
+        this.externalDeployLocallyOnChain(
+            LibEncodableDeploySuite.encodable(suite), LibEncodableDeploySuite.encodable(reached)
+        );
         assertEq(reached.deployedAddress.code, reached.runtimeCode.get());
         assertEq(perNetworkAddress(PER_NETWORK_CLONE_POLYGON_CHAIN_ID).code, suite.storedRuntimeCode.get());
     }
@@ -193,7 +215,9 @@ contract LibRainDeployCloneMechanismDependencyClosureTest is Test {
         this.externalDeployLocally(LibEncodableDeploySuite.encodable(suite), LibEncodableDeploySuite.encodable(reached));
         vm.chainId(PER_NETWORK_CLONE_ARBITRUM_ONE_CHAIN_ID);
         vm.expectRevert(abi.encodeWithSelector(DependencyCycle.selector, suite.suite));
-        this.externalDeployLocallyOnChain(LibEncodableDeploySuite.encodable(suite), LibEncodableDeploySuite.encodable(reached));
+        this.externalDeployLocallyOnChain(
+            LibEncodableDeploySuite.encodable(suite), LibEncodableDeploySuite.encodable(reached)
+        );
         assertEq(suite.storedDeployedAddress.code.length, 0);
     }
 
@@ -204,7 +228,9 @@ contract LibRainDeployCloneMechanismDependencyClosureTest is Test {
         for (uint256 i = 0; i < chainIds.length; i++) {
             ExternalDeployment memory reached = ownAt(perNetworkAddress(chainIds[i]), suite.storedRuntimeCode.get());
             vm.expectRevert(abi.encodeWithSelector(DependencyCycle.selector, suite.suite));
-            this.externalDeployLocally(LibEncodableDeploySuite.encodable(suite), LibEncodableDeploySuite.encodable(reached));
+            this.externalDeployLocally(
+                LibEncodableDeploySuite.encodable(suite), LibEncodableDeploySuite.encodable(reached)
+            );
         }
     }
 
@@ -251,7 +277,9 @@ contract LibRainDeployCloneMechanismDependencyClosureTest is Test {
 
         vm.chainId(PER_NETWORK_CLONE_POLYGON_CHAIN_ID);
         vm.expectRevert(abi.encodeWithSelector(DependencyCycle.selector, suite.suite));
-        this.externalDeployLocallyOnChain(LibEncodableDeploySuite.encodable(suite), LibEncodableDeploySuite.encodable(reached));
+        this.externalDeployLocallyOnChain(
+            LibEncodableDeploySuite.encodable(suite), LibEncodableDeploySuite.encodable(reached)
+        );
     }
 
     /// The example declaration with `MockDeployableV2` an external deployment too.
@@ -267,7 +295,9 @@ contract LibRainDeployCloneMechanismDependencyClosureTest is Test {
     }
 
     function polygonOnly() internal pure returns (ExternalDeployment memory) {
-        return LibExternalDeployments.at(LibRainDeploy.zoltuAddress(type(MockDeployableV2).creationCode), type(MockDeployableV2).runtimeCode);
+        return LibExternalDeployments.at(
+            LibRainDeploy.zoltuAddress(type(MockDeployableV2).creationCode), type(MockDeployableV2).runtimeCode
+        );
     }
 
     /// `perNetworkSuite` with `polygonOnly` declared a dependency on Polygon alone.
@@ -279,7 +309,12 @@ contract LibRainDeployCloneMechanismDependencyClosureTest is Test {
         }
         string[] memory polygon = new string[](1);
         polygon[0] = LibRainDeploy.POLYGON;
-        dependencies[suite.dependencies.get().length] = NetworkDependency({networks: polygon, dependency: DeployDependency({deployedAddress: polygonOnly().deployedAddress, codeHash: polygonOnly().codeHash})});
+        dependencies[suite.dependencies.get().length] = NetworkDependency({
+            networks: polygon,
+            dependency: DeployDependency({
+                deployedAddress: polygonOnly().deployedAddress, codeHash: polygonOnly().codeHash
+            })
+        });
         suite.dependencies = LibLazyBytes.inlined(dependencies);
         return suite;
     }
