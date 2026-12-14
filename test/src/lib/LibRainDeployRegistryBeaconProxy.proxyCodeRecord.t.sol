@@ -72,7 +72,7 @@ contract LibRainDeployRegistryBeaconProxyProxyCodeRecordTest is Test {
         return
             externalSuite(
                 LibRegistryBeaconProxyTest.declared(SUITE, params, params.beaconPerNetwork[0].proxyRuntimeCode)
-            );
+            ).lazy();
     }
 
     function externalBeaconOnNetwork(RegistryBeaconProxyParams memory params, uint256 chainId)
@@ -261,7 +261,7 @@ contract LibRainDeployRegistryBeaconProxyProxyCodeRecordTest is Test {
             NetworkDependency memory entry = suite.dependencies.get()[2 + i];
             assertEq(entry.networks, networks, "networks");
             assertEq(entry.dependency.deployedAddress, params.beaconPerNetwork[i].implementation, "address");
-            assertEq(entry.dependency.runtimeCode, type(MockCloneableV2).runtimeCode, "code");
+            assertEq(entry.dependency.codeHash, keccak256(type(MockCloneableV2).runtimeCode), "code hash");
         }
     }
 

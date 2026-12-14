@@ -240,7 +240,9 @@ contract LibRainDeployCloneSnapshotRegistryBeaconProxyTest is Test, RainDeploySu
             )
         );
         suite.networks = declaration().networks;
-        suite.dependencies = LibLazyBytes.inlined(LibRainDeploy.onNetworks(declared, suite.networks));
+        suite.dependencies = LibLazyBytes.inlined(
+            LibRainDeploy.onNetworks(LibRegistryBeaconProxyTest.dependenciesOf(params), suite.networks)
+        );
         return suite;
     }
 
