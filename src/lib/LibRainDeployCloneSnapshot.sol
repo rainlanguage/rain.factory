@@ -121,26 +121,32 @@ library LibRainDeployCloneSnapshot {
                     : "/// @dev The clone factory call this release was cut with: the\n"
                     "/// tagged `abi.encode`d `CloneParams` a released suite carries as its\n" "/// `mechanismData`.";
         }
-        string memory codeConstants = string.concat(
+        return string.concat(
+            beaconProxy ? BEACON_PROXY_MARKER : registryBeaconProxy ? REGISTRY_BEACON_PROXY_MARKER : "",
+            addressConstants,
+            codeConstants(vm, runtime, suite),
+            LibCodeGen.bytesConstantString(vm, mechanismDataComment, "MECHANISM_DATA", mechanismData)
+        );
+    }
+
+    /// @param vm The Vm instance for string operations.
+    /// @param runtime The address the suite was deployed at locally.
+    /// @param suite The suite.
+    /// @return The record's `CREATION_CODE`, `RUNTIME_CODE` and `DEPENDENCY_HASHES` constants.
+    function codeConstants(Vm vm, address runtime, DeploySuite memory suite) internal view returns (string memory) {
+        return string.concat(
             LibCodeGen.bytesConstantString(
                 vm, "/// @dev The creation bytecode of the contract.", "CREATION_CODE", suite.creationCode.get()
             ),
             LibCodeGen.bytesConstantString(
                 vm, "/// @dev The runtime bytecode of the contract.", "RUNTIME_CODE", runtime.code
+            ),
+            LibCodeGen.bytesConstantString(
+                vm,
+                DEPENDENCY_HASHES_COMMENT,
+                "DEPENDENCY_HASHES",
+                LibRainDeploy.encodedDependencyHashes(suite.dependencies.get())
             )
-        );
-        string memory dependencyConstants = LibCodeGen.bytesConstantString(
-            vm,
-            DEPENDENCY_HASHES_COMMENT,
-            "DEPENDENCY_HASHES",
-            LibRainDeploy.encodedDependencyHashes(suite.dependencies.get())
-        );
-        return string.concat(
-            beaconProxy ? BEACON_PROXY_MARKER : registryBeaconProxy ? REGISTRY_BEACON_PROXY_MARKER : "",
-            addressConstants,
-            codeConstants,
-            dependencyConstants,
-            LibCodeGen.bytesConstantString(vm, mechanismDataComment, "MECHANISM_DATA", mechanismData)
         );
     }
 
