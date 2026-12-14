@@ -68,7 +68,8 @@ contract LibRainDeployCloneMechanismReferencesTest is Test {
     }
 
     function oneAddressSuite(bytes32 mechanism, bytes memory data) internal pure returns (DeploySuite memory) {
-        DeploySuite memory suite;
+        EncodableDeploySuite memory blank;
+        DeploySuite memory suite = blank.lazy();
         suite.mechanismData = LibLazyBytes.inlined(
             abi.encode(
                 mechanism,
@@ -83,7 +84,8 @@ contract LibRainDeployCloneMechanismReferencesTest is Test {
         ChainDeploy[] memory networks = new ChainDeploy[](2);
         networks[0] = ChainDeploy({chainId: CHAIN_A, data: DATA_40, deployedAddress: address(0xA)});
         networks[1] = ChainDeploy({chainId: CHAIN_B, data: DATA_64, deployedAddress: address(0xB)});
-        DeploySuite memory suite;
+        EncodableDeploySuite memory blank;
+        DeploySuite memory suite = blank.lazy();
         suite.mechanismData = LibLazyBytes.inlined(
             abi.encode(
                 mechanism,
@@ -113,7 +115,8 @@ contract LibRainDeployCloneMechanismReferencesTest is Test {
             proxyRuntimeCode: hex"bb",
             implementation: IMPLEMENTATION_B
         });
-        DeploySuite memory suite;
+        EncodableDeploySuite memory blank;
+        DeploySuite memory suite = blank.lazy();
         suite.mechanismData = LibLazyBytes.inlined(
             abi.encode(
                 REGISTRY_BEACON_PROXY_MECHANISM,
