@@ -2,14 +2,22 @@
 // SPDX-FileCopyrightText: Copyright (c) 2020 Rain Open Source Software Ltd
 pragma solidity =0.8.25;
 
+import {
+    EncodableDeploySuite,
+    EncodableExternalDeployment,
+    LibEncodableDeploySuite
+} from "../../lib/LibEncodableDeploySuite.sol";
+import {LibLazyBytes} from "rain-deploy-0.1.60/src/lib/LibLazyBytes.sol";
+
 import {ERC1967Utils} from "@openzeppelin-contracts-5.7.0/proxy/ERC1967/ERC1967Utils.sol";
 import {Test} from "forge-std-1.17.0/src/Test.sol";
 import {Vm} from "forge-std-1.17.0/src/Vm.sol";
 import {UpgradeableBeacon} from "@openzeppelin-contracts-5.7.0/proxy/beacon/UpgradeableBeacon.sol";
-import {DeploySuite} from "rain-deploy-0.1.59/src/abstract/RainDeploySuitesBase.sol";
-import {DeployDependency, LibRainDeploy, SupportedNetwork} from "rain-deploy-0.1.59/src/lib/LibRainDeploy.sol";
+import {DeploySuite} from "rain-deploy-0.1.60/src/abstract/RainDeploySuitesBase.sol";
+import {LibDeploySuiteCopy} from "rain-deploy-0.1.60/src/lib/LibDeploySuiteCopy.sol";
+import {DeployDependency, LibRainDeploy, SupportedNetwork} from "rain-deploy-0.1.60/src/lib/LibRainDeploy.sol";
 import {LibNetworkDependencies} from "../../lib/LibNetworkDependencies.sol";
-import {LibRainDeployZoltuMechanism} from "rain-deploy-0.1.59/src/lib/LibRainDeployZoltuMechanism.sol";
+import {LibRainDeployZoltuMechanism} from "rain-deploy-0.1.60/src/lib/LibRainDeployZoltuMechanism.sol";
 import {ICloneableFactoryV7} from "../../../src/interface/ICloneableFactoryV7.sol";
 import {ICLONEABLE_V2_SUCCESS} from "../../../src/interface/ICloneableV2.sol";
 import {CloneParams, LibRainDeployClone} from "../../../src/lib/LibRainDeployClone.sol";
@@ -62,7 +70,8 @@ contract LibRainDeployCloneMechanismRegistryBeaconProxyTest is Test {
             LibRegistryBeaconProxyTest.live(vm, address(new MockCloneableV2()), address(this), TEST_DATA, TEST_SALT);
         params.beaconPerNetwork =
             LibRegistryBeaconProxyTest.alsoOn(vm, params, perNetworkCloneChainIds(), params.beaconPerNetwork[0].beacon);
-        DeployDependency[] memory declared = LibRegistryBeaconProxyTest.dependenciesOf(params);
+        EncodableExternalDeployment[] memory declared =
+            LibEncodableDeploySuite.encodable(LibRegistryBeaconProxyTest.externalDeploymentsOf(params));
         for (uint256 i = 0; i < declared.length; i++) {
             sDeploy.addExternalDeployment(declared[i]);
         }
@@ -79,16 +88,17 @@ contract LibRainDeployCloneMechanismRegistryBeaconProxyTest is Test {
 
     function tagged(bytes memory mechanismData) internal pure returns (DeploySuite memory) {
         DeploySuite memory suite;
-        suite.mechanismData = mechanismData;
+        suite.mechanismData = LibLazyBytes.inlined(mechanismData);
         return suite;
     }
 
-    function externalWithExtendedNetworks(DeploySuite memory suite, ChainDeploy[] memory extended)
+    function externalWithExtendedNetworks(EncodableDeploySuite memory suiteEncoded, ChainDeploy[] memory extended)
         external
-        pure
-        returns (DeploySuite memory)
+        view
+        returns (EncodableDeploySuite memory)
     {
-        return LibRainDeployCloneMechanism.appendExtendedNetworks(suite, extended);
+        DeploySuite memory suite = suiteEncoded.lazy();
+        return LibEncodableDeploySuite.encodable(LibRainDeployCloneMechanism.appendExtendedNetworks(suite, extended));
     }
 
     /// `proxy` with a coherent per-chain code record: at least one entry, distinct chain ids, each entry's non-empty
@@ -112,7 +122,7 @@ contract LibRainDeployCloneMechanismRegistryBeaconProxyTest is Test {
         RegistryBeaconProxyDeploy memory proxy,
         address beacon,
         uint256 pick
-    ) external pure {
+    ) external view {
         coherent(proxy, pick);
         RegistryBeaconProxyParams memory params = RegistryBeaconProxyParams({
             factory: proxy.factory,
@@ -127,16 +137,18 @@ contract LibRainDeployCloneMechanismRegistryBeaconProxyTest is Test {
         DeploySuite memory snapshot = declaredSuite;
 
         assertEq(snapshot.suite, proxy.suite);
-        assertEq(snapshot.creationCode, LibRainDeployRegistryBeaconProxy.registryBeaconProxyCreationCode(params));
+        assertEq(snapshot.creationCode.get(), LibRainDeployRegistryBeaconProxy.registryBeaconProxyCreationCode(params));
         assertEq(
             snapshot.storedDeployedAddress, LibRainDeployRegistryBeaconProxy.registryBeaconProxyDeployedAddress(params)
         );
-        assertEq(snapshot.storedRuntimeCode, proxy.runtimeCode);
+        assertEq(snapshot.storedRuntimeCode.get(), proxy.runtimeCode);
         assertEq(snapshot.storedBytecodeHash, keccak256(proxy.runtimeCode));
         assertEq(snapshot.artifactPath, REGISTRY_BEACON_PROXY_ARTIFACT_PATH);
-        assertEq(abi.encode(snapshot.dependencies), abi.encode(proxy.dependencies));
-        assertEq(snapshot.mechanismData, abi.encode(REGISTRY_BEACON_PROXY_MECHANISM, abi.encode(params)));
-        assertEq(LibRainDeployCloneMechanism.mechanismTag(snapshot.mechanismData), REGISTRY_BEACON_PROXY_MECHANISM);
+        assertEq(abi.encode(snapshot.dependencies.get()), abi.encode(proxy.dependencies));
+        assertEq(snapshot.mechanismData.get(), abi.encode(REGISTRY_BEACON_PROXY_MECHANISM, abi.encode(params)));
+        assertEq(
+            LibRainDeployCloneMechanism.mechanismTag(snapshot.mechanismData.get()), REGISTRY_BEACON_PROXY_MECHANISM
+        );
         assertEq(snapshot.networks.length, 0);
         assertNotEq(
             snapshot.storedDeployedAddress,
@@ -146,7 +158,7 @@ contract LibRainDeployCloneMechanismRegistryBeaconProxyTest is Test {
         );
     }
 
-    function testIsRegistryBeaconProxyOnlyForItsTag() external pure {
+    function testIsRegistryBeaconProxyOnlyForItsTag() external view {
         DeploySuite memory registry = tagged(abi.encode(REGISTRY_BEACON_PROXY_MECHANISM, bytes("")));
         assertTrue(LibRainDeployCloneMechanism.isRegistryBeaconProxy(registry));
         assertFalse(LibRainDeployCloneMechanism.isPerNetwork(registry));
@@ -169,13 +181,16 @@ contract LibRainDeployCloneMechanismRegistryBeaconProxyTest is Test {
         );
     }
 
-    function testIsRegistryBeaconProxyIsFalseForAnyOtherTag(bytes32 tag, bytes memory data) external pure {
+    function testIsRegistryBeaconProxyIsFalseForAnyOtherTag(bytes32 tag, bytes memory data) external view {
         vm.assume(tag != REGISTRY_BEACON_PROXY_MECHANISM);
         assertFalse(LibRainDeployCloneMechanism.isRegistryBeaconProxy(tagged(abi.encode(tag, data))));
     }
 
     function testRegistryBeaconProxySuiteResolvesToItsMechanism() external {
-        assertEq(sDeploy.externalMechanismOf(suiteOf(liveParams())), REGISTRY_BEACON_PROXY_MECHANISM);
+        assertEq(
+            sDeploy.externalMechanismOf(LibEncodableDeploySuite.encodable(suiteOf(liveParams()))),
+            REGISTRY_BEACON_PROXY_MECHANISM
+        );
     }
 
     function onlyEntry(RegistryBeaconProxyParams memory params, uint256 i)
@@ -214,18 +229,21 @@ contract LibRainDeployCloneMechanismRegistryBeaconProxyTest is Test {
         chainIds[1] = 137;
         chainIds[2] = chainId;
         for (uint256 i = 0; i < chainIds.length; i++) {
-            assertEq(sDeploy.externalDeployedAddress(suite, chainIds[i]), expected);
-            assertEq(sDeploy.externalRecordedAddress(suite, chainIds[i]), expected);
+            assertEq(sDeploy.externalDeployedAddress(LibEncodableDeploySuite.encodable(suite), chainIds[i]), expected);
+            assertEq(sDeploy.externalRecordedAddress(LibEncodableDeploySuite.encodable(suite), chainIds[i]), expected);
         }
         for (uint256 i = 0; i < params.beaconPerNetwork.length; i++) {
             assertEq(
-                sDeploy.externalDeployStepData(suite, params.beaconPerNetwork[i].chainId),
+                sDeploy.externalDeployStepData(
+                    LibEncodableDeploySuite.encodable(suite), params.beaconPerNetwork[i].chainId
+                ),
                 abi.encode(onlyEntry(params, i))
             );
         }
 
-        address[] memory deployed = sDeploy.externalDeployedAddresses(suite);
-        (bool[] memory isRecorded, address[] memory recorded) = sDeploy.externalRecordedAddresses(suite);
+        address[] memory deployed = sDeploy.externalDeployedAddresses(LibEncodableDeploySuite.encodable(suite));
+        (bool[] memory isRecorded, address[] memory recorded) =
+            sDeploy.externalRecordedAddresses(LibEncodableDeploySuite.encodable(suite));
         assertEq(deployed.length, 2);
         assertEq(recorded.length, 2);
         for (uint256 i = 0; i < deployed.length; i++) {
@@ -244,14 +262,17 @@ contract LibRainDeployCloneMechanismRegistryBeaconProxyTest is Test {
         params.beaconPerNetwork = new RegistryBeaconOnNetwork[](2);
         params.beaconPerNetwork[0] = LibRegistryBeaconProxyTest.onNetwork(vm, params, 42161, arbitrumBeacon);
         params.beaconPerNetwork[1] = LibRegistryBeaconProxyTest.onNetwork(vm, params, 137, polygonBeacon);
-        DeployDependency[] memory declared = LibRegistryBeaconProxyTest.dependenciesOf(params);
+        EncodableExternalDeployment[] memory declared =
+            LibEncodableDeploySuite.encodable(LibRegistryBeaconProxyTest.externalDeploymentsOf(params));
         for (uint256 i = 0; i < declared.length; i++) {
             sDeploy.addExternalDeployment(declared[i]);
         }
         DeploySuite memory suite = suiteOf(params);
 
         for (uint256 i = 0; i < 2; i++) {
-            bytes memory data = sDeploy.externalDeployStepData(suite, params.beaconPerNetwork[i].chainId);
+            bytes memory data = sDeploy.externalDeployStepData(
+                LibEncodableDeploySuite.encodable(suite), params.beaconPerNetwork[i].chainId
+            );
             RegistryBeaconProxyParams memory decoded = abi.decode(data, (RegistryBeaconProxyParams));
             assertEq(decoded.beaconPerNetwork.length, 1);
             assertEq(abi.encode(decoded), abi.encode(onlyEntry(params, i)));
@@ -268,19 +289,19 @@ contract LibRainDeployCloneMechanismRegistryBeaconProxyTest is Test {
         address expected = suite.storedDeployedAddress;
         vm.assume(stored != expected);
         suite.storedDeployedAddress = stored;
-        assertEq(sDeploy.externalDeployedAddress(suite, 42161), expected);
-        assertEq(sDeploy.externalRecordedAddress(suite, 42161), stored);
+        assertEq(sDeploy.externalDeployedAddress(LibEncodableDeploySuite.encodable(suite), 42161), expected);
+        assertEq(sDeploy.externalRecordedAddress(LibEncodableDeploySuite.encodable(suite), 42161), stored);
     }
 
     function testRegistryBeaconProxySuiteDeploysLocallyToItsAddressOnEveryNetwork() external {
         DeploySuite memory suite = suiteOf(liveParams());
-        address[] memory deployed = sDeploy.externalDeployLocally(vm, suite);
-        assertEq(deployed, sDeploy.externalDeployedAddresses(suite));
+        address[] memory deployed = sDeploy.externalDeployLocally(vm, LibEncodableDeploySuite.encodable(suite));
+        assertEq(deployed, sDeploy.externalDeployedAddresses(LibEncodableDeploySuite.encodable(suite)));
         assertEq(deployed.length, 2);
         for (uint256 i = 0; i < deployed.length; i++) {
             assertEq(deployed[i], suite.storedDeployedAddress);
         }
-        assertEq(suite.storedDeployedAddress.code, suite.storedRuntimeCode);
+        assertEq(suite.storedDeployedAddress.code, suite.storedRuntimeCode.get());
     }
 
     /// The local step initializes the proxy, so the recorded code answers `initialize` with success before `tail`.
@@ -297,16 +318,24 @@ contract LibRainDeployCloneMechanismRegistryBeaconProxyTest is Test {
             LibRegistryBeaconProxyTest.declared(SUITE, params, runtimeCode)
         );
         suite.networks = perNetworkCloneNetworks();
-        suite.dependencies = LibNetworkDependencies.replacing(
-            suite.dependencies, DeployDependency({deployedAddress: params.factory, runtimeCode: hex"fe"})
+        suite.dependencies = LibLazyBytes.inlined(
+            LibNetworkDependencies.replacing(
+                suite.dependencies.get(),
+                DeployDependency({deployedAddress: params.factory, codeHash: keccak256(hex"fe")})
+            )
         );
-        suite.dependencies = LibNetworkDependencies.replacing(
-            suite.dependencies, DeployDependency({deployedAddress: params.registry, runtimeCode: hex"fe"})
+        suite.dependencies = LibLazyBytes.inlined(
+            LibNetworkDependencies.replacing(
+                suite.dependencies.get(),
+                DeployDependency({deployedAddress: params.registry, codeHash: keccak256(hex"fe")})
+            )
         );
 
+        vm.etch(params.factory, hex"fe");
+        vm.etch(params.registry, hex"fe");
         vm.expectCall(params.factory, bytes(""), 0);
         vm.expectCall(params.registry, bytes(""), 0);
-        address[] memory deployed = sDeploy.externalDeployLocally(vm, suite);
+        address[] memory deployed = sDeploy.externalDeployLocally(vm, LibEncodableDeploySuite.encodable(suite));
         assertEq(deployed[0], suite.storedDeployedAddress);
         assertEq(suite.storedDeployedAddress.code, runtimeCode);
     }
@@ -316,18 +345,26 @@ contract LibRainDeployCloneMechanismRegistryBeaconProxyTest is Test {
     {
         RegistryBeaconProxyParams memory params = liveParams();
         DeploySuite memory suite = suiteOf(params);
-        suite.dependencies = LibNetworkDependencies.replacing(
-            suite.dependencies, DeployDependency({deployedAddress: params.factory, runtimeCode: hex"fe"})
+        suite.dependencies = LibLazyBytes.inlined(
+            LibNetworkDependencies.replacing(
+                suite.dependencies.get(),
+                DeployDependency({deployedAddress: params.factory, codeHash: keccak256(hex"fe")})
+            )
         );
-        suite.dependencies = LibNetworkDependencies.replacing(
-            suite.dependencies, DeployDependency({deployedAddress: params.registry, runtimeCode: hex"fe"})
+        suite.dependencies = LibLazyBytes.inlined(
+            LibNetworkDependencies.replacing(
+                suite.dependencies.get(),
+                DeployDependency({deployedAddress: params.registry, codeHash: keccak256(hex"fe")})
+            )
         );
 
         vm.chainId(137);
+        vm.etch(params.factory, hex"fe");
+        vm.etch(params.registry, hex"fe");
         vm.expectCall(params.factory, bytes(""), 0);
         vm.expectCall(params.registry, bytes(""), 0);
-        sDeploy.externalDeployLocallyOnChain(vm, LibRainDeploy.POLYGON, suite);
-        assertEq(suite.storedDeployedAddress.code, suite.storedRuntimeCode);
+        sDeploy.externalDeployLocallyOnChain(vm, LibRainDeploy.POLYGON, LibEncodableDeploySuite.encodable(suite));
+        assertEq(suite.storedDeployedAddress.code, suite.storedRuntimeCode.get());
         assertEq(
             vm.load(suite.storedDeployedAddress, ERC1967Utils.BEACON_SLOT),
             bytes32(uint256(uint160(LibRainDeployRegistryBeaconProxy.beaconOnNetwork(params, 137).beacon))),
@@ -336,11 +373,11 @@ contract LibRainDeployCloneMechanismRegistryBeaconProxyTest is Test {
     }
 
     function expectCreationCodeRefused(DeploySuite memory suite, bytes memory creationCode) internal {
-        suite.creationCode = creationCode;
+        suite.creationCode = LibLazyBytes.inlined(creationCode);
         vm.expectRevert(abi.encodeWithSelector(CloneCreationCodeMismatch.selector, SUITE));
-        sDeploy.externalDeployLocally(vm, suite);
+        sDeploy.externalDeployLocally(vm, LibEncodableDeploySuite.encodable(suite));
         vm.expectRevert(abi.encodeWithSelector(CloneCreationCodeMismatch.selector, SUITE));
-        sDeploy.externalDeployLocallyOnChain(vm, LibRainDeploy.POLYGON, suite);
+        sDeploy.externalDeployLocallyOnChain(vm, LibRainDeploy.POLYGON, LibEncodableDeploySuite.encodable(suite));
     }
 
     function testRegistryBeaconProxyCreationCodeOverAnotherBindingIsRefused(address otherAddress, bytes32 otherName)
@@ -377,7 +414,7 @@ contract LibRainDeployCloneMechanismRegistryBeaconProxyTest is Test {
         RegistryBeaconProxyParams memory params = liveParams();
         DeploySuite memory suite = suiteOf(params);
         Vm stepVm = Vm(address(new LocalForkVm()));
-        bytes memory data = sDeploy.externalDeployStepData(suite, 42161);
+        bytes memory data = sDeploy.externalDeployStepData(LibEncodableDeploySuite.encodable(suite), 42161);
         vm.chainId(42161);
 
         vm.expectCall(
@@ -388,7 +425,9 @@ contract LibRainDeployCloneMechanismRegistryBeaconProxyTest is Test {
             ),
             1
         );
-        address deployed = sDeploy.externalRunDeployStep(stepVm, suite, LibRainDeploy.ARBITRUM_ONE, address(this), data);
+        address deployed = sDeploy.externalRunDeployStep(
+            stepVm, LibEncodableDeploySuite.encodable(suite), LibRainDeploy.ARBITRUM_ONE, address(this), data
+        );
         assertEq(deployed, suite.storedDeployedAddress);
         assertEq(deployed.codehash, suite.storedBytecodeHash);
     }
@@ -400,7 +439,7 @@ contract LibRainDeployCloneMechanismRegistryBeaconProxyTest is Test {
         vm.warp(block.timestamp + 1);
         LibRegistryBeaconProxyTest.bind(vm, params.registry, otherBeacon);
         Vm stepVm = Vm(address(new LocalForkVm()));
-        bytes memory data = sDeploy.externalDeployStepData(suite, 42161);
+        bytes memory data = sDeploy.externalDeployStepData(LibEncodableDeploySuite.encodable(suite), 42161);
         vm.chainId(42161);
 
         vm.expectRevert(
@@ -411,17 +450,23 @@ contract LibRainDeployCloneMechanismRegistryBeaconProxyTest is Test {
                 otherBeacon
             )
         );
-        sDeploy.externalRunDeployStep(stepVm, suite, LibRainDeploy.ARBITRUM_ONE, address(this), data);
+        sDeploy.externalRunDeployStep(
+            stepVm, LibEncodableDeploySuite.encodable(suite), LibRainDeploy.ARBITRUM_ONE, address(this), data
+        );
     }
 
     function testExtendedNetworksOnARegistryBeaconProxyAreRefused() external {
         DeploySuite memory suite = suiteOf(liveParams());
-        assertEq(this.externalWithExtendedNetworks(suite, new ChainDeploy[](0)).mechanismData, suite.mechanismData);
+        assertEq(
+            this.externalWithExtendedNetworks(LibEncodableDeploySuite.encodable(suite), new ChainDeploy[](0))
+            .mechanismData,
+            suite.mechanismData.get()
+        );
 
         ChainDeploy[] memory extended = new ChainDeploy[](1);
         extended[0] = ChainDeploy({chainId: 137, data: TEST_DATA, deployedAddress: suite.storedDeployedAddress});
         vm.expectRevert(abi.encodeWithSelector(ExtendedNetworksUnexpected.selector, SUITE));
-        this.externalWithExtendedNetworks(suite, extended);
+        this.externalWithExtendedNetworks(LibEncodableDeploySuite.encodable(suite), extended);
     }
 
     function testRegistryBeaconProxySuiteMissingADependencyIsRefused() external {
@@ -430,16 +475,22 @@ contract LibRainDeployCloneMechanismRegistryBeaconProxyTest is Test {
         address[2] memory required = [params.factory, params.registry];
 
         for (uint256 missing = 0; missing < required.length; missing++) {
-            DeploySuite memory suite = abi.decode(abi.encode(declared), (DeploySuite));
-            suite.dependencies = LibNetworkDependencies.without(declared.dependencies, required[missing]);
-            assertEq(suite.dependencies.length, declared.dependencies.length - 1);
+            DeploySuite memory suite = LibDeploySuiteCopy.copy(declared);
+            suite.dependencies =
+                LibLazyBytes.inlined(LibNetworkDependencies.without(declared.dependencies.get(), required[missing]));
+            assertEq(suite.dependencies.get().length, declared.dependencies.get().length - 1);
 
             bytes memory refusal =
                 abi.encodeWithSelector(LibRainDeployClone.CloneDependencyUndeclared.selector, required[missing]);
             SupportedNetwork[] memory configs = LibRainDeploy.declaredNetworkConfigs(suite.networks);
             for (uint256 i = 0; i < configs.length; i++) {
                 vm.expectRevert(refusal);
-                sDeploy.externalCheckOnChain(suite, configs[i].name, configs[i].chainId, suite.storedDeployedAddress);
+                sDeploy.externalCheckOnChain(
+                    LibEncodableDeploySuite.encodable(suite),
+                    configs[i].name,
+                    configs[i].chainId,
+                    suite.storedDeployedAddress
+                );
             }
         }
     }

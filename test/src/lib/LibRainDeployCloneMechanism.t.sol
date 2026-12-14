@@ -2,27 +2,31 @@
 // SPDX-FileCopyrightText: Copyright (c) 2020 Rain Open Source Software Ltd
 pragma solidity =0.8.25;
 
+import {EncodableDeploySuite, LibEncodableDeploySuite} from "../../lib/LibEncodableDeploySuite.sol";
+import {LibLazyBytes} from "rain-deploy-0.1.60/src/lib/LibLazyBytes.sol";
+
 import {Test} from "forge-std-1.17.0/src/Test.sol";
 import {Vm} from "forge-std-1.17.0/src/Vm.sol";
 import {ICloneableFactoryV4} from "../../../src/interface/deprecated/ICloneableFactoryV4.sol";
 import {
     DeployDeclaration,
     DeploySuite,
+    ExternalDeployment,
     MechanismUnclaimed,
     UnexpectedMechanismData
-} from "rain-deploy-0.1.59/src/abstract/RainDeploySuitesBase.sol";
+} from "rain-deploy-0.1.60/src/abstract/RainDeploySuitesBase.sol";
 import {
     DeployDependency,
     LibRainDeploy,
     NetworkDependency,
     SupportedNetwork
-} from "rain-deploy-0.1.59/src/lib/LibRainDeploy.sol";
-import {LibRainDeployDeclaration} from "rain-deploy-0.1.59/src/lib/LibRainDeployDeclaration.sol";
-import {LibRainDeploySnapshot} from "rain-deploy-0.1.59/src/lib/LibRainDeploySnapshot.sol";
+} from "rain-deploy-0.1.60/src/lib/LibRainDeploy.sol";
+import {LibRainDeployDeclaration} from "rain-deploy-0.1.60/src/lib/LibRainDeployDeclaration.sol";
+import {LibRainDeploySnapshot} from "rain-deploy-0.1.60/src/lib/LibRainDeploySnapshot.sol";
 import {
     LibRainDeployZoltuMechanism,
     ZOLTU_MECHANISM_ID
-} from "rain-deploy-0.1.59/src/lib/LibRainDeployZoltuMechanism.sol";
+} from "rain-deploy-0.1.60/src/lib/LibRainDeployZoltuMechanism.sol";
 import {
     CLONE_ARTIFACT_PATH,
     CloneDeploy,
@@ -48,6 +52,7 @@ import {MockDeployable} from "../../concrete/MockDeployable.sol";
 import {LocalForkVm} from "../../concrete/LocalForkVm.sol";
 import {
     exampleCloneDependencies,
+    exampleCloneExternalDeployments,
     exampleCloneFactory,
     exampleCloneImplementation
 } from "../../abstract/ExampleCloneDeploys.sol";
@@ -101,7 +106,7 @@ contract LibRainDeployCloneMechanismTest is Test {
     /// @return A declaration of only the example clones' factory and implementation, as external deployments.
     function exampleExternalsOnly() internal pure returns (DeployDeclaration memory) {
         DeployDeclaration memory d;
-        LibExternalDeployments.add(d, exampleCloneDependencies());
+        LibExternalDeployments.add(d, exampleCloneExternalDeployments());
         return d;
     }
 
@@ -156,7 +161,7 @@ contract LibRainDeployCloneMechanismTest is Test {
 
     /// @param suite A clone or beacon proxy suite.
     /// @return Its payload as `CloneNetworks`.
-    function networksOf(DeploySuite memory suite) internal pure returns (CloneNetworks memory) {
+    function networksOf(DeploySuite memory suite) internal view returns (CloneNetworks memory) {
         return abi.decode(LibRainDeployCloneMechanism.payload(suite), (CloneNetworks));
     }
 
@@ -175,7 +180,7 @@ contract LibRainDeployCloneMechanismTest is Test {
             new uint256[](0)
         );
         assertEq(renamed.storedDeployedAddress, named.storedDeployedAddress);
-        assertEq(renamed.mechanismData, named.mechanismData);
+        assertEq(renamed.mechanismData.get(), named.mechanismData.get());
     }
 
     /// `cloneSuite` MUST derive every field of the suite from the clone, tag its mechanism data `CLONE_MECHANISM`
@@ -188,21 +193,21 @@ contract LibRainDeployCloneMechanismTest is Test {
         DeploySuite memory declaredSuite = LibRainDeployCloneMechanism.cloneSuite(clone, new uint256[](0));
 
         assertEq(declaredSuite.suite, clone.suite);
-        assertEq(declaredSuite.creationCode, LibRainDeployClone.cloneCreationCode(clone.implementation));
+        assertEq(declaredSuite.creationCode.get(), LibRainDeployClone.cloneCreationCode(clone.implementation));
         assertEq(declaredSuite.storedDeployedAddress, LibRainDeployClone.cloneDeployedAddress(params));
         assertEq(declaredSuite.storedBytecodeHash, LibRainDeployClone.cloneDeployedCodehash(clone.implementation));
-        assertEq(declaredSuite.storedRuntimeCode, LibRainDeployClone.cloneRuntimeCode(clone.implementation));
+        assertEq(declaredSuite.storedRuntimeCode.get(), LibRainDeployClone.cloneRuntimeCode(clone.implementation));
         assertEq(declaredSuite.artifactPath, CLONE_ARTIFACT_PATH);
-        assertEq(LibRainDeployCloneMechanism.mechanismTag(declaredSuite.mechanismData), CLONE_MECHANISM);
-        assertEq(declaredSuite.mechanismData, abi.encode(CLONE_MECHANISM, abi.encode(params)));
+        assertEq(LibRainDeployCloneMechanism.mechanismTag(declaredSuite.mechanismData.get()), CLONE_MECHANISM);
+        assertEq(declaredSuite.mechanismData.get(), abi.encode(CLONE_MECHANISM, abi.encode(params)));
         assertEq(LibRainDeployCloneMechanism.payload(declaredSuite), abi.encode(params));
-        assertEq(declaredSuite.dependencies.length, clone.dependencies.length);
+        assertEq(declaredSuite.dependencies.get().length, clone.dependencies.length);
         for (uint256 i = 0; i < clone.dependencies.length; i++) {
             assertEq(
-                declaredSuite.dependencies[i].dependency.deployedAddress,
+                declaredSuite.dependencies.get()[i].dependency.deployedAddress,
                 clone.dependencies[i].dependency.deployedAddress
             );
-            assertEq(declaredSuite.dependencies[i].dependency.runtimeCode, clone.dependencies[i].dependency.runtimeCode);
+            assertEq(declaredSuite.dependencies.get()[i].dependency.codeHash, clone.dependencies[i].dependency.codeHash);
         }
     }
 
@@ -212,13 +217,15 @@ contract LibRainDeployCloneMechanismTest is Test {
         MockCloneFactory factory = new MockCloneFactory();
         MockCloneable implementation = new MockCloneable();
         DeployDependency[] memory dependencies = new DeployDependency[](2);
-        dependencies[0] = DeployDependency({deployedAddress: address(factory), runtimeCode: address(factory).code});
-        dependencies[1] =
-            DeployDependency({deployedAddress: address(implementation), runtimeCode: address(implementation).code});
+        dependencies[0] =
+            DeployDependency({deployedAddress: address(factory), codeHash: keccak256(address(factory).code)});
+        dependencies[1] = DeployDependency({
+            deployedAddress: address(implementation), codeHash: keccak256(address(implementation).code)
+        });
         CloneDeploy memory clone = declaredClone("local-clone", address(factory), address(implementation), dependencies);
         DeploySuite memory declaredSuite = LibRainDeployCloneMechanism.cloneSuite(clone, new uint256[](0));
 
-        assertEq(declaredSuite.storedBytecodeHash, keccak256(declaredSuite.storedRuntimeCode));
+        assertEq(declaredSuite.storedBytecodeHash, keccak256(declaredSuite.storedRuntimeCode.get()));
         address deployed = factory.cloneDeterministicOpenSalt(clone.implementation, clone.data, clone.salt);
         assertEq(deployed, declaredSuite.storedDeployedAddress);
         assertEq(deployed.codehash, declaredSuite.storedBytecodeHash);
@@ -230,10 +237,10 @@ contract LibRainDeployCloneMechanismTest is Test {
     function runDeployStep(DeploySuite memory suite) internal returns (address) {
         return sDeploy.externalRunDeployStep(
             Vm(address(new LocalForkVm())),
-            suite,
+            LibEncodableDeploySuite.encodable(suite),
             LibRainDeploy.ARBITRUM_ONE,
             address(this),
-            sDeploy.externalDeployStepData(suite, 42161)
+            sDeploy.externalDeployStepData(LibEncodableDeploySuite.encodable(suite), 42161)
         );
     }
 
@@ -254,15 +261,15 @@ contract LibRainDeployCloneMechanismTest is Test {
     function zoltuMockDeployableSuite(string memory suite) internal pure returns (DeploySuite memory) {
         return DeploySuite({
             suite: suite,
-            creationCode: type(MockDeployable).creationCode,
+            creationCode: LibLazyBytes.inlined(type(MockDeployable).creationCode),
             storedDeployedAddress: LibRainDeploy.zoltuAddress(type(MockDeployable).creationCode),
             storedBytecodeHash: keccak256(type(MockDeployable).runtimeCode),
-            storedRuntimeCode: type(MockDeployable).runtimeCode,
+            storedRuntimeCode: LibLazyBytes.inlined(type(MockDeployable).runtimeCode),
             artifactPath: "test/concrete/MockDeployable.sol:MockDeployable",
-            dependencies: new NetworkDependency[](0),
-            mechanismData: LibRainDeployZoltuMechanism.mechanismData(),
+            dependencies: LibLazyBytes.inlined(new NetworkDependency[](0)),
+            mechanismData: LibLazyBytes.inlined(LibRainDeployZoltuMechanism.mechanismData()),
             networks: perNetworkCloneNetworks(),
-            describedByMeta: ""
+            describedByMeta: LibLazyBytes.empty()
         });
     }
 
@@ -270,31 +277,36 @@ contract LibRainDeployCloneMechanismTest is Test {
     /// lands there is the proxy.
     function testCloneSuiteDeploysLocallyToItsDerivedAddress() external {
         DeploySuite memory suite = exampleCloneSuite();
-        address[] memory deployed = sDeploy.externalDeployLocally(vm, suite);
-        assertEq(deployed, sDeploy.externalDeployedAddresses(suite));
+        address[] memory deployed = sDeploy.externalDeployLocally(vm, LibEncodableDeploySuite.encodable(suite));
+        assertEq(deployed, sDeploy.externalDeployedAddresses(LibEncodableDeploySuite.encodable(suite)));
         assertEq(deployed.length, suite.networks.length);
         for (uint256 i = 0; i < deployed.length; i++) {
             assertEq(deployed[i], suite.storedDeployedAddress);
         }
-        assertEq(deployed[0].code, suite.storedRuntimeCode);
+        assertEq(deployed[0].code, suite.storedRuntimeCode.get());
     }
 
     /// A clone's factory and implementation are what its address and code are functions of, so a suite that does
     /// not declare either on a network is refused by that network's on-chain checks.
     function testCloneSuiteMissingADeclaredDependencyIsRefused() external {
         DeploySuite memory suite = exampleCloneSuite();
-        NetworkDependency[] memory declared = suite.dependencies;
+        NetworkDependency[] memory declared = suite.dependencies.get();
         address[] memory dependencies = new address[](2);
         dependencies[0] = exampleCloneFactory();
         dependencies[1] = exampleCloneImplementation();
         SupportedNetwork[] memory configs = LibRainDeploy.declaredNetworkConfigs(suite.networks);
         for (uint256 i = 0; i < dependencies.length; i++) {
-            suite.dependencies = LibNetworkDependencies.without(declared, dependencies[i]);
+            suite.dependencies = LibLazyBytes.inlined(LibNetworkDependencies.without(declared, dependencies[i]));
             for (uint256 j = 0; j < configs.length; j++) {
                 vm.expectRevert(
                     abi.encodeWithSelector(LibRainDeployClone.CloneDependencyUndeclared.selector, dependencies[i])
                 );
-                sDeploy.externalCheckOnChain(suite, configs[j].name, configs[j].chainId, suite.storedDeployedAddress);
+                sDeploy.externalCheckOnChain(
+                    LibEncodableDeploySuite.encodable(suite),
+                    configs[j].name,
+                    configs[j].chainId,
+                    suite.storedDeployedAddress
+                );
             }
         }
     }
@@ -302,15 +314,17 @@ contract LibRainDeployCloneMechanismTest is Test {
     /// Mechanism data shorter than an id is claimed by neither the Zoltu nor the clone layer.
     function testMechanismDataShorterThanAnIdIsUnclaimed() external {
         DeploySuite memory suite = zoltuMockDeployableSuite("zoltu-with-data");
-        assertEq(sDeploy.externalDeployedAddresses(suite)[0], suite.storedDeployedAddress);
+        assertEq(
+            sDeploy.externalDeployedAddresses(LibEncodableDeploySuite.encodable(suite))[0], suite.storedDeployedAddress
+        );
 
-        suite.mechanismData = hex"00";
+        suite.mechanismData = LibLazyBytes.inlined(hex"00");
         vm.expectRevert(abi.encodeWithSelector(MechanismUnclaimed.selector, suite.suite));
-        sDeploy.externalDeployedAddresses(suite);
+        sDeploy.externalDeployedAddresses(LibEncodableDeploySuite.encodable(suite));
         vm.expectRevert(abi.encodeWithSelector(MechanismUnclaimed.selector, suite.suite));
-        sDeploy.externalDeployLocallyOnNetwork(vm, LibRainDeploy.ARBITRUM_ONE, suite);
+        sDeploy.externalDeployLocallyOnNetwork(vm, LibRainDeploy.ARBITRUM_ONE, LibEncodableDeploySuite.encodable(suite));
         vm.expectRevert(abi.encodeWithSelector(MechanismUnclaimed.selector, suite.suite));
-        sDeploy.externalDeployStepData(suite, 42161);
+        sDeploy.externalDeployStepData(LibEncodableDeploySuite.encodable(suite), 42161);
     }
 
     /// The Zoltu id followed by any payload dispatches to Zoltu beside the clone layer, and Zoltu refuses it.
@@ -318,15 +332,15 @@ contract LibRainDeployCloneMechanismTest is Test {
     function testZoltuSuiteCarryingAPayloadIsRefused(bytes memory payload) external {
         vm.assume(payload.length > 0);
         DeploySuite memory suite = zoltuMockDeployableSuite("zoltu-with-data");
-        suite.mechanismData = bytes.concat(abi.encode(ZOLTU_MECHANISM_ID), payload);
-        assertEq(sDeploy.externalMechanismOf(suite), ZOLTU_MECHANISM_ID);
+        suite.mechanismData = LibLazyBytes.inlined(bytes.concat(abi.encode(ZOLTU_MECHANISM_ID), payload));
+        assertEq(sDeploy.externalMechanismOf(LibEncodableDeploySuite.encodable(suite)), ZOLTU_MECHANISM_ID);
 
         vm.expectRevert(abi.encodeWithSelector(UnexpectedMechanismData.selector, suite.suite));
-        sDeploy.externalDeployedAddresses(suite);
+        sDeploy.externalDeployedAddresses(LibEncodableDeploySuite.encodable(suite));
         vm.expectRevert(abi.encodeWithSelector(UnexpectedMechanismData.selector, suite.suite));
-        sDeploy.externalDeployLocallyOnNetwork(vm, LibRainDeploy.ARBITRUM_ONE, suite);
+        sDeploy.externalDeployLocallyOnNetwork(vm, LibRainDeploy.ARBITRUM_ONE, LibEncodableDeploySuite.encodable(suite));
         vm.expectRevert(abi.encodeWithSelector(UnexpectedMechanismData.selector, suite.suite));
-        sDeploy.externalDeployStepData(suite, 42161);
+        sDeploy.externalDeployStepData(LibEncodableDeploySuite.encodable(suite), 42161);
     }
 
     /// Each mechanism's step deploys its suite to the suite's derived address.
@@ -335,15 +349,16 @@ contract LibRainDeployCloneMechanismTest is Test {
         LibRainDeploy.etchZoltuFactory(vm);
         address deployed = runDeployStep(zoltu);
         assertEq(deployed, zoltu.storedDeployedAddress);
-        assertEq(deployed.code, zoltu.storedRuntimeCode);
+        assertEq(deployed.code, zoltu.storedRuntimeCode.get());
 
         DeploySuite memory clone = exampleCloneSuite();
-        for (uint256 i = 0; i < clone.dependencies.length; i++) {
-            vm.etch(clone.dependencies[i].dependency.deployedAddress, clone.dependencies[i].dependency.runtimeCode);
+        ExternalDeployment[] memory externals = exampleCloneExternalDeployments();
+        for (uint256 i = 0; i < externals.length; i++) {
+            vm.etch(externals[i].deployedAddress, externals[i].runtimeCode.get());
         }
         deployed = runDeployStep(clone);
         assertEq(deployed, clone.storedDeployedAddress);
-        assertEq(deployed.code, clone.storedRuntimeCode);
+        assertEq(deployed.code, clone.storedRuntimeCode.get());
     }
 
     /// A factory whose clone lands somewhere other than the address the formula derives is refused,
@@ -361,40 +376,44 @@ contract LibRainDeployCloneMechanismTest is Test {
                 CloneDerivationMismatch.selector, suite.suite, suite.storedDeployedAddress, elsewhere
             )
         );
-        sDeploy.externalDeployLocally(vm, suite);
+        sDeploy.externalDeployLocally(vm, LibEncodableDeploySuite.encodable(suite));
     }
 
     /// A real factory whose clone lands, and initializes its own storage, somewhere other than the address the
     /// formula derives is refused as a derivation mismatch.
     function testRealFactoryLandingOffTheFormulaIsADerivationMismatch() external {
         DeploySuite memory suite = exampleCloneSuite();
-        suite.dependencies = LibNetworkDependencies.replacing(
-            suite.dependencies,
-            DeployDependency({
-                deployedAddress: exampleCloneFactory(), runtimeCode: type(MockSaltShiftingCloneFactory).runtimeCode
-            })
+        suite.dependencies = LibLazyBytes.inlined(
+            LibNetworkDependencies.replacing(
+                suite.dependencies.get(),
+                DeployDependency({
+                    deployedAddress: exampleCloneFactory(),
+                    codeHash: keccak256(type(MockSaltShiftingCloneFactory).runtimeCode)
+                })
+            )
         );
         CloneParams memory shifted = LibRainDeployCloneMechanism.cloneParams(suite);
         shifted.salt ^= bytes32(uint256(1));
         address elsewhere = LibRainDeployClone.cloneDeployedAddress(shifted);
+        vm.etch(exampleCloneFactory(), type(MockSaltShiftingCloneFactory).runtimeCode);
         vm.expectRevert(
             abi.encodeWithSelector(
                 CloneDerivationMismatch.selector, suite.suite, suite.storedDeployedAddress, elsewhere
             )
         );
-        sDeploy.externalDeployLocally(vm, suite);
+        sDeploy.externalDeployLocally(vm, LibEncodableDeploySuite.encodable(suite));
     }
 
     /// A clone suite's creation code MUST be the EIP-1167 proxy over its own implementation.
     function testCloneCreationCodeThatIsNotTheProxyIsRefused() external {
         DeploySuite memory suite = exampleCloneSuite();
-        suite.creationCode = type(MockCloneable).creationCode;
+        suite.creationCode = LibLazyBytes.inlined(type(MockCloneable).creationCode);
         vm.expectRevert(abi.encodeWithSelector(CloneCreationCodeMismatch.selector, suite.suite));
-        sDeploy.externalDeployLocally(vm, suite);
+        sDeploy.externalDeployLocally(vm, LibEncodableDeploySuite.encodable(suite));
 
-        suite.creationCode = LibRainDeployClone.cloneCreationCode(exampleCloneFactory());
+        suite.creationCode = LibLazyBytes.inlined(LibRainDeployClone.cloneCreationCode(exampleCloneFactory()));
         vm.expectRevert(abi.encodeWithSelector(CloneCreationCodeMismatch.selector, suite.suite));
-        sDeploy.externalDeployLocally(vm, suite);
+        sDeploy.externalDeployLocally(vm, LibEncodableDeploySuite.encodable(suite));
     }
 
     /// The per-network example clone at `TEST_SALT`, with `data` beside its per-network init data,
@@ -405,11 +424,11 @@ contract LibRainDeployCloneMechanismTest is Test {
     function externalPerNetworkCloneSuite(bytes memory data, uint256[] memory chainIds)
         external
         view
-        returns (DeploySuite memory)
+        returns (EncodableDeploySuite memory)
     {
         CloneDeploy memory clone = perNetworkClone("per-network", TEST_SALT);
         clone.data = data;
-        return LibRainDeployCloneMechanism.cloneSuite(clone, chainIds);
+        return LibEncodableDeploySuite.encodable(LibRainDeployCloneMechanism.cloneSuite(clone, chainIds));
     }
 
     /// The example one-data clone, with `initDataPerNetwork` set on it, as a declaration for
@@ -419,14 +438,14 @@ contract LibRainDeployCloneMechanismTest is Test {
     function externalOneDataCloneMarkedPerNetworkSuite(uint256[] memory chainIds)
         external
         view
-        returns (DeploySuite memory)
+        returns (EncodableDeploySuite memory)
     {
         CloneDeploy memory clone = declaredClone(
             "example", exampleCloneFactory(), exampleCloneImplementation(), exampleCloneDependencies()
         );
         clone.data = "";
         clone.initDataPerNetwork = true;
-        return LibRainDeployCloneMechanism.cloneSuite(clone, chainIds);
+        return LibEncodableDeploySuite.encodable(LibRainDeployCloneMechanism.cloneSuite(clone, chainIds));
     }
 
     /// The example per-network clone — Arbitrum One's admin, then Polygon's — as a suite on those networks.
@@ -456,7 +475,7 @@ contract LibRainDeployCloneMechanismTest is Test {
     /// `storedDeployedAddress`; on those networks the declaration derives and records each.
     function testPerNetworkCloneSuiteDerivesEveryField() external view {
         CloneDeploy memory clone = perNetworkClone("per-network", TEST_SALT);
-        DeploySuite memory declaredSuite = this.externalPerNetworkCloneSuite("", perNetworkCloneChainIds());
+        DeploySuite memory declaredSuite = this.externalPerNetworkCloneSuite("", perNetworkCloneChainIds()).lazy();
         DeploySuite memory suite = declaredSuite;
 
         bytes memory arbitrumData = abi.encode(PER_NETWORK_CLONE_ARBITRUM_ONE_ADMIN);
@@ -475,14 +494,14 @@ contract LibRainDeployCloneMechanismTest is Test {
         expected.networks[1] = ChainDeploy({chainId: 137, data: polygonData, deployedAddress: polygonAddress});
 
         assertEq(suite.suite, clone.suite);
-        assertEq(LibRainDeployCloneMechanism.mechanismTag(suite.mechanismData), CLONE_PER_NETWORK_MECHANISM);
-        assertEq(suite.mechanismData, abi.encode(CLONE_PER_NETWORK_MECHANISM, abi.encode(expected)));
+        assertEq(LibRainDeployCloneMechanism.mechanismTag(suite.mechanismData.get()), CLONE_PER_NETWORK_MECHANISM);
+        assertEq(suite.mechanismData.get(), abi.encode(CLONE_PER_NETWORK_MECHANISM, abi.encode(expected)));
         assertEq(suite.storedDeployedAddress, address(0));
-        assertEq(suite.creationCode, LibRainDeployClone.cloneCreationCode(clone.implementation));
+        assertEq(suite.creationCode.get(), LibRainDeployClone.cloneCreationCode(clone.implementation));
         assertEq(suite.storedBytecodeHash, LibRainDeployClone.cloneDeployedCodehash(clone.implementation));
-        assertEq(suite.storedRuntimeCode, LibRainDeployClone.cloneRuntimeCode(clone.implementation));
+        assertEq(suite.storedRuntimeCode.get(), LibRainDeployClone.cloneRuntimeCode(clone.implementation));
         assertEq(suite.artifactPath, CLONE_ARTIFACT_PATH);
-        assertEq(abi.encode(suite.dependencies), abi.encode(clone.dependencies));
+        assertEq(abi.encode(suite.dependencies.get()), abi.encode(clone.dependencies));
 
         address[] memory addresses = new address[](2);
         addresses[0] = arbitrumAddress;
@@ -491,18 +510,19 @@ contract LibRainDeployCloneMechanismTest is Test {
         chainIds[0] = 42161;
         chainIds[1] = 137;
         suite.networks = perNetworkCloneNetworks();
-        assertEq(sDeploy.externalDeployedAddresses(suite), addresses);
-        (bool[] memory recorded, address[] memory recordedAt) = sDeploy.externalRecordedAddresses(suite);
+        assertEq(sDeploy.externalDeployedAddresses(LibEncodableDeploySuite.encodable(suite)), addresses);
+        (bool[] memory recorded, address[] memory recordedAt) =
+            sDeploy.externalRecordedAddresses(LibEncodableDeploySuite.encodable(suite));
         bool[] memory everyNetwork = new bool[](2);
         everyNetwork[0] = true;
         everyNetwork[1] = true;
         assertEq(recorded, everyNetwork);
         assertEq(recordedAt, addresses);
         assertEq(LibRainDeployCloneMechanism.addressChainIds(suite), chainIds);
-        assertEq(sDeploy.externalDeployedAddress(suite, 42161), arbitrumAddress);
-        assertEq(sDeploy.externalDeployedAddress(suite, 137), polygonAddress);
-        assertEq(sDeploy.externalRecordedAddress(suite, 42161), arbitrumAddress);
-        assertEq(sDeploy.externalRecordedAddress(suite, 137), polygonAddress);
+        assertEq(sDeploy.externalDeployedAddress(LibEncodableDeploySuite.encodable(suite), 42161), arbitrumAddress);
+        assertEq(sDeploy.externalDeployedAddress(LibEncodableDeploySuite.encodable(suite), 137), polygonAddress);
+        assertEq(sDeploy.externalRecordedAddress(LibEncodableDeploySuite.encodable(suite), 42161), arbitrumAddress);
+        assertEq(sDeploy.externalRecordedAddress(LibEncodableDeploySuite.encodable(suite), 137), polygonAddress);
     }
 
     /// A suite at one address on every network has no per-address chain ids.
@@ -529,20 +549,25 @@ contract LibRainDeployCloneMechanismTest is Test {
         bytes memory refusal = abi.encodeWithSelector(UnexpectedStoredDeployedAddress.selector, suite.suite, address(1));
 
         vm.expectRevert(refusal);
-        sDeploy.externalDeployedAddresses(suite);
+        sDeploy.externalDeployedAddresses(LibEncodableDeploySuite.encodable(suite));
         vm.expectRevert(refusal);
-        sDeploy.externalRecordedAddresses(suite);
+        sDeploy.externalRecordedAddresses(LibEncodableDeploySuite.encodable(suite));
         vm.expectRevert(refusal);
-        this.externalAddressChainIds(suite);
+        this.externalAddressChainIds(LibEncodableDeploySuite.encodable(suite));
         vm.expectRevert(refusal);
-        sDeploy.externalDeployedAddress(suite, 42161);
+        sDeploy.externalDeployedAddress(LibEncodableDeploySuite.encodable(suite), 42161);
         vm.expectRevert(refusal);
-        sDeploy.externalDeployLocally(vm, suite);
+        sDeploy.externalDeployLocally(vm, LibEncodableDeploySuite.encodable(suite));
     }
 
-    /// @param suite The suite.
+    /// @param suiteEncoded The suite.
     /// @return The chain id each of the suite's addresses is for.
-    function externalAddressChainIds(DeploySuite memory suite) external pure returns (uint256[] memory) {
+    function externalAddressChainIds(EncodableDeploySuite memory suiteEncoded)
+        external
+        view
+        returns (uint256[] memory)
+    {
+        DeploySuite memory suite = suiteEncoded.lazy();
         return LibRainDeployCloneMechanism.addressChainIds(suite);
     }
 
@@ -562,13 +587,13 @@ contract LibRainDeployCloneMechanismTest is Test {
         bytes memory refusal = abi.encodeWithSelector(LibRainDeployClone.NoCloneNetworks.selector);
 
         vm.expectRevert(refusal);
-        sDeploy.externalDeployedAddresses(suite);
+        sDeploy.externalDeployedAddresses(LibEncodableDeploySuite.encodable(suite));
         vm.expectRevert(refusal);
-        sDeploy.externalRecordedAddresses(suite);
+        sDeploy.externalRecordedAddresses(LibEncodableDeploySuite.encodable(suite));
         vm.expectRevert(refusal);
-        sDeploy.externalDeployedAddress(suite, 42161);
+        sDeploy.externalDeployedAddress(LibEncodableDeploySuite.encodable(suite), 42161);
         vm.expectRevert(refusal);
-        sDeploy.externalDeployLocally(vm, suite);
+        sDeploy.externalDeployLocally(vm, LibEncodableDeploySuite.encodable(suite));
     }
 
     /// A per-network suite naming a chain id twice is refused naming it.
@@ -580,11 +605,11 @@ contract LibRainDeployCloneMechanismTest is Test {
         bytes memory refusal = abi.encodeWithSelector(LibRainDeployClone.DuplicateCloneNetwork.selector, 42161);
 
         vm.expectRevert(refusal);
-        sDeploy.externalDeployedAddresses(suite);
+        sDeploy.externalDeployedAddresses(LibEncodableDeploySuite.encodable(suite));
         vm.expectRevert(refusal);
-        sDeploy.externalDeployedAddress(suite, 137);
+        sDeploy.externalDeployedAddress(LibEncodableDeploySuite.encodable(suite), 137);
         vm.expectRevert(refusal);
-        sDeploy.externalDeployLocally(vm, suite);
+        sDeploy.externalDeployLocally(vm, LibEncodableDeploySuite.encodable(suite));
     }
 
     /// A per-network suite's address on a network it has no entry for is refused naming that chain
@@ -592,18 +617,18 @@ contract LibRainDeployCloneMechanismTest is Test {
     function testPerNetworkAddressOnAnUndeclaredNetworkIsRefused() external {
         DeploySuite memory suite = perNetworkSuite();
         vm.expectRevert(abi.encodeWithSelector(LibRainDeployClone.CloneNetworkUndeclared.selector, 8453));
-        sDeploy.externalDeployedAddress(suite, 8453);
+        sDeploy.externalDeployedAddress(LibEncodableDeploySuite.encodable(suite), 8453);
     }
 
     /// A per-network suite deploys locally to each network's derived address, each clone
     /// initialized with that network's admin.
     function testPerNetworkSuiteDeploysLocallyToEachNetworksAddress() external {
         DeploySuite memory suite = perNetworkSuite();
-        address[] memory deployed = sDeploy.externalDeployLocally(vm, suite);
-        assertEq(deployed, sDeploy.externalDeployedAddresses(suite));
+        address[] memory deployed = sDeploy.externalDeployLocally(vm, LibEncodableDeploySuite.encodable(suite));
+        assertEq(deployed, sDeploy.externalDeployedAddresses(LibEncodableDeploySuite.encodable(suite)));
         assertEq(deployed.length, 2);
-        assertEq(deployed[0].code, suite.storedRuntimeCode);
-        assertEq(deployed[1].code, suite.storedRuntimeCode);
+        assertEq(deployed[0].code, suite.storedRuntimeCode.get());
+        assertEq(deployed[1].code, suite.storedRuntimeCode.get());
         assertEq(MockCloneable(deployed[0]).sInitData(), abi.encode(PER_NETWORK_CLONE_ARBITRUM_ONE_ADMIN));
         assertEq(MockCloneable(deployed[1]).sInitData(), abi.encode(PER_NETWORK_CLONE_POLYGON_ADMIN));
     }
@@ -613,11 +638,11 @@ contract LibRainDeployCloneMechanismTest is Test {
         DeploySuite memory suite = perNetworkSuiteAt(TEST_SALT, onlyChainId(137));
         address arbitrumAddress = exampleCloneAddress(abi.encode(PER_NETWORK_CLONE_ARBITRUM_ONE_ADMIN));
         address polygonAddress = exampleCloneAddress(abi.encode(PER_NETWORK_CLONE_POLYGON_ADMIN));
-        address[] memory deployed = sDeploy.externalDeployLocally(vm, suite);
+        address[] memory deployed = sDeploy.externalDeployLocally(vm, LibEncodableDeploySuite.encodable(suite));
         assertEq(deployed.length, 2);
         assertEq(deployed[0], address(0));
         assertEq(deployed[1], polygonAddress);
-        assertEq(polygonAddress.code, suite.storedRuntimeCode);
+        assertEq(polygonAddress.code, suite.storedRuntimeCode.get());
         assertEq(arbitrumAddress.code.length, 0);
     }
 
@@ -625,7 +650,7 @@ contract LibRainDeployCloneMechanismTest is Test {
     /// mechanism data.
     function testPerNetworkSuiteDeploysLocallyOnChainOnlyThatNetworksClone() external {
         DeploySuite memory suite = perNetworkSuite();
-        bytes memory mechanismData = suite.mechanismData;
+        bytes memory mechanismData = suite.mechanismData.get();
         address arbitrumAddress = exampleCloneAddress(abi.encode(PER_NETWORK_CLONE_ARBITRUM_ONE_ADMIN));
         address polygonAddress = exampleCloneAddress(abi.encode(PER_NETWORK_CLONE_POLYGON_ADMIN));
         vm.chainId(137);
@@ -633,8 +658,8 @@ contract LibRainDeployCloneMechanismTest is Test {
             LibLocalDeployContexts.onCurrentChain(exampleExternalsOnly(), LibRainDeployDeclaration.emptyIndex(), vm),
             suite
         );
-        assertEq(suite.mechanismData, mechanismData);
-        assertEq(polygonAddress.code, suite.storedRuntimeCode);
+        assertEq(suite.mechanismData.get(), mechanismData);
+        assertEq(polygonAddress.code, suite.storedRuntimeCode.get());
         assertEq(MockCloneable(polygonAddress).sInitData(), abi.encode(PER_NETWORK_CLONE_POLYGON_ADMIN));
         assertEq(arbitrumAddress.code.length, 0);
     }
@@ -643,7 +668,7 @@ contract LibRainDeployCloneMechanismTest is Test {
         DeploySuite memory suite = perNetworkSuite();
         vm.chainId(8453);
         vm.expectRevert(abi.encodeWithSelector(LibRainDeployClone.CloneNetworkUndeclared.selector, 8453));
-        sDeploy.externalDeployLocallyOnChain(vm, LibRainDeploy.BASE, suite);
+        sDeploy.externalDeployLocallyOnChain(vm, LibRainDeploy.BASE, LibEncodableDeploySuite.encodable(suite));
     }
 
     /// Networks sharing init data share an address, and that clone is deployed once without skipping a later network's own clone.
@@ -660,15 +685,15 @@ contract LibRainDeployCloneMechanismTest is Test {
         suite.networks = networkNames(chainIds);
         uint256 callerChainId = block.chainid;
 
-        address[] memory deployed = sDeploy.externalDeployLocally(vm, suite);
+        address[] memory deployed = sDeploy.externalDeployLocally(vm, LibEncodableDeploySuite.encodable(suite));
         assertEq(block.chainid, callerChainId);
-        assertEq(deployed, sDeploy.externalDeployedAddresses(suite));
+        assertEq(deployed, sDeploy.externalDeployedAddresses(LibEncodableDeploySuite.encodable(suite)));
         assertEq(deployed.length, 3);
         assertEq(deployed[0], exampleCloneAddress(shared));
         assertEq(deployed[1], deployed[0]);
         assertEq(deployed[2], exampleCloneAddress(other));
-        assertEq(deployed[0].code, suite.storedRuntimeCode);
-        assertEq(deployed[2].code, suite.storedRuntimeCode);
+        assertEq(deployed[0].code, suite.storedRuntimeCode.get());
+        assertEq(deployed[2].code, suite.storedRuntimeCode.get());
         assertEq(MockCloneable(deployed[0]).sInitData(), shared);
         assertEq(MockCloneable(deployed[2]).sInitData(), other);
     }
@@ -679,7 +704,7 @@ contract LibRainDeployCloneMechanismTest is Test {
         uint256[] memory chainIds = new uint256[](2);
         chainIds[0] = 137;
         chainIds[1] = 42161;
-        CloneNetworks memory clones = networksOf(this.externalPerNetworkCloneSuite("", chainIds));
+        CloneNetworks memory clones = networksOf(this.externalPerNetworkCloneSuite("", chainIds).lazy());
         assertEq(clones.networks.length, 2);
         assertEq(clones.networks[0].chainId, 137);
         assertEq(clones.networks[0].data, abi.encode(PER_NETWORK_CLONE_POLYGON_ADMIN));
@@ -692,7 +717,7 @@ contract LibRainDeployCloneMechanismTest is Test {
 
         chainIds = new uint256[](1);
         chainIds[0] = 137;
-        clones = networksOf(this.externalPerNetworkCloneSuite("", chainIds));
+        clones = networksOf(this.externalPerNetworkCloneSuite("", chainIds).lazy());
         assertEq(clones.networks.length, 1);
         assertEq(clones.networks[0].chainId, 137);
     }
@@ -710,10 +735,10 @@ contract LibRainDeployCloneMechanismTest is Test {
 
     /// A per-network declaration built for no chain id names no network, and its readers refuse it.
     function testPerNetworkCloneSuiteForNoChainIdIsRefusedByItsReaders() external {
-        DeploySuite memory suite = this.externalPerNetworkCloneSuite("", new uint256[](0));
+        DeploySuite memory suite = this.externalPerNetworkCloneSuite("", new uint256[](0)).lazy();
         suite.networks = perNetworkCloneNetworks();
         vm.expectRevert(abi.encodeWithSelector(LibRainDeployClone.NoCloneNetworks.selector));
-        sDeploy.externalDeployedAddresses(suite);
+        sDeploy.externalDeployedAddresses(LibEncodableDeploySuite.encodable(suite));
     }
 
     /// A one-data clone never reads its `initData`, whatever the chain ids.
@@ -723,13 +748,13 @@ contract LibRainDeployCloneMechanismTest is Test {
         uint256[] memory chainIds = new uint256[](1);
         chainIds[0] = 8453;
         DeploySuite memory declaredSuite = LibRainDeployCloneMechanism.cloneSuite(clone, chainIds);
-        assertEq(LibRainDeployCloneMechanism.mechanismTag(declaredSuite.mechanismData), CLONE_MECHANISM);
-        assertEq(declaredSuite.mechanismData, abi.encode(CLONE_MECHANISM, abi.encode(paramsOf(clone))));
+        assertEq(LibRainDeployCloneMechanism.mechanismTag(declaredSuite.mechanismData.get()), CLONE_MECHANISM);
+        assertEq(declaredSuite.mechanismData.get(), abi.encode(CLONE_MECHANISM, abi.encode(paramsOf(clone))));
 
         clone.initData = perNetworkCloneInitData;
         declaredSuite = LibRainDeployCloneMechanism.cloneSuite(clone, chainIds);
-        assertEq(LibRainDeployCloneMechanism.mechanismTag(declaredSuite.mechanismData), CLONE_MECHANISM);
-        assertEq(declaredSuite.mechanismData, abi.encode(CLONE_MECHANISM, abi.encode(paramsOf(clone))));
+        assertEq(LibRainDeployCloneMechanism.mechanismTag(declaredSuite.mechanismData.get()), CLONE_MECHANISM);
+        assertEq(declaredSuite.mechanismData.get(), abi.encode(CLONE_MECHANISM, abi.encode(paramsOf(clone))));
     }
 
     /// A one-data clone's `noInitDataPerNetwork`, read because the declaration set
@@ -763,15 +788,16 @@ contract LibRainDeployCloneMechanismTest is Test {
     }
 
     /// External wrapper for `LibRainDeployCloneMechanism.appendExtendedNetworks`.
-    /// @param suite The release.
+    /// @param suiteEncoded The release.
     /// @param extended The networks it was extended to.
     /// @return The release with them.
-    function externalWithExtendedNetworks(DeploySuite memory suite, ChainDeploy[] memory extended)
+    function externalWithExtendedNetworks(EncodableDeploySuite memory suiteEncoded, ChainDeploy[] memory extended)
         external
-        pure
-        returns (DeploySuite memory)
+        view
+        returns (EncodableDeploySuite memory)
     {
-        return LibRainDeployCloneMechanism.appendExtendedNetworks(suite, extended);
+        DeploySuite memory suite = suiteEncoded.lazy();
+        return LibEncodableDeploySuite.encodable(LibRainDeployCloneMechanism.appendExtendedNetworks(suite, extended));
     }
 
     /// Polygon at the given init data, at the address it derives under the example clone at `TEST_SALT`.
@@ -789,23 +815,24 @@ contract LibRainDeployCloneMechanismTest is Test {
         DeploySuite memory release = perNetworkSuiteAt(TEST_SALT, onlyChainId(42161));
         bytes memory data = abi.encode(address(0xc3c3c3c3c3c3c3c3c3C3C3c3C3C3C3c3C3C3c3c3));
         ChainDeploy[] memory extension = polygonAt(data);
-        DeploySuite memory extended = this.externalWithExtendedNetworks(release, extension);
+        DeploySuite memory extended =
+            this.externalWithExtendedNetworks(LibEncodableDeploySuite.encodable(release), extension).lazy();
 
         CloneNetworks memory expected = networksOf(release);
         ChainDeploy memory recorded = expected.networks[0];
         expected.networks = new ChainDeploy[](2);
         expected.networks[0] = recorded;
         expected.networks[1] = extension[0];
-        assertEq(extended.mechanismData, abi.encode(CLONE_PER_NETWORK_MECHANISM, abi.encode(expected)));
+        assertEq(extended.mechanismData.get(), abi.encode(CLONE_PER_NETWORK_MECHANISM, abi.encode(expected)));
         assertEq(extended.suite, release.suite);
-        assertEq(extended.creationCode, release.creationCode);
+        assertEq(extended.creationCode.get(), release.creationCode.get());
         assertEq(extended.storedDeployedAddress, release.storedDeployedAddress);
         assertEq(extended.storedBytecodeHash, release.storedBytecodeHash);
-        assertEq(extended.storedRuntimeCode, release.storedRuntimeCode);
+        assertEq(extended.storedRuntimeCode.get(), release.storedRuntimeCode.get());
         assertEq(extended.artifactPath, release.artifactPath);
-        assertEq(abi.encode(extended.dependencies), abi.encode(release.dependencies));
+        assertEq(abi.encode(extended.dependencies.get()), abi.encode(release.dependencies.get()));
         assertEq(abi.encode(extended.networks), abi.encode(release.networks));
-        assertEq(LibRainDeployCloneMechanism.mechanismTag(extended.mechanismData), CLONE_PER_NETWORK_MECHANISM);
+        assertEq(LibRainDeployCloneMechanism.mechanismTag(extended.mechanismData.get()), CLONE_PER_NETWORK_MECHANISM);
     }
 
     /// A declaration that does not set `extendedNetworksRoot` reads and writes its extended networks records under its
@@ -819,20 +846,27 @@ contract LibRainDeployCloneMechanismTest is Test {
     /// No extended network leaves any suite as it is.
     function testNoExtendedNetworkLeavesTheSuiteUnchanged() external view {
         DeploySuite memory oneData = exampleCloneSuite();
-        assertEq(abi.encode(this.externalWithExtendedNetworks(oneData, new ChainDeploy[](0))), abi.encode(oneData));
+        assertEq(
+            abi.encode(
+                this.externalWithExtendedNetworks(LibEncodableDeploySuite.encodable(oneData), new ChainDeploy[](0))
+            ),
+            abi.encode(LibEncodableDeploySuite.encodable(oneData))
+        );
     }
 
     /// Extended networks on a suite that is not per network are refused.
     function testExtendedNetworksOnAOneDataCloneAreRefused() external {
         DeploySuite memory oneData = exampleCloneSuite();
         vm.expectRevert(abi.encodeWithSelector(ExtendedNetworksUnexpected.selector, oneData.suite));
-        this.externalWithExtendedNetworks(oneData, polygonAt(TEST_DATA));
+        this.externalWithExtendedNetworks(LibEncodableDeploySuite.encodable(oneData), polygonAt(TEST_DATA));
     }
 
     /// Extended networks on a Zoltu suite are refused.
     function testExtendedNetworksOnAZoltuSuiteAreRefused() external {
         vm.expectRevert(abi.encodeWithSelector(ExtendedNetworksUnexpected.selector, "zoltu"));
-        this.externalWithExtendedNetworks(zoltuMockDeployableSuite("zoltu"), polygonAt(TEST_DATA));
+        this.externalWithExtendedNetworks(
+            LibEncodableDeploySuite.encodable(zoltuMockDeployableSuite("zoltu")), polygonAt(TEST_DATA)
+        );
     }
 
     /// An extended network at an address its init data does not derive is refused, naming both.
@@ -846,7 +880,7 @@ contract LibRainDeployCloneMechanismTest is Test {
                 ExtendedNetworkAddressMismatch.selector, release.suite, uint256(137), derived, address(0xdead)
             )
         );
-        this.externalWithExtendedNetworks(release, extension);
+        this.externalWithExtendedNetworks(LibEncodableDeploySuite.encodable(release), extension);
     }
 
     /// A second extended network at an address its init data does not derive is refused though the first is
@@ -863,10 +897,11 @@ contract LibRainDeployCloneMechanismTest is Test {
                 ExtendedNetworkAddressMismatch.selector, release.suite, uint256(8453), derived, address(0xdead)
             )
         );
-        this.externalWithExtendedNetworks(release, extension);
+        this.externalWithExtendedNetworks(LibEncodableDeploySuite.encodable(release), extension);
 
         extension[1].deployedAddress = derived;
-        CloneNetworks memory extended = networksOf(this.externalWithExtendedNetworks(release, extension));
+        CloneNetworks memory extended =
+            networksOf(this.externalWithExtendedNetworks(LibEncodableDeploySuite.encodable(release), extension).lazy());
         assertEq(extended.networks.length, 3);
         assertEq(extended.networks[1].chainId, 137);
         assertEq(extended.networks[2].chainId, 8453);
@@ -880,14 +915,14 @@ contract LibRainDeployCloneMechanismTest is Test {
         extension[0] = polygonAt(TEST_DATA)[0];
         extension[1] = polygonAt(TEST_DATA)[0];
         vm.expectRevert(abi.encodeWithSelector(LibRainDeployClone.DuplicateCloneNetwork.selector, uint256(137)));
-        this.externalWithExtendedNetworks(release, extension);
+        this.externalWithExtendedNetworks(LibEncodableDeploySuite.encodable(release), extension);
     }
 
     /// An extended network the release already records is refused as a duplicate.
     function testExtendedNetworkTheReleaseRecordsIsRefused() external {
         DeploySuite memory release = perNetworkSuiteAt(TEST_SALT, perNetworkCloneChainIds());
         vm.expectRevert(abi.encodeWithSelector(LibRainDeployClone.DuplicateCloneNetwork.selector, uint256(137)));
-        this.externalWithExtendedNetworks(release, polygonAt(TEST_DATA));
+        this.externalWithExtendedNetworks(LibEncodableDeploySuite.encodable(release), polygonAt(TEST_DATA));
     }
 
     /// An extended network the release already records is refused as a duplicate even at an address its init data
@@ -897,24 +932,27 @@ contract LibRainDeployCloneMechanismTest is Test {
         ChainDeploy[] memory extension = new ChainDeploy[](1);
         extension[0] = ChainDeploy({chainId: 42161, data: TEST_DATA, deployedAddress: address(0xdead)});
         vm.expectRevert(abi.encodeWithSelector(LibRainDeployClone.DuplicateCloneNetwork.selector, uint256(42161)));
-        this.externalWithExtendedNetworks(release, extension);
+        this.externalWithExtendedNetworks(LibEncodableDeploySuite.encodable(release), extension);
     }
 
     /// A per-network suite is refused on a network it has no entry for, and passes on each it has.
     function testNetworkFrozenOnlyWhereThePerNetworkSuiteHasAnEntry() external {
         DeploySuite memory release = perNetworkSuiteAt(TEST_SALT, onlyChainId(42161));
-        DeploySuite memory extended = this.externalWithExtendedNetworks(release, polygonAt(TEST_DATA));
-        sDeploy.externalCheckNetworkFrozen(extended, "net", 42161, address(1));
-        sDeploy.externalCheckNetworkFrozen(extended, "net", 137, address(1));
+        DeploySuite memory extended =
+            this.externalWithExtendedNetworks(LibEncodableDeploySuite.encodable(release), polygonAt(TEST_DATA)).lazy();
+        sDeploy.externalCheckNetworkFrozen(LibEncodableDeploySuite.encodable(extended), "net", 42161, address(1));
+        sDeploy.externalCheckNetworkFrozen(LibEncodableDeploySuite.encodable(extended), "net", 137, address(1));
         vm.expectRevert(abi.encodeWithSelector(ExtendedNetworkUnfrozen.selector, release.suite, "net", address(2)));
-        sDeploy.externalCheckNetworkFrozen(extended, "net", 8453, address(2));
+        sDeploy.externalCheckNetworkFrozen(LibEncodableDeploySuite.encodable(extended), "net", 8453, address(2));
         vm.expectRevert(abi.encodeWithSelector(ExtendedNetworkUnfrozen.selector, release.suite, "net", address(3)));
-        sDeploy.externalCheckNetworkFrozen(release, "net", 137, address(3));
+        sDeploy.externalCheckNetworkFrozen(LibEncodableDeploySuite.encodable(release), "net", 137, address(3));
     }
 
     /// A suite that is not per network is frozen on every network.
     function testOneDataSuiteIsFrozenEverywhere() external view {
-        sDeploy.externalCheckNetworkFrozen(exampleCloneSuite(), "net", 8453, address(1));
+        sDeploy.externalCheckNetworkFrozen(
+            LibEncodableDeploySuite.encodable(exampleCloneSuite()), "net", 8453, address(1)
+        );
     }
 
     /// Two network names.
@@ -941,10 +979,14 @@ contract LibRainDeployCloneMechanismTest is Test {
                 ExtendedNetworkUnfrozen.selector, release.suite, LibRainDeploy.POLYGON, polygonAddress
             )
         );
-        sDeploy.externalCheckNetworksFrozen(release, onNetworks, networks);
+        sDeploy.externalCheckNetworksFrozen(
+            LibEncodableDeploySuite.encodable(release), LibEncodableDeploySuite.encodable(onNetworks), networks
+        );
 
         sDeploy.externalCheckNetworksFrozen(
-            this.externalWithExtendedNetworks(release, polygonAt(TEST_DATA)), onNetworks, networks
+            this.externalWithExtendedNetworks(LibEncodableDeploySuite.encodable(release), polygonAt(TEST_DATA)),
+            LibEncodableDeploySuite.encodable(onNetworks),
+            networks
         );
     }
 
@@ -953,10 +995,16 @@ contract LibRainDeployCloneMechanismTest is Test {
         DeploySuite memory release = perNetworkSuiteAt(TEST_SALT, onlyChainId(42161));
         DeploySuite memory onNetworks = perNetworkSuiteAt(TEST_SALT, perNetworkCloneChainIds());
         sDeploy.externalCheckNetworksFrozen(
-            release, onNetworks, twoNetworks(LibRainDeploy.ARBITRUM_ONE, LibRainDeploy.BASE)
+            LibEncodableDeploySuite.encodable(release),
+            LibEncodableDeploySuite.encodable(onNetworks),
+            twoNetworks(LibRainDeploy.ARBITRUM_ONE, LibRainDeploy.BASE)
         );
         DeploySuite memory full = perNetworkSuiteAt(TEST_SALT, perNetworkCloneChainIds());
-        sDeploy.externalCheckNetworksFrozen(full, full, twoNetworks(LibRainDeploy.ARBITRUM_ONE, LibRainDeploy.POLYGON));
+        sDeploy.externalCheckNetworksFrozen(
+            LibEncodableDeploySuite.encodable(full),
+            LibEncodableDeploySuite.encodable(full),
+            twoNetworks(LibRainDeploy.ARBITRUM_ONE, LibRainDeploy.POLYGON)
+        );
     }
 
     /// The broadcast release's first entry is checked like every other: a release recording Arbitrum One alone is
@@ -973,19 +1021,22 @@ contract LibRainDeployCloneMechanismTest is Test {
                 ExtendedNetworkUnfrozen.selector, release.suite, LibRainDeploy.POLYGON, polygonAddress
             )
         );
-        sDeploy.externalCheckNetworksFrozen(release, onNetworks, networks);
+        sDeploy.externalCheckNetworksFrozen(
+            LibEncodableDeploySuite.encodable(release), LibEncodableDeploySuite.encodable(onNetworks), networks
+        );
     }
 
     /// External wrapper for `LibRainDeployCloneMechanism.withPayload`.
-    /// @param suite The suite.
+    /// @param suiteEncoded The suite.
     /// @param data The payload it takes.
     /// @return The suite with that payload under its tag.
-    function externalWithPayload(DeploySuite memory suite, bytes memory data)
+    function externalWithPayload(EncodableDeploySuite memory suiteEncoded, bytes memory data)
         external
-        pure
-        returns (DeploySuite memory)
+        view
+        returns (EncodableDeploySuite memory)
     {
-        return LibRainDeployCloneMechanism.withPayload(suite, data);
+        DeploySuite memory suite = suiteEncoded.lazy();
+        return LibEncodableDeploySuite.encodable(LibRainDeployCloneMechanism.withPayload(suite, data));
     }
 
     /// Replacing a suite's payload keeps its tag and every other field, its stored address among them.
@@ -993,17 +1044,22 @@ contract LibRainDeployCloneMechanismTest is Test {
         DeploySuite memory suite = zoltuMockDeployableSuite("zoltu");
         assertNotEq(suite.storedDeployedAddress, address(0));
         bytes memory data = hex"beef";
-        DeploySuite memory replaced = this.externalWithPayload(suite, data);
+        DeploySuite memory replaced = this.externalWithPayload(LibEncodableDeploySuite.encodable(suite), data).lazy();
         assertEq(LibRainDeployCloneMechanism.payload(replaced), data);
-        suite.mechanismData = abi.encode(ZOLTU_MECHANISM_ID, data);
-        assertEq(abi.encode(replaced), abi.encode(suite));
+        suite.mechanismData = LibLazyBytes.inlined(abi.encode(ZOLTU_MECHANISM_ID, data));
+        assertEq(
+            abi.encode(LibEncodableDeploySuite.encodable(replaced)),
+            abi.encode(LibEncodableDeploySuite.encodable(suite))
+        );
     }
 
     /// A suite that is not per network is never checked.
     function testBroadcastOfAOneDataSuiteIsNotChecked() external view {
         DeploySuite memory oneData = exampleCloneSuite();
         sDeploy.externalCheckNetworksFrozen(
-            oneData, oneData, twoNetworks(LibRainDeploy.ARBITRUM_ONE, LibRainDeploy.POLYGON)
+            LibEncodableDeploySuite.encodable(oneData),
+            LibEncodableDeploySuite.encodable(oneData),
+            twoNetworks(LibRainDeploy.ARBITRUM_ONE, LibRainDeploy.POLYGON)
         );
     }
 
@@ -1019,10 +1075,11 @@ contract LibRainDeployCloneMechanismTest is Test {
         sDeploy.addExternalDeployment(LibExternalDeployments.deployedNow(address(implementation)));
         sDeploy.addExternalDeployment(LibExternalDeployments.deployedNow(source));
         DeployDependency[] memory dependencies = new DeployDependency[](3);
-        dependencies[0] = DeployDependency({deployedAddress: factory, runtimeCode: factory.code});
-        dependencies[1] =
-            DeployDependency({deployedAddress: address(implementation), runtimeCode: address(implementation).code});
-        dependencies[2] = DeployDependency({deployedAddress: source, runtimeCode: source.code});
+        dependencies[0] = DeployDependency({deployedAddress: factory, codeHash: keccak256(factory.code)});
+        dependencies[1] = DeployDependency({
+            deployedAddress: address(implementation), codeHash: keccak256(address(implementation).code)
+        });
+        dependencies[2] = DeployDependency({deployedAddress: source, codeHash: keccak256(source.code)});
         CloneDeploy memory clone = declaredClone("storage-clone", factory, address(implementation), dependencies);
         clone.data = abi.encode(source, use);
         DeploySuite memory suite = LibRainDeployCloneMechanism.cloneSuite(clone, new uint256[](0));
@@ -1044,7 +1101,7 @@ contract LibRainDeployCloneMechanismTest is Test {
                 CloneDerivationMismatch.selector, suite.suite, suite.storedDeployedAddress, elsewhere
             )
         );
-        sDeploy.externalDeployLocally(vm, suite);
+        sDeploy.externalDeployLocally(vm, LibEncodableDeploySuite.encodable(suite));
     }
 
     /// An `initialize` that reverts reverts the local deploy with its own revert.
@@ -1052,6 +1109,6 @@ contract LibRainDeployCloneMechanismTest is Test {
         DeploySuite memory suite =
             storageCloneOver(address(new MockCloneFactory()), address(new MockStorageSource()), SourceUse.Refuse);
         vm.expectRevert(abi.encodeWithSelector(MockInitializeRefused.selector));
-        sDeploy.externalDeployLocally(vm, suite);
+        sDeploy.externalDeployLocally(vm, LibEncodableDeploySuite.encodable(suite));
     }
 }

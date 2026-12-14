@@ -7,9 +7,9 @@ import {
     DeployDeclaration,
     DeploySuite,
     RainDeploySuitesBase
-} from "rain-deploy-0.1.59/src/abstract/RainDeploySuitesBase.sol";
-import {LibRainDeployDeclaration} from "rain-deploy-0.1.59/src/lib/LibRainDeployDeclaration.sol";
-import {LibRainDeployZoltuMechanism} from "rain-deploy-0.1.59/src/lib/LibRainDeployZoltuMechanism.sol";
+} from "rain-deploy-0.1.60/src/abstract/RainDeploySuitesBase.sol";
+import {LibRainDeployDeclaration} from "rain-deploy-0.1.60/src/lib/LibRainDeployDeclaration.sol";
+import {LibRainDeployZoltuMechanism} from "rain-deploy-0.1.60/src/lib/LibRainDeployZoltuMechanism.sol";
 import {CloneDeploy} from "../../src/lib/LibRainDeployClone.sol";
 import {ChainDeploy, LibRainDeployExtendedNetworks} from "../../src/lib/LibRainDeployExtendedNetworks.sol";
 import {ExtendedNetworksDeclaration, LibRainDeployCloneMechanism} from "../../src/lib/LibRainDeployCloneMechanism.sol";
@@ -21,13 +21,13 @@ import {
 } from "../abstract/PerNetworkCloneDeploys.sol";
 import {
     UpgradedPerNetworkCloneDeploys,
-    upgradedCloneDependencies,
+    upgradedCloneExternalDeployments,
     upgradedPerNetworkClone
 } from "../abstract/UpgradedPerNetworkCloneDeploys.sol";
 import {LibCloneReleases} from "../lib/LibCloneReleases.sol";
 import {LibExtendedNetworksFixture} from "../lib/LibExtendedNetworksFixture.sol";
 import {LibExternalDeployments} from "../lib/LibExternalDeployments.sol";
-import {exampleCloneDependencies} from "../abstract/ExampleCloneDeploys.sol";
+import {exampleCloneExternalDeployments} from "../abstract/ExampleCloneDeploys.sol";
 
 /// @title UpgradedPerNetworkCloneDeploy
 /// @notice `UpgradedPerNetworkCloneDeploys` as a broadcast script whose clone layer declares the extended networks a
@@ -56,8 +56,8 @@ contract UpgradedPerNetworkCloneDeploy is UpgradedPerNetworkCloneDeploys, Extern
         LibRainDeployDeclaration.setNetworks(d, perNetworkCloneNetworks());
         LibRainDeployZoltuMechanism.extend(d);
         extendCloneLayer(d);
-        LibExternalDeployments.add(d, exampleCloneDependencies());
-        LibExternalDeployments.add(d, upgradedCloneDependencies());
+        LibExternalDeployments.add(d, exampleCloneExternalDeployments());
+        LibExternalDeployments.add(d, upgradedCloneExternalDeployments());
         LibRainDeployDeclaration.addReleased(d, released());
         CloneDeploy[] memory clones = new CloneDeploy[](1);
         clones[0] = upgradedPerNetworkClone();

@@ -6,7 +6,7 @@ import {UpgradeableBeacon} from "@openzeppelin-contracts-5.7.0/proxy/beacon/Upgr
 import {LibRainDeployClone} from "../../src/lib/LibRainDeployClone.sol";
 import {Vm} from "forge-std-1.17.0/src/Vm.sol";
 import {BeaconProxyDeploy, LibRainDeployBeaconProxy} from "../../src/lib/LibRainDeployBeaconProxy.sol";
-import {DeployDependency, LibRainDeploy} from "rain-deploy-0.1.59/src/lib/LibRainDeploy.sol";
+import {DeployDependency, LibRainDeploy} from "rain-deploy-0.1.60/src/lib/LibRainDeploy.sol";
 import {MockBeaconProxyFactory} from "../concrete/MockBeaconProxyFactory.sol";
 import {perNetworkCloneInitData} from "../abstract/PerNetworkCloneDeploys.sol";
 
@@ -37,8 +37,8 @@ library LibBeaconProxyTest {
         bytes memory runtimeCode
     ) internal view returns (BeaconProxyDeploy memory) {
         DeployDependency[] memory dependencies = new DeployDependency[](2);
-        dependencies[0] = DeployDependency({deployedAddress: factory, runtimeCode: factory.code});
-        dependencies[1] = DeployDependency({deployedAddress: beacon, runtimeCode: beacon.code});
+        dependencies[0] = DeployDependency({deployedAddress: factory, codeHash: keccak256(factory.code)});
+        dependencies[1] = DeployDependency({deployedAddress: beacon, codeHash: keccak256(beacon.code)});
         return BeaconProxyDeploy({
             suite: suite,
             factory: factory,
@@ -77,10 +77,11 @@ library LibBeaconProxyTest {
     function example(bytes32 salt) internal pure returns (BeaconProxyDeploy memory) {
         DeployDependency[] memory dependencies = new DeployDependency[](2);
         dependencies[0] = DeployDependency({
-            deployedAddress: exampleFactory(), runtimeCode: type(MockBeaconProxyFactory).runtimeCode
+            deployedAddress: exampleFactory(), codeHash: keccak256(type(MockBeaconProxyFactory).runtimeCode)
         });
-        dependencies[1] =
-            DeployDependency({deployedAddress: exampleBeacon(), runtimeCode: type(UpgradeableBeacon).runtimeCode});
+        dependencies[1] = DeployDependency({
+            deployedAddress: exampleBeacon(), codeHash: keccak256(type(UpgradeableBeacon).runtimeCode)
+        });
         return BeaconProxyDeploy({
             suite: "example-beacon-proxy",
             factory: exampleFactory(),

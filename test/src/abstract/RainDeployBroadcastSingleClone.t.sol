@@ -3,13 +3,14 @@
 pragma solidity =0.8.25;
 
 import {Vm} from "forge-std-1.17.0/src/Vm.sol";
-import {DeploySuite} from "rain-deploy-0.1.59/src/abstract/RainDeploySuitesBase.sol";
+import {DeploySuite} from "rain-deploy-0.1.60/src/abstract/RainDeploySuitesBase.sol";
 import {LocalForkVm} from "../../concrete/LocalForkVm.sol";
-import {LibRainDeploy} from "rain-deploy-0.1.59/src/lib/LibRainDeploy.sol";
+import {LibRainDeploy} from "rain-deploy-0.1.60/src/lib/LibRainDeploy.sol";
 import {ZoltuDeployOrAdopt} from "../../abstract/ZoltuDeployOrAdopt.sol";
 import {ExampleCloneDeploy} from "../../concrete/ExampleCloneDeploy.sol";
 import {MockCloneFactory} from "../../concrete/MockCloneFactory.sol";
 import {MockCloneable} from "../../concrete/MockCloneable.sol";
+import {LibEncodableDeploySuite} from "../../lib/LibEncodableDeploySuite.sol";
 
 /// @title RainDeployBroadcastSingleCloneTest
 /// @notice `broadcastSuite` over the example declaration's single-clone suites.
@@ -19,8 +20,8 @@ contract RainDeployBroadcastSingleCloneTest is ZoltuDeployOrAdopt {
     function testBroadcastSuiteHandsOverTheSelectedCloneAndTheRecordedAddress() external {
         ExampleCloneDeploy deploy = new ExampleCloneDeploy();
 
-        DeploySuite memory suite = deploy.externalSuiteByName("example-clone-second-salt");
-        address derived = deploy.externalDeployedAddresses(suite)[0];
+        DeploySuite memory suite = deploy.externalSuiteByName("example-clone-second-salt").lazy();
+        address derived = deploy.externalDeployedAddresses(LibEncodableDeploySuite.encodable(suite))[0];
 
         assertEq(suite.storedDeployedAddress, derived, "the declaration must agree before it is staled");
         assertNotEq(
@@ -28,7 +29,9 @@ contract RainDeployBroadcastSingleCloneTest is ZoltuDeployOrAdopt {
             deploy.externalDeployedAddresses(deploy.externalSuiteByName("example-clone"))[0],
             "the two declared clones must derive apart"
         );
-        assertNotEq(derived, LibRainDeploy.zoltuAddress(suite.creationCode), "the clone is not at its Zoltu address");
+        assertNotEq(
+            derived, LibRainDeploy.zoltuAddress(suite.creationCode.get()), "the clone is not at its Zoltu address"
+        );
 
         suite.storedDeployedAddress = address(uint160(derived) + 1);
 
@@ -41,7 +44,7 @@ contract RainDeployBroadcastSingleCloneTest is ZoltuDeployOrAdopt {
                 LibRainDeploy.UnexpectedDeployedAddress.selector, suite.storedDeployedAddress, derived
             )
         );
-        deploy.externalBroadcastSuite(forkVm, suite, networks, 1);
+        deploy.externalBroadcastSuite(forkVm, LibEncodableDeploySuite.encodable(suite), networks, 1);
     }
 
     /// A frozen clone release is broadcast by its key like any other release.
@@ -54,14 +57,14 @@ contract RainDeployBroadcastSingleCloneTest is ZoltuDeployOrAdopt {
         vm.makePersistent(zoltuDeployOrAdopt(type(MockCloneFactory).creationCode, type(MockCloneFactory).runtimeCode));
         vm.makePersistent(zoltuDeployOrAdopt(type(MockCloneable).creationCode, type(MockCloneable).runtimeCode));
 
-        DeploySuite memory release = deploy.externalSuiteByName("example-clone@0_0_1");
+        DeploySuite memory release = deploy.externalSuiteByName("example-clone@0_0_1").lazy();
         assertEq(release.storedDeployedAddress.code.length, 0, "the release must not already be deployed");
 
         string[] memory networks = new string[](1);
         networks[0] = LibRainDeploy.ARBITRUM_ONE;
-        deploy.externalBroadcastSuite(release, networks, 1);
+        deploy.externalBroadcastSuite(LibEncodableDeploySuite.encodable(release), networks, 1);
 
-        assertEq(release.storedDeployedAddress.code, release.storedRuntimeCode);
+        assertEq(release.storedDeployedAddress.code, release.storedRuntimeCode.get());
         assertEq(release.storedDeployedAddress.codehash, release.storedBytecodeHash);
     }
 }

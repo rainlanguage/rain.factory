@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: Copyright (c) 2020 Rain Open Source Software Ltd
 pragma solidity =0.8.25;
 
-import {DeploySuite} from "rain-deploy-0.1.59/src/abstract/RainDeploySuitesBase.sol";
+import {DeploySuite} from "rain-deploy-0.1.60/src/abstract/RainDeploySuitesBase.sol";
 import {ChainDeploy, LibRainDeployExtendedNetworks} from "../../../src/lib/LibRainDeployExtendedNetworks.sol";
 import {
     PER_NETWORK_CLONE_POLYGON_CHAIN_ID,
@@ -37,7 +37,7 @@ contract RainDeployVerifyChainBeaconPerNetworkCloneUnrecordedTest is
 
     /// The release, recording Arbitrum One alone.
     /// @return The released suites.
-    function released() internal pure override returns (DeploySuite[] memory) {
+    function released() internal view override returns (DeploySuite[] memory) {
         DeploySuite[] memory suites = perNetworkCloneReleased();
         suites[0] = onlyFirstRecordedNetwork(suites[0]);
         return suites;

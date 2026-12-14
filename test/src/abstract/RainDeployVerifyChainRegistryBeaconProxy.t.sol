@@ -2,9 +2,15 @@
 // SPDX-FileCopyrightText: Copyright (c) 2020 Rain Open Source Software Ltd
 pragma solidity =0.8.25;
 
+import {
+    EncodableDeploySuite,
+    EncodableExternalDeployment,
+    LibEncodableDeploySuite
+} from "../../lib/LibEncodableDeploySuite.sol";
+
 import {UpgradeableBeacon} from "@openzeppelin-contracts-5.7.0/proxy/beacon/UpgradeableBeacon.sol";
-import {DeploySuite} from "rain-deploy-0.1.59/src/abstract/RainDeploySuitesBase.sol";
-import {DeployDependency, LibRainDeploy} from "rain-deploy-0.1.59/src/lib/LibRainDeploy.sol";
+import {DeploySuite} from "rain-deploy-0.1.60/src/abstract/RainDeploySuitesBase.sol";
+import {DeployDependency, LibRainDeploy} from "rain-deploy-0.1.60/src/lib/LibRainDeploy.sol";
 import {LibRainDeployCloneMechanism} from "../../../src/lib/LibRainDeployCloneMechanism.sol";
 import {
     LibRainDeployRegistryBeaconProxy,
@@ -37,15 +43,12 @@ contract RainDeployVerifyChainRegistryBeaconProxyTest is PerNetworkCloneBeaconVe
     /// `RainDeployVerifyChainBeaconProxyTest` does, plus a factory and a registry binding the beacon.
     function setUp() external {
         DeploySuite memory release = released()[0];
-        for (uint256 i = 0; i < release.dependencies.length; i++) {
-            vm.etch(release.dependencies[i].dependency.deployedAddress, release.dependencies[i].dependency.runtimeCode);
-            vm.makePersistent(release.dependencies[i].dependency.deployedAddress);
-        }
+        LibExternalDeployments.etch(vm, declaration(), release.dependencies.get());
         address[] memory addresses = new address[](2);
         addresses[0] = perNetworkCloneReleaseAddress(PER_NETWORK_CLONE_ARBITRUM_ONE_CHAIN_ID);
         addresses[1] = perNetworkCloneReleaseAddress(PER_NETWORK_CLONE_POLYGON_CHAIN_ID);
         for (uint256 i = 0; i < addresses.length; i++) {
-            vm.etch(addresses[i], release.storedRuntimeCode);
+            vm.etch(addresses[i], release.storedRuntimeCode.get());
             vm.makePersistent(addresses[i]);
         }
         RegistryBeaconProxyParams memory params =
@@ -57,7 +60,8 @@ contract RainDeployVerifyChainRegistryBeaconProxyTest is PerNetworkCloneBeaconVe
         vm.makePersistent(params.factory);
         vm.makePersistent(params.registry);
         vm.makePersistent(sBeacon);
-        DeployDependency[] memory declared = LibRegistryBeaconProxyTest.dependenciesOf(params);
+        EncodableExternalDeployment[] memory declared =
+            LibEncodableDeploySuite.encodable(LibRegistryBeaconProxyTest.externalDeploymentsOf(params));
         for (uint256 i = 0; i < declared.length; i++) {
             sExternalDeployments.push(declared[i]);
         }
@@ -69,27 +73,29 @@ contract RainDeployVerifyChainRegistryBeaconProxyTest is PerNetworkCloneBeaconVe
         DeploySuite memory suite = LibRainDeployCloneMechanism.registryBeaconProxySuite(
             LibRegistryBeaconProxyTest.declared(PROXY_SUITE, params, LibRegistryBeaconProxyTest.runtimeOf(vm, params))
         );
-        vm.etch(suite.storedDeployedAddress, suite.storedRuntimeCode);
+        vm.etch(suite.storedDeployedAddress, suite.storedRuntimeCode.get());
         vm.makePersistent(suite.storedDeployedAddress);
         return suite;
     }
 
     /// Broadcasts `suite` to Polygon alone on local forks.
-    function externalCheckOnLocalForks(DeploySuite memory suite) external {
+    function externalCheckOnLocalForks(EncodableDeploySuite memory suiteEncoded) external {
+        DeploySuite memory suite = suiteEncoded.lazy();
         string[] memory polygon = new string[](1);
         polygon[0] = LibRainDeploy.POLYGON;
         suite.networks = polygon;
-        this.externalBroadcastLocally(suite, polygon);
+        this.externalBroadcastLocally(LibEncodableDeploySuite.encodable(suite), polygon);
     }
 
     /// Broadcasts `suite` to every declared network on local forks.
-    function externalCheckOnEveryLocalFork(DeploySuite memory suite) external {
+    function externalCheckOnEveryLocalFork(EncodableDeploySuite memory suiteEncoded) external {
+        DeploySuite memory suite = suiteEncoded.lazy();
         suite.networks = declaration().networks;
-        this.externalBroadcastLocally(suite, suite.networks);
+        this.externalBroadcastLocally(LibEncodableDeploySuite.encodable(suite), suite.networks);
     }
 
     function testRegistryBeaconProxyWhoseBindingResolvesToItsDeclaredBeaconPasses() external {
-        this.externalCheckOnLocalForks(liveProxySuite());
+        this.externalCheckOnLocalForks(LibEncodableDeploySuite.encodable(liveProxySuite()));
     }
 
     function testRegistryBeaconProxyWithOneBeaconListedForEachChainPassesOnEach() external {
@@ -99,7 +105,7 @@ contract RainDeployVerifyChainRegistryBeaconProxyTest is PerNetworkCloneBeaconVe
         both[1] = LibRegistryBeaconProxyTest.onNetwork(vm, params, PER_NETWORK_CLONE_POLYGON_CHAIN_ID, sBeacon);
         params.beaconPerNetwork = both;
         sParamsData = abi.encode(params);
-        this.externalCheckOnEveryLocalFork(liveProxySuite());
+        this.externalCheckOnEveryLocalFork(LibEncodableDeploySuite.encodable(liveProxySuite()));
     }
 
     function testRegistryBeaconProxyRequiredOnAChainItDoesNotListIsRefused() external {
@@ -110,7 +116,7 @@ contract RainDeployVerifyChainRegistryBeaconProxyTest is PerNetworkCloneBeaconVe
                 PER_NETWORK_CLONE_ARBITRUM_ONE_CHAIN_ID
             )
         );
-        this.externalCheckOnEveryLocalFork(suite);
+        this.externalCheckOnEveryLocalFork(LibEncodableDeploySuite.encodable(suite));
     }
 
     function testRegistryBeaconProxyWhoseBindingResolvesToAnotherBeaconIsRefused() external {
@@ -128,7 +134,7 @@ contract RainDeployVerifyChainRegistryBeaconProxyTest is PerNetworkCloneBeaconVe
                 other
             )
         );
-        this.externalCheckOnLocalForks(suite);
+        this.externalCheckOnLocalForks(LibEncodableDeploySuite.encodable(suite));
     }
 
     function testRegistryBeaconProxyWithAChangedFactoryIsRefusedNamingNetworkAndDependency() external {
@@ -145,6 +151,6 @@ contract RainDeployVerifyChainRegistryBeaconProxyTest is PerNetworkCloneBeaconVe
                 keccak256(type(MockCloneFactory).runtimeCode)
             )
         );
-        this.externalCheckOnLocalForks(suite);
+        this.externalCheckOnLocalForks(LibEncodableDeploySuite.encodable(suite));
     }
 }

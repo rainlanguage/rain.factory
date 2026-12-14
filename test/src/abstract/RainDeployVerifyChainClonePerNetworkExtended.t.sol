@@ -7,11 +7,11 @@ import {
     DeploySuite,
     RainDeploySuitesBase,
     UnrecordedOnNetwork
-} from "rain-deploy-0.1.59/src/abstract/RainDeploySuitesBase.sol";
-import {RainDeployVerifyChain} from "rain-deploy-0.1.59/src/abstract/RainDeployVerifyChain.sol";
-import {LibRainDeploy} from "rain-deploy-0.1.59/src/lib/LibRainDeploy.sol";
-import {LibRainDeployDeclaration} from "rain-deploy-0.1.59/src/lib/LibRainDeployDeclaration.sol";
-import {LibRainDeployZoltuMechanism} from "rain-deploy-0.1.59/src/lib/LibRainDeployZoltuMechanism.sol";
+} from "rain-deploy-0.1.60/src/abstract/RainDeploySuitesBase.sol";
+import {RainDeployVerifyChain} from "rain-deploy-0.1.60/src/abstract/RainDeployVerifyChain.sol";
+import {LibRainDeploy} from "rain-deploy-0.1.60/src/lib/LibRainDeploy.sol";
+import {LibRainDeployDeclaration} from "rain-deploy-0.1.60/src/lib/LibRainDeployDeclaration.sol";
+import {LibRainDeployZoltuMechanism} from "rain-deploy-0.1.60/src/lib/LibRainDeployZoltuMechanism.sol";
 import {ChainDeploy, LibRainDeployExtendedNetworks} from "../../../src/lib/LibRainDeployExtendedNetworks.sol";
 import {
     ExtendedNetworkAddressMismatch,
@@ -33,7 +33,8 @@ import {LocalForkBroadcast} from "../../abstract/LocalForkBroadcast.sol";
 import {LocalForkVm} from "../../concrete/LocalForkVm.sol";
 import {LibExtendedNetworksFixture} from "../../lib/LibExtendedNetworksFixture.sol";
 import {LibExternalDeployments} from "../../lib/LibExternalDeployments.sol";
-import {exampleCloneDependencies} from "../../abstract/ExampleCloneDeploys.sol";
+import {exampleCloneExternalDeployments} from "../../abstract/ExampleCloneDeploys.sol";
+import {LibEncodableDeploySuite} from "../../lib/LibEncodableDeploySuite.sol";
 
 /// @dev An admin Polygon was never broadcast with.
 address constant MOVED_POLYGON_ADMIN = address(0xC4c4c4C4C4c4C4c4c4C4c4c4c4c4c4C4c4c4c4C4);
@@ -80,7 +81,7 @@ contract RainDeployVerifyChainClonePerNetworkExtendedTest is
         LibRainDeployZoltuMechanism.extend(d);
         LibRainDeployCloneMechanism.extend(d);
         LibRainDeployCloneMechanism.setExtendedNetworksRoot(d, sExtendedRoot);
-        LibExternalDeployments.add(d, exampleCloneDependencies());
+        LibExternalDeployments.add(d, exampleCloneExternalDeployments());
         DeploySuite[] memory released = perNetworkCloneReleased();
         LibRainDeployDeclaration.addReleased(
             d, sFirstNetworkOnly ? onlyFirstRecordedNetworkSuites(released[0]) : released
@@ -117,7 +118,7 @@ contract RainDeployVerifyChainClonePerNetworkExtendedTest is
 
     /// Puts the release's dependencies, and its clone at its original address on each network, on every fork.
     function setUp() external {
-        etchPerNetworkCloneRelease(vm, declaration().released[0], perNetworkCloneReleaseAddresses());
+        etchPerNetworkCloneRelease(vm, declaration(), declaration().released[0], perNetworkCloneReleaseAddresses());
         sFrozenAddress = perNetworkCloneReleaseAddress(PER_NETWORK_CLONE_POLYGON_CHAIN_ID);
     }
 
@@ -125,7 +126,7 @@ contract RainDeployVerifyChainClonePerNetworkExtendedTest is
     /// @return Where it is on each network.
     function externalCheckOnLocalForks() external returns (address[] memory) {
         DeployDeclaration memory d = declaration();
-        return this.externalBroadcastLocally(d.released[0], d.networks);
+        return this.externalBroadcastLocally(LibEncodableDeploySuite.encodable(d.released[0]), d.networks);
     }
 
     /// Unfrozen, Polygon is refused as unrecorded before any fork while the release's clone is live at its broadcast
@@ -146,7 +147,7 @@ contract RainDeployVerifyChainClonePerNetworkExtendedTest is
     function externalCheckPolygonOnLocalForks() external {
         string[] memory networks = new string[](1);
         networks[0] = LibRainDeploy.POLYGON;
-        this.externalBroadcastLocally(declaration().released[0], networks);
+        this.externalBroadcastLocally(LibEncodableDeploySuite.encodable(declaration().released[0]), networks);
     }
 
     /// Unfrozen, Polygon is refused as unrecorded even when a dependency is missing there: what the network lacks is a
@@ -154,8 +155,8 @@ contract RainDeployVerifyChainClonePerNetworkExtendedTest is
     function testUnfrozenNetworkMissingADependencyIsRefusedAsUnrecorded() external {
         sFirstNetworkOnly = true;
         DeploySuite memory release = declaration().released[0];
-        assertGt(release.dependencies.length, 0);
-        vm.etch(release.dependencies[0].dependency.deployedAddress, hex"");
+        assertGt(release.dependencies.get().length, 0);
+        vm.etch(release.dependencies.get()[0].dependency.deployedAddress, hex"");
         vm.expectRevert(
             abi.encodeWithSelector(
                 UnrecordedOnNetwork.selector, "per-network-clone@0_0_1", PER_NETWORK_CLONE_POLYGON_CHAIN_ID

@@ -2,9 +2,11 @@
 // SPDX-FileCopyrightText: Copyright (c) 2020 Rain Open Source Software Ltd
 pragma solidity =0.8.25;
 
+import {EncodableDeploySuite, LibEncodableDeploySuite} from "../../lib/LibEncodableDeploySuite.sol";
+
 import {Test} from "forge-std-1.17.0/src/Test.sol";
-import {DeploySuite} from "rain-deploy-0.1.59/src/abstract/RainDeploySuitesBase.sol";
-import {LibRainDeploy, NetworkDependency} from "rain-deploy-0.1.59/src/lib/LibRainDeploy.sol";
+import {DeploySuite} from "rain-deploy-0.1.60/src/abstract/RainDeploySuitesBase.sol";
+import {LibRainDeploy, NetworkDependency} from "rain-deploy-0.1.60/src/lib/LibRainDeploy.sol";
 import {CloneDeploy, LibRainDeployClone} from "../../../src/lib/LibRainDeployClone.sol";
 import {LibRainDeployCloneMechanism} from "../../../src/lib/LibRainDeployCloneMechanism.sol";
 import {LibRainDeployCloneOnChainChecks} from "../../../src/lib/LibRainDeployCloneOnChainChecks.sol";
@@ -18,7 +20,11 @@ import {perNetworkCloneNetworks} from "../../abstract/PerNetworkCloneDeploys.sol
 /// @title LibRainDeployCloneOnChainChecksCheckDependenciesTest
 /// @notice `checkDependencies` requires what a suite deploys on a network among that network's dependencies only.
 contract LibRainDeployCloneOnChainChecksCheckDependenciesTest is Test {
-    function externalCheckDependencies(DeploySuite memory suite, string memory network, uint256 chainId) external pure {
+    function externalCheckDependencies(EncodableDeploySuite memory suiteEncoded, string memory network, uint256 chainId)
+        external
+        view
+    {
+        DeploySuite memory suite = suiteEncoded.lazy();
         LibRainDeployCloneOnChainChecks.checkDependencies(suite, network, chainId);
     }
 
@@ -53,10 +59,10 @@ contract LibRainDeployCloneOnChainChecksCheckDependenciesTest is Test {
         assertEq(exampleCloneDependencies()[0].deployedAddress, exampleCloneFactory());
         assertEq(exampleCloneDependencies()[1].deployedAddress, exampleCloneImplementation());
 
-        this.externalCheckDependencies(suite, LibRainDeploy.ARBITRUM_ONE, 42161);
+        this.externalCheckDependencies(LibEncodableDeploySuite.encodable(suite), LibRainDeploy.ARBITRUM_ONE, 42161);
         vm.expectRevert(
             abi.encodeWithSelector(LibRainDeployClone.CloneDependencyUndeclared.selector, exampleCloneImplementation())
         );
-        this.externalCheckDependencies(suite, LibRainDeploy.POLYGON, 137);
+        this.externalCheckDependencies(LibEncodableDeploySuite.encodable(suite), LibRainDeploy.POLYGON, 137);
     }
 }

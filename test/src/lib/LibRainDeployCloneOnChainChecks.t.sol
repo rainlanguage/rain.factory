@@ -2,9 +2,12 @@
 // SPDX-FileCopyrightText: Copyright (c) 2020 Rain Open Source Software Ltd
 pragma solidity =0.8.25;
 
+import {EncodableDeploySuite, LibEncodableDeploySuite} from "../../lib/LibEncodableDeploySuite.sol";
+import {LibLazyBytes} from "rain-deploy-0.1.60/src/lib/LibLazyBytes.sol";
+
 import {Test} from "forge-std-1.17.0/src/Test.sol";
-import {DeployDeclaration, DeploySuite} from "rain-deploy-0.1.59/src/abstract/RainDeploySuitesBase.sol";
-import {Prerequisite} from "rain-deploy-0.1.59/src/interface/IMigrationRegistryV5.sol";
+import {DeployDeclaration, DeploySuite} from "rain-deploy-0.1.60/src/abstract/RainDeploySuitesBase.sol";
+import {Prerequisite} from "rain-deploy-0.1.60/src/interface/IMigrationRegistryV5.sol";
 import {BeaconState, BeaconTransition, ChainBeacon, DeployBeacon} from "../../../src/lib/LibRainDeployBeacon.sol";
 import {
     BEACON_PROXY_MECHANISM,
@@ -71,11 +74,12 @@ contract LibRainDeployCloneOnChainChecksBroadcastSeatTest is Test {
     function checkBroadcastSeat(bytes32 mechanismId, address initial0, address last1) external view {
         DeploySuite memory suite;
         suite.suite = "suite";
-        suite.mechanismData = abi.encode(mechanismId, "");
+        suite.mechanismData = LibLazyBytes.inlined(abi.encode(mechanismId, ""));
         LibRainDeployCloneOnChainChecks.checkBroadcastSeat(declaration(initial0, last1), suite, 1, DEPLOYER);
     }
 
-    function checkRegistryBroadcastSeat(DeploySuite memory suite, address declaredOwner) external view {
+    function checkRegistryBroadcastSeat(EncodableDeploySuite memory suiteEncoded, address declaredOwner) external view {
+        DeploySuite memory suite = suiteEncoded.lazy();
         LibRainDeployCloneOnChainChecks.checkBroadcastSeat(
             declaration(declaredOwner, declaredOwner), suite, 42161, DEPLOYER
         );
@@ -127,6 +131,6 @@ contract LibRainDeployCloneOnChainChecksBroadcastSeatTest is Test {
         vm.expectCall(beaconAddress, "", 0);
         vm.expectCall(params.registry, "", 0);
         vm.expectCall(params.factory, "", 0);
-        this.checkRegistryBroadcastSeat(suite, DEPLOYER);
+        this.checkRegistryBroadcastSeat(LibEncodableDeploySuite.encodable(suite), DEPLOYER);
     }
 }

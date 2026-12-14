@@ -2,8 +2,11 @@
 // SPDX-FileCopyrightText: Copyright (c) 2020 Rain Open Source Software Ltd
 pragma solidity =0.8.25;
 
+import {EncodableDeploySuite, LibEncodableDeploySuite} from "../../lib/LibEncodableDeploySuite.sol";
+import {LibLazyBytes} from "rain-deploy-0.1.60/src/lib/LibLazyBytes.sol";
+
 import {Test} from "forge-std-1.17.0/src/Test.sol";
-import {DeployDeclaration, DeploySuite} from "rain-deploy-0.1.59/src/abstract/RainDeploySuitesBase.sol";
+import {DeployDeclaration, DeploySuite} from "rain-deploy-0.1.60/src/abstract/RainDeploySuitesBase.sol";
 import {CloneNetworks, CloneParams, LibRainDeployClone} from "../../../src/lib/LibRainDeployClone.sol";
 import {ChainDeploy} from "../../../src/lib/LibRainDeployExtendedNetworks.sol";
 import {
@@ -55,15 +58,23 @@ contract LibRainDeployCloneMechanismReferencesTest is Test {
         return d;
     }
 
-    function externalReferences(DeploySuite memory suite, uint256 chainId) external pure returns (uint256[] memory) {
-        return LibRainDeployCloneMechanism.references(noDeclaration(), suite, chainId);
+    function externalReferences(EncodableDeploySuite memory suiteEncoded, uint256 chainId)
+        external
+        view
+        returns (uint256[] memory)
+    {
+        DeploySuite memory suite = suiteEncoded.lazy();
+        return LibRainDeployCloneMechanism.referencesOn(noDeclaration(), suite, chainId);
     }
 
     function oneAddressSuite(bytes32 mechanism, bytes memory data) internal pure returns (DeploySuite memory) {
-        DeploySuite memory suite;
-        suite.mechanismData = abi.encode(
-            mechanism,
-            abi.encode(CloneParams({factory: FACTORY, implementation: IMPLEMENTATION, data: data, salt: SALT}))
+        EncodableDeploySuite memory blank;
+        DeploySuite memory suite = blank.lazy();
+        suite.mechanismData = LibLazyBytes.inlined(
+            abi.encode(
+                mechanism,
+                abi.encode(CloneParams({factory: FACTORY, implementation: IMPLEMENTATION, data: data, salt: SALT}))
+            )
         );
         return suite;
     }
@@ -73,11 +84,14 @@ contract LibRainDeployCloneMechanismReferencesTest is Test {
         ChainDeploy[] memory networks = new ChainDeploy[](2);
         networks[0] = ChainDeploy({chainId: CHAIN_A, data: DATA_40, deployedAddress: address(0xA)});
         networks[1] = ChainDeploy({chainId: CHAIN_B, data: DATA_64, deployedAddress: address(0xB)});
-        DeploySuite memory suite;
-        suite.mechanismData = abi.encode(
-            mechanism,
+        EncodableDeploySuite memory blank;
+        DeploySuite memory suite = blank.lazy();
+        suite.mechanismData = LibLazyBytes.inlined(
             abi.encode(
-                CloneNetworks({factory: FACTORY, implementation: IMPLEMENTATION, salt: SALT, networks: networks})
+                mechanism,
+                abi.encode(
+                    CloneNetworks({factory: FACTORY, implementation: IMPLEMENTATION, salt: SALT, networks: networks})
+                )
             )
         );
         return suite;
@@ -101,19 +115,22 @@ contract LibRainDeployCloneMechanismReferencesTest is Test {
             proxyRuntimeCode: hex"bb",
             implementation: IMPLEMENTATION_B
         });
-        DeploySuite memory suite;
-        suite.mechanismData = abi.encode(
-            REGISTRY_BEACON_PROXY_MECHANISM,
+        EncodableDeploySuite memory blank;
+        DeploySuite memory suite = blank.lazy();
+        suite.mechanismData = LibLazyBytes.inlined(
             abi.encode(
-                RegistryBeaconProxyParams({
-                    factory: FACTORY,
-                    registry: REGISTRY,
-                    authority: AUTHORITY,
-                    beaconName: keccak256("beacon"),
-                    beaconPerNetwork: beacons,
-                    data: DATA_40,
-                    salt: SALT
-                })
+                REGISTRY_BEACON_PROXY_MECHANISM,
+                abi.encode(
+                    RegistryBeaconProxyParams({
+                        factory: FACTORY,
+                        registry: REGISTRY,
+                        authority: AUTHORITY,
+                        beaconName: keccak256("beacon"),
+                        beaconPerNetwork: beacons,
+                        data: DATA_40,
+                        salt: SALT
+                    })
+                )
             )
         );
         return suite;
@@ -136,17 +153,17 @@ contract LibRainDeployCloneMechanismReferencesTest is Test {
     }
 
     /// A clone and a beacon proxy report their factory, implementation or beacon, and each data word, on any chain.
-    function testOneAddressSuiteReferencesFactoryImplementationAndDataWords(uint256 chainId) external pure {
+    function testOneAddressSuiteReferencesFactoryImplementationAndDataWords(uint256 chainId) external view {
         bytes32[2] memory mechanisms = [CLONE_MECHANISM, BEACON_PROXY_MECHANISM];
         for (uint256 i = 0; i < mechanisms.length; i++) {
             assertValues(
-                LibRainDeployCloneMechanism.references(
+                LibRainDeployCloneMechanism.referencesOn(
                     noDeclaration(), oneAddressSuite(mechanisms[i], DATA_40), chainId
                 ),
                 factoryImplementationThen(DATA_40_WORD_0, DATA_40_WORD_1)
             );
             assertValues(
-                LibRainDeployCloneMechanism.references(
+                LibRainDeployCloneMechanism.referencesOn(
                     noDeclaration(), oneAddressSuite(mechanisms[i], DATA_64), chainId
                 ),
                 factoryImplementationThen(DATA_64_WORD_0, DATA_64_WORD_1)
@@ -155,30 +172,30 @@ contract LibRainDeployCloneMechanismReferencesTest is Test {
     }
 
     /// Empty init data contributes no words.
-    function testOneAddressSuiteWithEmptyDataReferencesFactoryAndImplementationOnly(uint256 chainId) external pure {
+    function testOneAddressSuiteWithEmptyDataReferencesFactoryAndImplementationOnly(uint256 chainId) external view {
         bytes32[2] memory mechanisms = [CLONE_MECHANISM, BEACON_PROXY_MECHANISM];
         for (uint256 i = 0; i < mechanisms.length; i++) {
             uint256[] memory expected = new uint256[](2);
             expected[0] = uint256(uint160(FACTORY));
             expected[1] = uint256(uint160(IMPLEMENTATION));
             assertValues(
-                LibRainDeployCloneMechanism.references(noDeclaration(), oneAddressSuite(mechanisms[i], ""), chainId),
+                LibRainDeployCloneMechanism.referencesOn(noDeclaration(), oneAddressSuite(mechanisms[i], ""), chainId),
                 expected
             );
         }
     }
 
     /// Each network of a per-network clone or beacon proxy reports its own data words.
-    function testPerNetworkSuiteReferencesEachNetworksOwnData() external pure {
+    function testPerNetworkSuiteReferencesEachNetworksOwnData() external view {
         bytes32[2] memory mechanisms = [CLONE_PER_NETWORK_MECHANISM, BEACON_PROXY_PER_NETWORK_MECHANISM];
         for (uint256 i = 0; i < mechanisms.length; i++) {
             DeploySuite memory suite = perNetworkSuite(mechanisms[i]);
             assertValues(
-                LibRainDeployCloneMechanism.references(noDeclaration(), suite, CHAIN_A),
+                LibRainDeployCloneMechanism.referencesOn(noDeclaration(), suite, CHAIN_A),
                 factoryImplementationThen(DATA_40_WORD_0, DATA_40_WORD_1)
             );
             assertValues(
-                LibRainDeployCloneMechanism.references(noDeclaration(), suite, CHAIN_B),
+                LibRainDeployCloneMechanism.referencesOn(noDeclaration(), suite, CHAIN_B),
                 factoryImplementationThen(DATA_64_WORD_0, DATA_64_WORD_1)
             );
         }
@@ -190,11 +207,11 @@ contract LibRainDeployCloneMechanismReferencesTest is Test {
         for (uint256 i = 0; i < mechanisms.length; i++) {
             DeploySuite memory suite = perNetworkSuite(mechanisms[i]);
             vm.expectRevert(abi.encodeWithSelector(LibRainDeployClone.CloneNetworkUndeclared.selector, chainId));
-            this.externalReferences(suite, chainId);
+            this.externalReferences(LibEncodableDeploySuite.encodable(suite), chainId);
         }
     }
 
-    function testRegistryBeaconProxyReferencesThatChainsBeaconAndImplementation() external pure {
+    function testRegistryBeaconProxyReferencesThatChainsBeaconAndImplementation() external view {
         DeploySuite memory suite = registrySuite();
 
         uint256[] memory onA = new uint256[](7);
@@ -205,7 +222,7 @@ contract LibRainDeployCloneMechanismReferencesTest is Test {
         onA[4] = uint256(uint160(IMPLEMENTATION_A));
         onA[5] = DATA_40_WORD_0;
         onA[6] = DATA_40_WORD_1;
-        assertValues(LibRainDeployCloneMechanism.references(noDeclaration(), suite, CHAIN_A), onA);
+        assertValues(LibRainDeployCloneMechanism.referencesOn(noDeclaration(), suite, CHAIN_A), onA);
 
         uint256[] memory onB = new uint256[](7);
         onB[0] = uint256(uint160(FACTORY));
@@ -215,7 +232,7 @@ contract LibRainDeployCloneMechanismReferencesTest is Test {
         onB[4] = uint256(uint160(IMPLEMENTATION_B));
         onB[5] = DATA_40_WORD_0;
         onB[6] = DATA_40_WORD_1;
-        assertValues(LibRainDeployCloneMechanism.references(noDeclaration(), suite, CHAIN_B), onB);
+        assertValues(LibRainDeployCloneMechanism.referencesOn(noDeclaration(), suite, CHAIN_B), onB);
     }
 
     function testRegistryBeaconProxyRevertsOnAnUnlistedChain(uint256 chainId) external {
@@ -226,6 +243,28 @@ contract LibRainDeployCloneMechanismReferencesTest is Test {
                 LibRainDeployRegistryBeaconProxy.RegistryBeaconProxyNoBeaconOnNetwork.selector, chainId
             )
         );
-        this.externalReferences(suite, chainId);
+        this.externalReferences(LibEncodableDeploySuite.encodable(suite), chainId);
+    }
+
+    /// `references` reports `referencesOn` for each chain id in the order given, repeats included.
+    function testReferencesIsReferencesOnEachChainInOrder(bool[8] memory pickA, uint8 length) external view {
+        uint256[] memory chainIds = new uint256[](length % 9);
+        for (uint256 i = 0; i < chainIds.length; i++) {
+            chainIds[i] = pickA[i] ? CHAIN_A : CHAIN_B;
+        }
+        DeploySuite[3] memory suites = [
+            perNetworkSuite(CLONE_PER_NETWORK_MECHANISM),
+            perNetworkSuite(BEACON_PROXY_PER_NETWORK_MECHANISM),
+            registrySuite()
+        ];
+        for (uint256 s = 0; s < suites.length; s++) {
+            uint256[][] memory batched = LibRainDeployCloneMechanism.references(noDeclaration(), suites[s], chainIds);
+            assertEq(batched.length, chainIds.length, "length");
+            for (uint256 i = 0; i < chainIds.length; i++) {
+                assertValues(
+                    batched[i], LibRainDeployCloneMechanism.referencesOn(noDeclaration(), suites[s], chainIds[i])
+                );
+            }
+        }
     }
 }

@@ -6,13 +6,13 @@ import {
     DeployDeclaration,
     DeploySuite,
     ExternalDeployment
-} from "rain-deploy-0.1.59/src/abstract/RainDeploySuitesBase.sol";
+} from "rain-deploy-0.1.60/src/abstract/RainDeploySuitesBase.sol";
 import {
     RainDeployDeclarationChecks,
     UndeclaredDependency
-} from "rain-deploy-0.1.59/src/abstract/RainDeployDeclarationChecks.sol";
-import {LibRainDeployDeclaration} from "rain-deploy-0.1.59/src/lib/LibRainDeployDeclaration.sol";
-import {LibRainDeployZoltuMechanism} from "rain-deploy-0.1.59/src/lib/LibRainDeployZoltuMechanism.sol";
+} from "rain-deploy-0.1.60/src/abstract/RainDeployDeclarationChecks.sol";
+import {LibRainDeployDeclaration} from "rain-deploy-0.1.60/src/lib/LibRainDeployDeclaration.sol";
+import {LibRainDeployZoltuMechanism} from "rain-deploy-0.1.60/src/lib/LibRainDeployZoltuMechanism.sol";
 import {CloneDeploy, LibRainDeployClone} from "../../../src/lib/LibRainDeployClone.sol";
 import {LibRainDeployCloneMechanism} from "../../../src/lib/LibRainDeployCloneMechanism.sol";
 import {
@@ -24,6 +24,8 @@ import {
 import {MockCloneFactory} from "../../concrete/MockCloneFactory.sol";
 import {MockCloneable} from "../../concrete/MockCloneable.sol";
 import {LibNetworkDependencies} from "../../lib/LibNetworkDependencies.sol";
+import {LibLazyBytes} from "rain-deploy-0.1.60/src/lib/LibLazyBytes.sol";
+import {LibExternalDeployments} from "../../lib/LibExternalDeployments.sol";
 
 /// @title RainDeployVerifyDeclarationCloneTest
 /// @notice The declaration checks over a clone release whose factory is reached only through its mechanism data.
@@ -51,16 +53,15 @@ contract RainDeployVerifyDeclarationCloneTest is RainDeployDeclarationChecks {
             new uint256[](0)
         );
         if (sUndeclaredMechanismDependency) {
-            released[0].dependencies = LibNetworkDependencies.without(released[0].dependencies, exampleCloneFactory());
+            released[0].dependencies = LibLazyBytes.inlined(
+                LibNetworkDependencies.without(released[0].dependencies.get(), exampleCloneFactory())
+            );
         }
         LibRainDeployDeclaration.addReleased(d, released);
         d.externalDeployments = new ExternalDeployment[](2);
-        d.externalDeployments[0] = ExternalDeployment({
-            deployedAddress: exampleCloneImplementation(), codeHash: keccak256(type(MockCloneable).runtimeCode)
-        });
-        d.externalDeployments[1] = ExternalDeployment({
-            deployedAddress: exampleCloneFactory(), codeHash: keccak256(type(MockCloneFactory).runtimeCode)
-        });
+        d.externalDeployments[0] =
+            LibExternalDeployments.at(exampleCloneImplementation(), type(MockCloneable).runtimeCode);
+        d.externalDeployments[1] = LibExternalDeployments.at(exampleCloneFactory(), type(MockCloneFactory).runtimeCode);
         return d;
     }
 

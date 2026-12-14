@@ -6,10 +6,10 @@ import {
     DeployDeclaration,
     DeploySuite,
     RainDeploySuitesBase
-} from "rain-deploy-0.1.59/src/abstract/RainDeploySuitesBase.sol";
-import {RainDeployVerifyChain} from "rain-deploy-0.1.59/src/abstract/RainDeployVerifyChain.sol";
-import {LibRainDeploy} from "rain-deploy-0.1.59/src/lib/LibRainDeploy.sol";
-import {LibRainDeployDeclaration} from "rain-deploy-0.1.59/src/lib/LibRainDeployDeclaration.sol";
+} from "rain-deploy-0.1.60/src/abstract/RainDeploySuitesBase.sol";
+import {RainDeployVerifyChain} from "rain-deploy-0.1.60/src/abstract/RainDeployVerifyChain.sol";
+import {LibRainDeploy} from "rain-deploy-0.1.60/src/lib/LibRainDeploy.sol";
+import {LibRainDeployDeclaration} from "rain-deploy-0.1.60/src/lib/LibRainDeployDeclaration.sol";
 import {
     PerNetworkCloneDeploys,
     etchPerNetworkCloneRelease,
@@ -19,6 +19,7 @@ import {
 import {LibRainDeployClone} from "../../../src/lib/LibRainDeployClone.sol";
 import {LocalForkBroadcast} from "../../abstract/LocalForkBroadcast.sol";
 import {LocalForkVm} from "../../concrete/LocalForkVm.sol";
+import {LibEncodableDeploySuite} from "../../lib/LibEncodableDeploySuite.sol";
 
 /// @title RainDeployVerifyChainClonePerNetworkUndeclaredTest
 /// @notice A repo verified on a network its per-network clone release has no entry for.
@@ -37,7 +38,7 @@ contract RainDeployVerifyChainClonePerNetworkUndeclaredTest is
     /// fork.
     function setUp() external {
         DeployDeclaration memory d = declaration();
-        etchPerNetworkCloneRelease(vm, d.released[0], deployedAddresses(d, d.released[0]));
+        etchPerNetworkCloneRelease(vm, d, d.released[0], deployedAddresses(d, d.released[0]));
     }
 
     function declaration()
@@ -69,6 +70,6 @@ contract RainDeployVerifyChainClonePerNetworkUndeclaredTest is
         sIncludeBase = true;
         vm.expectCall(address(sForkVm), abi.encodeWithSelector(LocalForkVm.createFork.selector), 0);
         vm.expectRevert(abi.encodeWithSelector(LibRainDeployClone.CloneNetworkUndeclared.selector, BASE_CHAIN_ID));
-        this.externalBroadcastLocally(release, networks);
+        this.externalBroadcastLocally(LibEncodableDeploySuite.encodable(release), networks);
     }
 }

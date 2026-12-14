@@ -2,11 +2,13 @@
 // SPDX-FileCopyrightText: Copyright (c) 2020 Rain Open Source Software Ltd
 pragma solidity =0.8.25;
 
+import {EncodableDeploySuite, LibEncodableDeploySuite} from "../lib/LibEncodableDeploySuite.sol";
+
 import {
     DeployDeclaration,
     DeploySuite,
     RainDeploySuitesBase
-} from "rain-deploy-0.1.59/src/abstract/RainDeploySuitesBase.sol";
+} from "rain-deploy-0.1.60/src/abstract/RainDeploySuitesBase.sol";
 import {BeaconProxyDeploy} from "../../src/lib/LibRainDeployBeaconProxy.sol";
 import {LibRainDeployCloneMechanism} from "../../src/lib/LibRainDeployCloneMechanism.sol";
 import {ExampleCloneDeploys, exampleCloneDeploys} from "../abstract/ExampleCloneDeploys.sol";
@@ -48,18 +50,21 @@ contract MixedCloneBeaconProxyDeploySuites is ExampleCloneDeploys, ExternalDeplo
 
     /// @param index The clone's index in the list.
     /// @return Its suite, derived on its own over the declaration's networks.
-    function externalCloneDeploySuite(uint256 index) external view returns (DeploySuite memory) {
-        return
+    function externalCloneDeploySuite(uint256 index) external view returns (EncodableDeploySuite memory) {
+        return LibEncodableDeploySuite.encodable(
             LibRainDeployCloneMechanism.cloneSuite(
                 exampleCloneDeploys()[index], LibCloneReleases.chainIds(declaration())
-            );
+            )
+        );
     }
 
     /// @param index The beacon proxy's index in the list.
     /// @return Its suite, derived on its own over the declaration's networks.
-    function externalBeaconProxyDeploySuite(uint256 index) external view returns (DeploySuite memory) {
-        return LibRainDeployCloneMechanism.beaconProxySuite(
-            beaconProxyDeploys()[index], LibCloneReleases.chainIds(declaration())
+    function externalBeaconProxyDeploySuite(uint256 index) external view returns (EncodableDeploySuite memory) {
+        return LibEncodableDeploySuite.encodable(
+            LibRainDeployCloneMechanism.beaconProxySuite(
+                beaconProxyDeploys()[index], LibCloneReleases.chainIds(declaration())
+            )
         );
     }
 }

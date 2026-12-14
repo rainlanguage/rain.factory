@@ -2,12 +2,20 @@
 // SPDX-FileCopyrightText: Copyright (c) 2020 Rain Open Source Software Ltd
 pragma solidity =0.8.25;
 
+import {EncodableDeploySuite, LibEncodableDeploySuite} from "../../lib/LibEncodableDeploySuite.sol";
+import {LibLazyBytes} from "rain-deploy-0.1.60/src/lib/LibLazyBytes.sol";
+
 import {UpgradeableBeacon} from "@openzeppelin-contracts-5.7.0/proxy/beacon/UpgradeableBeacon.sol";
-import {DeployDeclaration, DeploySuite} from "rain-deploy-0.1.59/src/abstract/RainDeploySuitesBase.sol";
-import {RainDeployVerifyChain} from "rain-deploy-0.1.59/src/abstract/RainDeployVerifyChain.sol";
-import {DerivedDeploy, LibRainDeploy, SupportedNetwork} from "rain-deploy-0.1.59/src/lib/LibRainDeploy.sol";
-import {LibRainDeployDeclaration} from "rain-deploy-0.1.59/src/lib/LibRainDeployDeclaration.sol";
-import {MIGRATION_HEAD_GENESIS, Prerequisite} from "rain-deploy-0.1.59/src/interface/IMigrationRegistryV5.sol";
+import {DeployDeclaration, DeploySuite} from "rain-deploy-0.1.60/src/abstract/RainDeploySuitesBase.sol";
+import {RainDeployVerifyChain} from "rain-deploy-0.1.60/src/abstract/RainDeployVerifyChain.sol";
+import {
+    DerivedDeploy,
+    LibRainDeploy,
+    NetworkDependency,
+    SupportedNetwork
+} from "rain-deploy-0.1.60/src/lib/LibRainDeploy.sol";
+import {LibRainDeployDeclaration} from "rain-deploy-0.1.60/src/lib/LibRainDeployDeclaration.sol";
+import {MIGRATION_HEAD_GENESIS, Prerequisite} from "rain-deploy-0.1.60/src/interface/IMigrationRegistryV5.sol";
 import {
     BeaconState,
     BeaconTransition,
@@ -70,7 +78,7 @@ contract RainDeployVerifyChainBeaconTest is BeaconVerifyFixture, RainDeployVerif
     function externalBroadcastOn(SupportedNetwork[] memory networks) external {
         DeploySuite memory carrier = releasedSuites()[1];
         carrier.networks = LibRainDeploy.networkNames(networks);
-        this.externalBroadcastLocally(carrier, carrier.networks);
+        this.externalBroadcastLocally(LibEncodableDeploySuite.encodable(carrier), carrier.networks);
     }
 
     function externalBroadcastOnSupportedNetworks() external {
@@ -515,10 +523,11 @@ contract RainDeployVerifyChainBeaconTest is BeaconVerifyFixture, RainDeployVerif
         this.externalBroadcastOn(arbitrum());
     }
 
-    function externalDeriveUnlessResolved(DeploySuite memory suite, SupportedNetwork[] memory networks)
+    function externalDeriveUnlessResolved(EncodableDeploySuite memory suiteEncoded, SupportedNetwork[] memory networks)
         external
         returns (DerivedDeploy memory)
     {
+        DeploySuite memory suite = suiteEncoded.lazy();
         DeployDeclaration memory d = declaration();
         LibRainDeployBeaconResolution.resolveBeacons(d, networks);
         suite.networks = LibRainDeploy.networkNames(networks);
@@ -537,18 +546,22 @@ contract RainDeployVerifyChainBeaconTest is BeaconVerifyFixture, RainDeployVerif
             LibRainDeploy.ZOLTU_FACTORY, type(MockDeployableV2).creationCode, uint64(supportedNetworks().length)
         );
         vm.expectCall(LibRainDeploy.ZOLTU_FACTORY, type(MockDeployable).creationCode, 1);
-        DerivedDeploy memory derived = this.externalDeriveUnlessResolved(other, arbitrum());
+        DerivedDeploy memory derived =
+            this.externalDeriveUnlessResolved(LibEncodableDeploySuite.encodable(other), arbitrum());
         assertEq(derived.bytecodeHashes[0], keccak256(type(MockDeployable).runtimeCode));
     }
 
     function testSuiteWithAResolvedKeyButOtherDependenciesIsDerivedAfresh() external {
         sBeacons.declare(42161, declared("beacon-implementation@0_0_1", OWNER));
         DeploySuite memory other = releasedSuites()[0];
-        other.dependencies[0].dependency.runtimeCode = hex"03";
+        NetworkDependency[] memory dependencies = other.dependencies.get();
+        dependencies[0].dependency.codeHash = keccak256(hex"03");
+        other.dependencies = LibLazyBytes.inlined(dependencies);
+        vm.etch(dependencies[0].dependency.deployedAddress, hex"03");
         vm.expectCall(
             LibRainDeploy.ZOLTU_FACTORY, type(MockDeployableV2).creationCode, uint64(supportedNetworks().length + 1)
         );
-        this.externalDeriveUnlessResolved(other, arbitrum());
+        this.externalDeriveUnlessResolved(LibEncodableDeploySuite.encodable(other), arbitrum());
     }
 
     // No fork: the subjects are local and persistent.
@@ -655,7 +668,8 @@ contract RainDeployVerifyChainBeaconTest is BeaconVerifyFixture, RainDeployVerif
             "test/concrete/MockDeployable.sol:MockDeployable"
         );
         vm.expectCall(LibRainDeploy.ZOLTU_FACTORY, type(MockDeployable).creationCode, 1);
-        DerivedDeploy memory derived = this.externalDeriveUnlessResolved(other, arbitrum());
+        DerivedDeploy memory derived =
+            this.externalDeriveUnlessResolved(LibEncodableDeploySuite.encodable(other), arbitrum());
         assertEq(derived.bytecodeHashes[0], keccak256(type(MockDeployable).runtimeCode));
     }
 

@@ -4,9 +4,11 @@ pragma solidity ^0.8.25;
 
 import {Vm} from "forge-std-1.17.0/src/Vm.sol";
 import {UpgradeableBeacon} from "@openzeppelin-contracts-5.7.0/proxy/beacon/UpgradeableBeacon.sol";
-import {ConfigRegistry} from "rain-deploy-0.1.59/src/concrete/ConfigRegistry.sol";
-import {IConfigRegistryV5} from "rain-deploy-0.1.59/src/interface/IConfigRegistryV5.sol";
-import {DeployDependency, LibRainDeploy, NetworkDependency} from "rain-deploy-0.1.59/src/lib/LibRainDeploy.sol";
+import {ConfigRegistry} from "rain-deploy-0.1.60/src/concrete/ConfigRegistry.sol";
+import {IConfigRegistryV5} from "rain-deploy-0.1.60/src/interface/IConfigRegistryV5.sol";
+import {DeployDependency, LibRainDeploy, NetworkDependency} from "rain-deploy-0.1.60/src/lib/LibRainDeploy.sol";
+import {ExternalDeployment} from "rain-deploy-0.1.60/src/abstract/RainDeploySuitesBase.sol";
+import {LibExternalDeployments} from "./LibExternalDeployments.sol";
 import {TestCloneFactory} from "../../src/test/TestCloneFactory.sol";
 import {
     LibRainDeployRegistryBeaconProxy,
@@ -195,27 +197,37 @@ library LibRegistryBeaconProxyTest {
 
     /// `params`'s factory, registry and each distinct implementation its beacons serve, with the code they hold now.
     /// @param params The factory call.
-    /// @return The dependencies.
-    function dependenciesOf(RegistryBeaconProxyParams memory params) internal view returns (DeployDependency[] memory) {
-        DeployDependency[] memory dependencies = new DeployDependency[](2 + params.beaconPerNetwork.length);
-        dependencies[0] = DeployDependency({deployedAddress: params.factory, runtimeCode: params.factory.code});
-        dependencies[1] = DeployDependency({deployedAddress: params.registry, runtimeCode: params.registry.code});
+    /// @return The deployments.
+    function externalDeploymentsOf(RegistryBeaconProxyParams memory params)
+        internal
+        view
+        returns (ExternalDeployment[] memory)
+    {
+        ExternalDeployment[] memory deployments = new ExternalDeployment[](2 + params.beaconPerNetwork.length);
+        deployments[0] = LibExternalDeployments.at(params.factory, params.factory.code);
+        deployments[1] = LibExternalDeployments.at(params.registry, params.registry.code);
         uint256 count = 2;
         for (uint256 i = 0; i < params.beaconPerNetwork.length; i++) {
             address implementation = params.beaconPerNetwork[i].implementation;
             bool seen = false;
             for (uint256 j = 2; j < count; j++) {
-                seen = seen || dependencies[j].deployedAddress == implementation;
+                seen = seen || deployments[j].deployedAddress == implementation;
             }
             if (!seen) {
-                dependencies[count++] =
-                    DeployDependency({deployedAddress: implementation, runtimeCode: implementation.code});
+                deployments[count++] = LibExternalDeployments.at(implementation, implementation.code);
             }
         }
         assembly ("memory-safe") {
-            mstore(dependencies, count)
+            mstore(deployments, count)
         }
-        return dependencies;
+        return deployments;
+    }
+
+    /// `externalDeploymentsOf(params)` as dependencies.
+    /// @param params The factory call.
+    /// @return The dependencies.
+    function dependenciesOf(RegistryBeaconProxyParams memory params) internal view returns (DeployDependency[] memory) {
+        return LibExternalDeployments.dependencies(externalDeploymentsOf(params));
     }
 
     /// `dependenciesOf(params)` on every supported network.
@@ -260,7 +272,8 @@ library LibRegistryBeaconProxyTest {
         return runtimeOnChain(vm, params, dependenciesOf(params), params.beaconPerNetwork[0].chainId);
     }
 
-    /// `params`'s proxy code on `chainId`, `dependencies` declared on the one network it is generated for.
+    /// `params`'s proxy code on `chainId`, `dependencies` declared on the one network it is generated for, the
+    /// implementation's code read from where it is deployed now.
     function runtimeOnChain(
         Vm vm,
         RegistryBeaconProxyParams memory params,
@@ -269,8 +282,10 @@ library LibRegistryBeaconProxyTest {
     ) internal returns (bytes memory) {
         string[] memory networks = new string[](1);
         networks[0] = GENERATED_ON;
+        address implementation =
+            params.beaconPerNetwork[LibRainDeployRegistryBeaconProxy.entryIndex(params, chainId)].implementation;
         return LibRainDeployRegistryBeaconProxy.registryBeaconProxyRuntimeCodeOnNetwork(
-            vm, params, GENERATED_ON, chainId, LibRainDeploy.onNetworks(dependencies, networks)
+            vm, params, GENERATED_ON, chainId, LibRainDeploy.onNetworks(dependencies, networks), implementation.code
         );
     }
 }

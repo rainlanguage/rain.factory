@@ -2,14 +2,16 @@
 // SPDX-FileCopyrightText: Copyright (c) 2020 Rain Open Source Software Ltd
 pragma solidity =0.8.25;
 
-import {DeployDeclaration, DeploySuite} from "rain-deploy-0.1.59/src/abstract/RainDeploySuitesBase.sol";
-import {LibRainDeployDeclaration} from "rain-deploy-0.1.59/src/lib/LibRainDeployDeclaration.sol";
+import {EncodableDeploySuite, LibEncodableDeploySuite} from "../../lib/LibEncodableDeploySuite.sol";
+
+import {DeployDeclaration, DeploySuite} from "rain-deploy-0.1.60/src/abstract/RainDeploySuitesBase.sol";
+import {LibRainDeployDeclaration} from "rain-deploy-0.1.60/src/lib/LibRainDeployDeclaration.sol";
 import {
     FrozenSnapshotNotReleased,
     FrozenSnapshotsOutnumberReleases,
     RainDeployVerifySnapshotBase,
     StoredAddressMismatch
-} from "rain-deploy-0.1.59/src/abstract/RainDeployVerifySnapshotBase.sol";
+} from "rain-deploy-0.1.60/src/abstract/RainDeployVerifySnapshotBase.sol";
 import {CloneNetworks} from "../../../src/lib/LibRainDeployClone.sol";
 import {LibRainDeployCloneMechanism} from "../../../src/lib/LibRainDeployCloneMechanism.sol";
 import {LibRainDeployCloneSnapshot} from "../../../src/lib/LibRainDeployCloneSnapshot.sol";
@@ -17,7 +19,7 @@ import {
     FrozenSnapshotAmbiguous,
     FrozenSnapshotUnreadable,
     LibRainDeploySnapshot
-} from "rain-deploy-0.1.59/src/lib/LibRainDeploySnapshot.sol";
+} from "rain-deploy-0.1.60/src/lib/LibRainDeploySnapshot.sol";
 import {
     PER_NETWORK_CLONE_ARBITRUM_ONE_CHAIN_ID,
     PER_NETWORK_CLONE_POLYGON_CHAIN_ID,
@@ -32,13 +34,18 @@ import {LibForeignLineBreaks} from "../../lib/LibForeignLineBreaks.sol";
 /// @notice The snapshot group over a per-network clone deploy repo.
 contract RainDeployVerifySnapshotBaseClonePerNetworkTest is PerNetworkCloneDeploys, RainDeployVerifySnapshotBase {
     /// @param paths The frozen record paths.
-    /// @param released The released suites.
-    function externalCheckFrozenSnapshotsReleased(string[] memory paths, DeploySuite[] memory released) external view {
+    /// @param releasedEncoded The released suites.
+    function externalCheckFrozenSnapshotsReleased(string[] memory paths, EncodableDeploySuite[] memory releasedEncoded)
+        external
+        view
+    {
+        DeploySuite[] memory released = LibEncodableDeploySuite.lazy(releasedEncoded);
         checkFrozenSnapshotsReleased(declaration(), paths, released);
     }
 
-    /// @param suite The suite to check.
-    function externalCheckInternallyConsistent(DeploySuite memory suite) external {
+    /// @param suiteEncoded The suite to check.
+    function externalCheckInternallyConsistent(EncodableDeploySuite memory suiteEncoded) external {
+        DeploySuite memory suite = suiteEncoded.lazy();
         checkInternallyConsistent(declaration(), LibRainDeployDeclaration.emptyIndex(), suite);
     }
 
@@ -73,7 +80,7 @@ contract RainDeployVerifySnapshotBaseClonePerNetworkTest is PerNetworkCloneDeplo
 
         DeploySuite memory declared =
             LibRainDeployCloneMechanism.cloneSuite(perNetworkCloneRelease(), perNetworkCloneChainIds());
-        assertEq(release.mechanismData, declared.mechanismData);
+        assertEq(release.mechanismData.get(), declared.mechanismData.get());
         assertEq(
             addresses[0],
             LibRainDeployCloneMechanism.deployedAddress(declaration(), release, PER_NETWORK_CLONE_ARBITRUM_ONE_CHAIN_ID)
@@ -95,7 +102,7 @@ contract RainDeployVerifySnapshotBaseClonePerNetworkTest is PerNetworkCloneDeplo
         release = LibRainDeployCloneMechanism.withPayload(release, abi.encode(clones));
 
         vm.expectRevert(abi.encodeWithSelector(StoredAddressMismatch.selector, release.suite, staled, derived[1]));
-        this.externalCheckInternallyConsistent(release);
+        this.externalCheckInternallyConsistent(LibEncodableDeploySuite.encodable(release));
     }
 
     /// The committed per-network record is accounted for by the release declared from it.
@@ -108,7 +115,7 @@ contract RainDeployVerifySnapshotBaseClonePerNetworkTest is PerNetworkCloneDeplo
         string[] memory paths = recordPaths();
 
         vm.expectRevert(abi.encodeWithSelector(FrozenSnapshotNotReleased.selector, paths[0]));
-        this.externalCheckFrozenSnapshotsReleased(paths, new DeploySuite[](0));
+        this.externalCheckFrozenSnapshotsReleased(paths, LibEncodableDeploySuite.encodable(new DeploySuite[](0)));
     }
 
     /// A release that derives the record's addresses but labels them with each other's chain ids is
@@ -133,13 +140,13 @@ contract RainDeployVerifySnapshotBaseClonePerNetworkTest is PerNetworkCloneDeplo
             deployedAddress(declaration(), released[0], PER_NETWORK_CLONE_POLYGON_CHAIN_ID),
             "the swapped release derives polygon's address under arbitrum's chain id"
         );
-        this.externalCheckInternallyConsistent(swapped);
+        this.externalCheckInternallyConsistent(LibEncodableDeploySuite.encodable(swapped));
 
         DeploySuite[] memory swappedReleased = new DeploySuite[](1);
         swappedReleased[0] = swapped;
         string[] memory paths = recordPaths();
         vm.expectRevert(abi.encodeWithSelector(FrozenSnapshotNotReleased.selector, paths[0]));
-        this.externalCheckFrozenSnapshotsReleased(paths, swappedReleased);
+        this.externalCheckFrozenSnapshotsReleased(paths, LibEncodableDeploySuite.encodable(swappedReleased));
     }
 
     /// Two copies of the per-network record against one release is a record outnumbering its
@@ -158,7 +165,7 @@ contract RainDeployVerifySnapshotBaseClonePerNetworkTest is PerNetworkCloneDeplo
                 uint256(1)
             )
         );
-        this.externalCheckFrozenSnapshotsReleased(paths, declaration().released);
+        this.externalCheckFrozenSnapshotsReleased(paths, LibEncodableDeploySuite.encodable(declaration().released));
     }
 
     /// One per-network declaration line.

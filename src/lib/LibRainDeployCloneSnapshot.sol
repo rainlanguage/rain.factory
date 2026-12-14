@@ -5,16 +5,16 @@ pragma solidity ^0.8.25;
 import {Vm} from "forge-std-1.17.0/src/Vm.sol";
 import {LibCodeGen} from "rain-sol-codegen-0.1.39/src/lib/LibCodeGen.sol";
 import {LibFs} from "rain-sol-codegen-0.1.39/src/lib/LibFs.sol";
-import {DeployDeclaration, DeploySuite, SnapshotFile} from "rain-deploy-0.1.59/src/abstract/RainDeploySuitesBase.sol";
-import {DeploySuiteIndex} from "rain-deploy-0.1.59/src/lib/LibRainDeployDeclaration.sol";
-import {LibRainDeploy} from "rain-deploy-0.1.59/src/lib/LibRainDeploy.sol";
+import {DeployDeclaration, DeploySuite, SnapshotFile} from "rain-deploy-0.1.60/src/abstract/RainDeploySuitesBase.sol";
+import {DeploySuiteIndex} from "rain-deploy-0.1.60/src/lib/LibRainDeployDeclaration.sol";
+import {LibRainDeploy} from "rain-deploy-0.1.60/src/lib/LibRainDeploy.sol";
 import {
-    DEPENDENCIES_COMMENT,
+    DEPENDENCY_HASHES_COMMENT,
     FrozenSnapshotMechanismDataAmbiguous,
     FrozenSnapshotMechanismDataMissing,
     FrozenSnapshotUnreadable,
     LibRainDeploySnapshot
-} from "rain-deploy-0.1.59/src/lib/LibRainDeploySnapshot.sol";
+} from "rain-deploy-0.1.60/src/lib/LibRainDeploySnapshot.sol";
 import {CloneNetworks} from "./LibRainDeployClone.sol";
 import {
     BEACON_PROXY_MECHANISM,
@@ -88,7 +88,7 @@ library LibRainDeployCloneSnapshot {
         bool registryBeaconProxy = LibRainDeployCloneMechanism.isRegistryBeaconProxy(suite);
         string memory addressConstants;
         string memory mechanismDataComment;
-        bytes memory mechanismData = suite.mechanismData;
+        bytes memory mechanismData = suite.mechanismData.get();
         if (LibRainDeployCloneMechanism.isPerNetwork(suite)) {
             addressConstants = perNetworkAddressConstants(vm, addresses, suite);
             mechanismData = perNetworkMechanismData(addresses, suite);
@@ -124,16 +124,29 @@ library LibRainDeployCloneSnapshot {
         return string.concat(
             beaconProxy ? BEACON_PROXY_MARKER : registryBeaconProxy ? REGISTRY_BEACON_PROXY_MARKER : "",
             addressConstants,
+            codeConstants(vm, runtime, suite),
+            LibCodeGen.bytesConstantString(vm, mechanismDataComment, "MECHANISM_DATA", mechanismData)
+        );
+    }
+
+    /// @param vm The Vm instance for string operations.
+    /// @param runtime The address the suite was deployed at locally.
+    /// @param suite The suite.
+    /// @return The record's `CREATION_CODE`, `RUNTIME_CODE` and `DEPENDENCY_HASHES` constants.
+    function codeConstants(Vm vm, address runtime, DeploySuite memory suite) internal view returns (string memory) {
+        return string.concat(
             LibCodeGen.bytesConstantString(
-                vm, "/// @dev The creation bytecode of the contract.", "CREATION_CODE", suite.creationCode
+                vm, "/// @dev The creation bytecode of the contract.", "CREATION_CODE", suite.creationCode.get()
             ),
             LibCodeGen.bytesConstantString(
                 vm, "/// @dev The runtime bytecode of the contract.", "RUNTIME_CODE", runtime.code
             ),
             LibCodeGen.bytesConstantString(
-                vm, DEPENDENCIES_COMMENT, "DEPENDENCIES", LibRainDeploy.encodedDependencies(suite.dependencies)
-            ),
-            LibCodeGen.bytesConstantString(vm, mechanismDataComment, "MECHANISM_DATA", mechanismData)
+                vm,
+                DEPENDENCY_HASHES_COMMENT,
+                "DEPENDENCY_HASHES",
+                LibRainDeploy.encodedDependencyHashes(suite.dependencies.get())
+            )
         );
     }
 
@@ -142,14 +155,14 @@ library LibRainDeployCloneSnapshot {
     /// @return Its tagged `mechanismData` with each network's `deployedAddress` set to its entry in `addresses`.
     function perNetworkMechanismData(address[] memory addresses, DeploySuite memory suite)
         internal
-        pure
+        view
         returns (bytes memory)
     {
         CloneNetworks memory clones = LibRainDeployCloneMechanism.cloneNetworks(suite);
         for (uint256 i = 0; i < clones.networks.length; i++) {
             clones.networks[i].deployedAddress = addresses[i];
         }
-        return abi.encode(LibRainDeployCloneMechanism.mechanismTag(suite.mechanismData), abi.encode(clones));
+        return abi.encode(LibRainDeployCloneMechanism.mechanismTag(suite.mechanismData.get()), abi.encode(clones));
     }
 
     /// @param vm The Vm instance for string operations.
@@ -158,7 +171,7 @@ library LibRainDeployCloneSnapshot {
     /// @return Its `DEPLOYED_ADDRESS_<chainId>` constants.
     function perNetworkAddressConstants(Vm vm, address[] memory addresses, DeploySuite memory suite)
         internal
-        pure
+        view
         returns (string memory)
     {
         CloneNetworks memory clones = LibRainDeployCloneMechanism.cloneNetworks(suite);
@@ -234,7 +247,7 @@ library LibRainDeployCloneSnapshot {
     /// @return `LibRainDeployCloneMechanism.deployedAddress` on each payload network's chain id, in payload order.
     function payloadAddresses(DeployDeclaration memory d, DeploySuite memory suite)
         internal
-        pure
+        view
         returns (address[] memory)
     {
         CloneNetworks memory clones = LibRainDeployCloneMechanism.cloneNetworks(suite);

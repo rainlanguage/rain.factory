@@ -2,10 +2,13 @@
 // SPDX-FileCopyrightText: Copyright (c) 2020 Rain Open Source Software Ltd
 pragma solidity =0.8.25;
 
+import {EncodableDeploySuite, LibEncodableDeploySuite} from "../../lib/LibEncodableDeploySuite.sol";
+import {LibLazyBytes} from "rain-deploy-0.1.60/src/lib/LibLazyBytes.sol";
+
 import {LibRegistryBeaconProxyTest} from "../../lib/LibRegistryBeaconProxyTest.sol";
 import {Test} from "forge-std-1.17.0/src/Test.sol";
-import {DeployDeclaration, DeploySuite} from "rain-deploy-0.1.59/src/abstract/RainDeploySuitesBase.sol";
-import {DeployDependency, LibRainDeploy, NetworkDependency} from "rain-deploy-0.1.59/src/lib/LibRainDeploy.sol";
+import {DeployDeclaration, DeploySuite} from "rain-deploy-0.1.60/src/abstract/RainDeploySuitesBase.sol";
+import {DeployDependency, LibRainDeploy, NetworkDependency} from "rain-deploy-0.1.60/src/lib/LibRainDeploy.sol";
 import {CloneDeploy, LibRainDeployClone} from "../../../src/lib/LibRainDeployClone.sol";
 import {
     BEACON_PROXY_MECHANISM,
@@ -40,14 +43,20 @@ contract LibRainDeployCloneOnChainChecksCheckDeclarationDependenciesTest is Test
     address constant BEACON = address(0xBEAC);
     bytes constant PROXY_RUNTIME_CODE = hex"60006000fd";
 
-    function externalCheckDeclarationDependencies(DeploySuite memory suite) external pure {
+    function externalCheckDeclarationDependencies(EncodableDeploySuite memory suiteEncoded) external view {
+        DeploySuite memory suite = suiteEncoded.lazy();
         DeployDeclaration memory d;
         d.released = new DeploySuite[](1);
         d.released[0] = suite;
         LibRainDeployCloneOnChainChecks.checkDeclarationDependencies(d);
     }
 
-    function externalCoversChain(DeploySuite memory suite, uint256 chainId) external pure returns (bool) {
+    function externalCoversChain(EncodableDeploySuite memory suiteEncoded, uint256 chainId)
+        external
+        view
+        returns (bool)
+    {
+        DeploySuite memory suite = suiteEncoded.lazy();
         return LibRainDeployCloneOnChainChecks.coversChain(suite, chainId);
     }
 
@@ -126,8 +135,8 @@ contract LibRainDeployCloneOnChainChecksCheckDeclarationDependenciesTest is Test
     }
 
     /// `suite` under `tag` with its payload unchanged.
-    function retagged(DeploySuite memory suite, bytes32 tag) internal pure returns (DeploySuite memory) {
-        suite.mechanismData = abi.encode(tag, LibRainDeployCloneMechanism.payload(suite));
+    function retagged(DeploySuite memory suite, bytes32 tag) internal view returns (DeploySuite memory) {
+        suite.mechanismData = LibLazyBytes.inlined(abi.encode(tag, LibRainDeployCloneMechanism.payload(suite)));
         return suite;
     }
 
@@ -135,7 +144,7 @@ contract LibRainDeployCloneOnChainChecksCheckDeclarationDependenciesTest is Test
     function registryDependencies() internal pure returns (DeployDependency[] memory) {
         DeployDependency[] memory dependencies = new DeployDependency[](3);
         dependencies[0] = exampleCloneDependencies()[0];
-        dependencies[1] = DeployDependency({deployedAddress: REGISTRY, runtimeCode: hex"00"});
+        dependencies[1] = DeployDependency({deployedAddress: REGISTRY, codeHash: keccak256(hex"00")});
         dependencies[2] = exampleCloneDependencies()[1];
         return dependencies;
     }
@@ -178,7 +187,7 @@ contract LibRainDeployCloneOnChainChecksCheckDeclarationDependenciesTest is Test
             abi.encodeWithSelector(LibRainDeployClone.CloneDependencyUndeclared.selector, exampleCloneImplementation())
         );
         this.externalCheckDeclarationDependencies(
-            oneDataClone(implementationOnArbitrumOnly(), perNetworkCloneNetworks())
+            LibEncodableDeploySuite.encodable(oneDataClone(implementationOnArbitrumOnly(), perNetworkCloneNetworks()))
         );
     }
 
@@ -186,29 +195,39 @@ contract LibRainDeployCloneOnChainChecksCheckDeclarationDependenciesTest is Test
         vm.expectRevert(
             abi.encodeWithSelector(LibRainDeployClone.CloneDependencyUndeclared.selector, exampleCloneFactory())
         );
-        this.externalCheckDeclarationDependencies(oneDataClone(factoryOnNeither(), perNetworkCloneNetworks()));
+        this.externalCheckDeclarationDependencies(
+            LibEncodableDeploySuite.encodable(oneDataClone(factoryOnNeither(), perNetworkCloneNetworks()))
+        );
     }
 
     function testOneDataClonePassesMissingOnlyOnAnUndeclaredNetwork() external view {
-        this.externalCheckDeclarationDependencies(oneDataClone(implementationOnArbitrumOnly(), arbitrumOnly()));
+        this.externalCheckDeclarationDependencies(
+            LibEncodableDeploySuite.encodable(oneDataClone(implementationOnArbitrumOnly(), arbitrumOnly()))
+        );
     }
 
     function testPerNetworkCloneRefusesAnImplementationMissingOnARecordedNetwork() external {
         vm.expectRevert(
             abi.encodeWithSelector(LibRainDeployClone.CloneDependencyUndeclared.selector, exampleCloneImplementation())
         );
-        this.externalCheckDeclarationDependencies(perNetwork(implementationOnArbitrumOnly(), perNetworkCloneChainIds()));
+        this.externalCheckDeclarationDependencies(
+            LibEncodableDeploySuite.encodable(perNetwork(implementationOnArbitrumOnly(), perNetworkCloneChainIds()))
+        );
     }
 
     function testPerNetworkCloneRefusesAFactoryMissingOnARecordedNetwork() external {
         vm.expectRevert(
             abi.encodeWithSelector(LibRainDeployClone.CloneDependencyUndeclared.selector, exampleCloneFactory())
         );
-        this.externalCheckDeclarationDependencies(perNetwork(factoryOnNeither(), perNetworkCloneChainIds()));
+        this.externalCheckDeclarationDependencies(
+            LibEncodableDeploySuite.encodable(perNetwork(factoryOnNeither(), perNetworkCloneChainIds()))
+        );
     }
 
     function testPerNetworkClonePassesMissingOnlyOnAnUnrecordedNetwork() external view {
-        this.externalCheckDeclarationDependencies(perNetwork(implementationOnArbitrumOnly(), arbitrumChainId()));
+        this.externalCheckDeclarationDependencies(
+            LibEncodableDeploySuite.encodable(perNetwork(implementationOnArbitrumOnly(), arbitrumChainId()))
+        );
     }
 
     function testBeaconProxyRefusesABeaconMissingOnACoveredNetwork() external {
@@ -216,7 +235,11 @@ contract LibRainDeployCloneOnChainChecksCheckDeclarationDependenciesTest is Test
             abi.encodeWithSelector(LibRainDeployClone.CloneDependencyUndeclared.selector, exampleCloneImplementation())
         );
         this.externalCheckDeclarationDependencies(
-            retagged(oneDataClone(implementationOnArbitrumOnly(), perNetworkCloneNetworks()), BEACON_PROXY_MECHANISM)
+            LibEncodableDeploySuite.encodable(
+                retagged(
+                    oneDataClone(implementationOnArbitrumOnly(), perNetworkCloneNetworks()), BEACON_PROXY_MECHANISM
+                )
+            )
         );
     }
 
@@ -225,27 +248,33 @@ contract LibRainDeployCloneOnChainChecksCheckDeclarationDependenciesTest is Test
             abi.encodeWithSelector(LibRainDeployClone.CloneDependencyUndeclared.selector, exampleCloneImplementation())
         );
         this.externalCheckDeclarationDependencies(
-            retagged(
-                perNetwork(implementationOnArbitrumOnly(), perNetworkCloneChainIds()),
-                BEACON_PROXY_PER_NETWORK_MECHANISM
+            LibEncodableDeploySuite.encodable(
+                retagged(
+                    perNetwork(implementationOnArbitrumOnly(), perNetworkCloneChainIds()),
+                    BEACON_PROXY_PER_NETWORK_MECHANISM
+                )
             )
         );
     }
 
     function testRegistryBeaconProxyPassesMissingOnlyOnANetworkWithoutItsBeacon() external view {
         this.externalCheckDeclarationDependencies(
-            registryBeaconProxyOnArbitrum(on(LibRainDeploy.ARBITRUM_ONE, registryDependencies()))
+            LibEncodableDeploySuite.encodable(
+                registryBeaconProxyOnArbitrum(on(LibRainDeploy.ARBITRUM_ONE, registryDependencies()))
+            )
         );
     }
 
     function testRegistryBeaconProxyRefusesAFactoryMissingOnItsBeaconsNetwork() external {
         DeployDependency[] memory dependencies = registryDependencies();
-        dependencies[0] = DeployDependency({deployedAddress: address(0xFAC7), runtimeCode: hex"00"});
+        dependencies[0] = DeployDependency({deployedAddress: address(0xFAC7), codeHash: keccak256(hex"00")});
         vm.expectRevert(
             abi.encodeWithSelector(LibRainDeployClone.CloneDependencyUndeclared.selector, exampleCloneFactory())
         );
         this.externalCheckDeclarationDependencies(
-            registryBeaconProxyOnArbitrum(on(LibRainDeploy.ARBITRUM_ONE, dependencies))
+            LibEncodableDeploySuite.encodable(
+                registryBeaconProxyOnArbitrum(on(LibRainDeploy.ARBITRUM_ONE, dependencies))
+            )
         );
     }
 
@@ -254,7 +283,9 @@ contract LibRainDeployCloneOnChainChecksCheckDeclarationDependenciesTest is Test
             abi.encodeWithSelector(LibRainDeployClone.CloneDependencyUndeclared.selector, exampleCloneFactory())
         );
         this.externalCheckDeclarationDependencies(
-            registryBeaconProxyOnArbitrum(on(LibRainDeploy.POLYGON, registryDependencies()))
+            LibEncodableDeploySuite.encodable(
+                registryBeaconProxyOnArbitrum(on(LibRainDeploy.POLYGON, registryDependencies()))
+            )
         );
     }
 
@@ -269,44 +300,62 @@ contract LibRainDeployCloneOnChainChecksCheckDeclarationDependenciesTest is Test
             )
         );
         this.externalCheckDeclarationDependencies(
-            registryBeaconProxyOnArbitrum(on(LibRainDeploy.ARBITRUM_ONE, dependencies))
+            LibEncodableDeploySuite.encodable(
+                registryBeaconProxyOnArbitrum(on(LibRainDeploy.ARBITRUM_ONE, dependencies))
+            )
         );
     }
 
     /// A suite outside the clone layer is not read as a clone, whatever its dependencies.
     function testNonCloneLayerSuitesAreSkipped() external view {
         DeploySuite memory suite = oneDataClone(new NetworkDependency[](0), perNetworkCloneNetworks());
-        suite.mechanismData = abi.encode(keccak256("some.other.mechanism"), hex"ff");
-        this.externalCheckDeclarationDependencies(suite);
-        suite.mechanismData = hex"";
-        this.externalCheckDeclarationDependencies(suite);
+        suite.mechanismData = LibLazyBytes.inlined(abi.encode(keccak256("some.other.mechanism"), hex"ff"));
+        this.externalCheckDeclarationDependencies(LibEncodableDeploySuite.encodable(suite));
+        suite.mechanismData = LibLazyBytes.inlined(hex"");
+        this.externalCheckDeclarationDependencies(LibEncodableDeploySuite.encodable(suite));
     }
 
-    function testNoReleasedSuitesPasses() external pure {
+    function testNoReleasedSuitesPasses() external view {
         DeployDeclaration memory d;
         LibRainDeployCloneOnChainChecks.checkDeclarationDependencies(d);
     }
 
     function testOneDataCloneCoversEveryChain(uint256 chainId) external view {
-        assertTrue(this.externalCoversChain(oneDataClone(implementationOnArbitrumOnly(), arbitrumOnly()), chainId));
+        assertTrue(
+            this.externalCoversChain(
+                LibEncodableDeploySuite.encodable(oneDataClone(implementationOnArbitrumOnly(), arbitrumOnly())), chainId
+            )
+        );
     }
 
     function testPerNetworkCloneCoversOnlyItsRecordedChains() external view {
         DeploySuite memory suite = perNetwork(implementationOnArbitrumOnly(), arbitrumChainId());
-        assertTrue(this.externalCoversChain(suite, PER_NETWORK_CLONE_ARBITRUM_ONE_CHAIN_ID));
-        assertFalse(this.externalCoversChain(suite, PER_NETWORK_CLONE_POLYGON_CHAIN_ID));
-        assertFalse(this.externalCoversChain(suite, 0));
+        assertTrue(
+            this.externalCoversChain(LibEncodableDeploySuite.encodable(suite), PER_NETWORK_CLONE_ARBITRUM_ONE_CHAIN_ID)
+        );
+        assertFalse(
+            this.externalCoversChain(LibEncodableDeploySuite.encodable(suite), PER_NETWORK_CLONE_POLYGON_CHAIN_ID)
+        );
+        assertFalse(this.externalCoversChain(LibEncodableDeploySuite.encodable(suite), 0));
 
         suite = perNetwork(implementationOnArbitrumOnly(), perNetworkCloneChainIds());
-        assertTrue(this.externalCoversChain(suite, PER_NETWORK_CLONE_ARBITRUM_ONE_CHAIN_ID));
-        assertTrue(this.externalCoversChain(suite, PER_NETWORK_CLONE_POLYGON_CHAIN_ID));
-        assertFalse(this.externalCoversChain(suite, 8453));
+        assertTrue(
+            this.externalCoversChain(LibEncodableDeploySuite.encodable(suite), PER_NETWORK_CLONE_ARBITRUM_ONE_CHAIN_ID)
+        );
+        assertTrue(
+            this.externalCoversChain(LibEncodableDeploySuite.encodable(suite), PER_NETWORK_CLONE_POLYGON_CHAIN_ID)
+        );
+        assertFalse(this.externalCoversChain(LibEncodableDeploySuite.encodable(suite), 8453));
     }
 
     function testRegistryBeaconProxyCoversOnlyItsBeaconsChains() external view {
         DeploySuite memory suite = registryBeaconProxyOnArbitrum(new NetworkDependency[](0));
-        assertTrue(this.externalCoversChain(suite, PER_NETWORK_CLONE_ARBITRUM_ONE_CHAIN_ID));
-        assertFalse(this.externalCoversChain(suite, PER_NETWORK_CLONE_POLYGON_CHAIN_ID));
-        assertFalse(this.externalCoversChain(suite, 0));
+        assertTrue(
+            this.externalCoversChain(LibEncodableDeploySuite.encodable(suite), PER_NETWORK_CLONE_ARBITRUM_ONE_CHAIN_ID)
+        );
+        assertFalse(
+            this.externalCoversChain(LibEncodableDeploySuite.encodable(suite), PER_NETWORK_CLONE_POLYGON_CHAIN_ID)
+        );
+        assertFalse(this.externalCoversChain(LibEncodableDeploySuite.encodable(suite), 0));
     }
 }

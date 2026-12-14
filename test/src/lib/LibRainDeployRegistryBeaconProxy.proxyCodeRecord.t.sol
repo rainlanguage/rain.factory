@@ -2,10 +2,13 @@
 // SPDX-FileCopyrightText: Copyright (c) 2020 Rain Open Source Software Ltd
 pragma solidity =0.8.25;
 
+import {EncodableDeploySuite, LibEncodableDeploySuite} from "../../lib/LibEncodableDeploySuite.sol";
+import {LibLazyBytes} from "rain-deploy-0.1.60/src/lib/LibLazyBytes.sol";
+
 import {Test} from "forge-std-1.17.0/src/Test.sol";
-import {DeploySuite} from "rain-deploy-0.1.59/src/abstract/RainDeploySuitesBase.sol";
-import {ConfigRegistry} from "rain-deploy-0.1.59/src/concrete/ConfigRegistry.sol";
-import {LibRainDeploy, NetworkDependency} from "rain-deploy-0.1.59/src/lib/LibRainDeploy.sol";
+import {DeploySuite} from "rain-deploy-0.1.60/src/abstract/RainDeploySuitesBase.sol";
+import {ConfigRegistry} from "rain-deploy-0.1.60/src/concrete/ConfigRegistry.sol";
+import {LibRainDeploy, NetworkDependency} from "rain-deploy-0.1.60/src/lib/LibRainDeploy.sol";
 import {LibRainDeployBeaconResolution} from "../../../src/lib/LibRainDeployBeaconResolution.sol";
 import {LibRainDeployCloneMechanism} from "../../../src/lib/LibRainDeployCloneMechanism.sol";
 import {LibRainDeployCloneOnChainChecks} from "../../../src/lib/LibRainDeployCloneOnChainChecks.sol";
@@ -66,10 +69,9 @@ contract LibRainDeployRegistryBeaconProxyProxyCodeRecordTest is Test {
 
     function goodSuite() internal view returns (DeploySuite memory) {
         RegistryBeaconProxyParams memory params = threeChains();
-        return
-            externalSuite(
+        return externalSuite(
                 LibRegistryBeaconProxyTest.declared(SUITE, params, params.beaconPerNetwork[0].proxyRuntimeCode)
-            );
+            ).lazy();
     }
 
     function externalBeaconOnNetwork(RegistryBeaconProxyParams memory params, uint256 chainId)
@@ -84,15 +86,23 @@ contract LibRainDeployRegistryBeaconProxyProxyCodeRecordTest is Test {
         LibRainDeployRegistryBeaconProxy.checkProxyCode(params, runtimeCode);
     }
 
-    function externalSuite(RegistryBeaconProxyDeploy memory proxy) public pure returns (DeploySuite memory) {
-        return LibRainDeployCloneMechanism.registryBeaconProxySuite(proxy);
+    function externalSuite(RegistryBeaconProxyDeploy memory proxy) public view returns (EncodableDeploySuite memory) {
+        return LibEncodableDeploySuite.encodable(LibRainDeployCloneMechanism.registryBeaconProxySuite(proxy));
     }
 
-    function externalExpectedBytecodeHash(DeploySuite memory suite, uint256 chainId) external pure returns (bytes32) {
+    function externalExpectedBytecodeHash(EncodableDeploySuite memory suiteEncoded, uint256 chainId)
+        external
+        view
+        returns (bytes32)
+    {
+        DeploySuite memory suite = suiteEncoded.lazy();
         return LibRainDeployCloneMechanism.expectedBytecodeHash(suite, chainId);
     }
 
-    function externalDeployParams(DeploySuite memory suite, uint256 chainId, address expected) external {
+    function externalDeployParams(EncodableDeploySuite memory suiteEncoded, uint256 chainId, address expected)
+        external
+    {
+        DeploySuite memory suite = suiteEncoded.lazy();
         LibRainDeployCloneMechanism.deployParams(vm, suite, chainId, expected);
     }
 
@@ -131,10 +141,10 @@ contract LibRainDeployRegistryBeaconProxyProxyCodeRecordTest is Test {
         this.externalSuite(LibRegistryBeaconProxyTest.declared(SUITE, spoiled, otherCode));
 
         vm.expectRevert(refusal);
-        this.externalExpectedBytecodeHash(suite, chainId);
+        this.externalExpectedBytecodeHash(LibEncodableDeploySuite.encodable(suite), chainId);
 
         vm.expectRevert(refusal);
-        this.externalDeployParams(suite, chainId, suite.storedDeployedAddress);
+        this.externalDeployParams(LibEncodableDeploySuite.encodable(suite), chainId, suite.storedDeployedAddress);
 
         vm.expectRevert(refusal);
         this.externalDeployStepLocally(abi.encode(spoiled));
@@ -193,23 +203,26 @@ contract LibRainDeployRegistryBeaconProxyProxyCodeRecordTest is Test {
         );
     }
 
-    /// Entry `k`'s implementation dropped from `goodSuite`'s dependencies, or declared with no code when `empty`.
+    /// Entry `k`'s implementation dropped from `goodSuite`'s dependencies, or declared with no code hash when `empty`.
     function withoutImplementation(uint256 k, bool empty) internal view returns (DeploySuite memory) {
         DeploySuite memory suite = goodSuite();
         address implementation = threeChains().beaconPerNetwork[k].implementation;
-        for (uint256 i = 0; i < suite.dependencies.length; i++) {
-            if (suite.dependencies[i].dependency.deployedAddress == implementation) {
+        NetworkDependency[] memory dependencies = suite.dependencies.get();
+        for (uint256 i = 0; i < dependencies.length; i++) {
+            if (dependencies[i].dependency.deployedAddress == implementation) {
                 if (empty) {
-                    suite.dependencies[i].dependency.runtimeCode = "";
+                    dependencies[i].dependency.codeHash = bytes32(0);
                 } else {
-                    suite.dependencies[i].dependency.deployedAddress = address(0xDEAD);
+                    dependencies[i].dependency.deployedAddress = address(0xDEAD);
                 }
             }
         }
+        suite.dependencies = LibLazyBytes.inlined(dependencies);
         return suite;
     }
 
-    function externalCheckDependencies(DeploySuite memory suite, uint256 chainId) external pure {
+    function externalCheckDependencies(EncodableDeploySuite memory suiteEncoded, uint256 chainId) external view {
+        DeploySuite memory suite = suiteEncoded.lazy();
         LibRainDeployCloneOnChainChecks.checkDependencies(suite, networkOf(chainId), chainId);
     }
 
@@ -229,8 +242,12 @@ contract LibRainDeployRegistryBeaconProxyProxyCodeRecordTest is Test {
                 threeChains().beaconPerNetwork[k].implementation
             )
         );
-        this.externalCheckDependencies(suite, threeChains().beaconPerNetwork[k].chainId);
-        this.externalCheckDependencies(suite, threeChains().beaconPerNetwork[(k + 1) % 3].chainId);
+        this.externalCheckDependencies(
+            LibEncodableDeploySuite.encodable(suite), threeChains().beaconPerNetwork[k].chainId
+        );
+        this.externalCheckDependencies(
+            LibEncodableDeploySuite.encodable(suite), threeChains().beaconPerNetwork[(k + 1) % 3].chainId
+        );
     }
 
     /// Every supported network declares the factory, the registry and each entry's implementation with its code.
@@ -238,12 +255,12 @@ contract LibRainDeployRegistryBeaconProxyProxyCodeRecordTest is Test {
         DeploySuite memory suite = goodSuite();
         RegistryBeaconProxyParams memory params = threeChains();
         string[] memory networks = LibRainDeploy.supportedNetworks();
-        assertEq(suite.dependencies.length, 5, "dependencies");
+        assertEq(suite.dependencies.get().length, 5, "dependencies");
         for (uint256 i = 0; i < 3; i++) {
-            NetworkDependency memory entry = suite.dependencies[2 + i];
+            NetworkDependency memory entry = suite.dependencies.get()[2 + i];
             assertEq(entry.networks, networks, "networks");
             assertEq(entry.dependency.deployedAddress, params.beaconPerNetwork[i].implementation, "address");
-            assertEq(entry.dependency.runtimeCode, type(MockCloneableV2).runtimeCode, "code");
+            assertEq(entry.dependency.codeHash, keccak256(type(MockCloneableV2).runtimeCode), "code hash");
         }
     }
 
@@ -294,8 +311,8 @@ contract LibRainDeployRegistryBeaconProxyProxyCodeRecordTest is Test {
             bytes memory runtimeCode = params.beaconPerNetwork[i].proxyRuntimeCode;
             this.externalCheckProxyCode(params, runtimeCode);
             DeploySuite memory suite =
-                this.externalSuite(LibRegistryBeaconProxyTest.declared(SUITE, params, runtimeCode));
-            assertEq(suite.storedRuntimeCode, runtimeCode);
+                this.externalSuite(LibRegistryBeaconProxyTest.declared(SUITE, params, runtimeCode)).lazy();
+            assertEq(suite.storedRuntimeCode.get(), runtimeCode);
         }
     }
 }

@@ -2,6 +2,8 @@
 // SPDX-FileCopyrightText: Copyright (c) 2020 Rain Open Source Software Ltd
 pragma solidity =0.8.25;
 
+import {EncodableDeploySuite, LibEncodableDeploySuite} from "../../lib/LibEncodableDeploySuite.sol";
+
 import {ERC1967Utils} from "@openzeppelin-contracts-5.7.0/proxy/ERC1967/ERC1967Utils.sol";
 import {Test} from "forge-std-1.17.0/src/Test.sol";
 import {VmSafe} from "forge-std-1.17.0/src/Vm.sol";
@@ -12,9 +14,9 @@ import {
     DeployDependency,
     DeployMechanismHandler,
     DeploySuite
-} from "rain-deploy-0.1.59/src/abstract/RainDeploySuitesBase.sol";
-import {LibRainDeploy} from "rain-deploy-0.1.59/src/lib/LibRainDeploy.sol";
-import {LibRainDeployDeclaration} from "rain-deploy-0.1.59/src/lib/LibRainDeployDeclaration.sol";
+} from "rain-deploy-0.1.60/src/abstract/RainDeploySuitesBase.sol";
+import {LibRainDeploy} from "rain-deploy-0.1.60/src/lib/LibRainDeploy.sol";
+import {LibRainDeployDeclaration} from "rain-deploy-0.1.60/src/lib/LibRainDeployDeclaration.sol";
 import {TestCloneFactory} from "../../../src/test/TestCloneFactory.sol";
 import {CloneDeploy} from "../../../src/lib/LibRainDeployClone.sol";
 import {BeaconProxyDeploy, LibRainDeployBeaconProxy} from "../../../src/lib/LibRainDeployBeaconProxy.sol";
@@ -56,15 +58,18 @@ contract LibRainDeployCloneMechanismDeployStepLocallyTest is Test {
 
     function handlerOf(DeployDeclaration memory d, DeploySuite memory suite)
         internal
-        pure
+        view
         returns (DeployMechanismHandler memory)
     {
-        return LibRainDeployDeclaration.mechanismById(
-            d, LibRainDeployCloneMechanism.mechanismTag(suite.mechanismData), suite.suite
-        );
+        return d.mechanisms[
+            LibRainDeployDeclaration.mechanismIndexById(
+                d, LibRainDeployCloneMechanism.mechanismTag(suite.mechanismData.get()), suite.suite
+            )
+        ];
     }
 
-    function externalDeployStep(DeploySuite memory suite) external returns (address) {
+    function externalDeployStep(EncodableDeploySuite memory suiteEncoded) external returns (address) {
+        DeploySuite memory suite = suiteEncoded.lazy();
         DeployDeclaration memory d = declaration();
         DeployMechanismHandler memory h = handlerOf(d, suite);
         return
@@ -90,8 +95,8 @@ contract LibRainDeployCloneMechanismDeployStepLocallyTest is Test {
         sData = data;
         address factory = address(new TestCloneFactory());
         DeployDependency[] memory dependencies = new DeployDependency[](2);
-        dependencies[0] = DeployDependency({deployedAddress: factory, runtimeCode: factory.code});
-        dependencies[1] = DeployDependency({deployedAddress: implementation, runtimeCode: implementation.code});
+        dependencies[0] = DeployDependency({deployedAddress: factory, codeHash: keccak256(factory.code)});
+        dependencies[1] = DeployDependency({deployedAddress: implementation, codeHash: keccak256(implementation.code)});
         return CloneDeploy({
             suite: SUITE,
             factory: factory,
@@ -141,7 +146,7 @@ contract LibRainDeployCloneMechanismDeployStepLocallyTest is Test {
     /// The real step's address, code, owner and ERC-1967 beacon slot, its state reverted.
     function broadcastStep(DeploySuite memory suite) internal returns (address, bytes memory, address, bytes32) {
         uint256 state = vm.snapshotState();
-        address deployed = this.externalDeployStep(suite);
+        address deployed = this.externalDeployStep(LibEncodableDeploySuite.encodable(suite));
         bytes memory code = deployed.code;
         address seated = IERC5313(deployed).owner();
         bytes32 beaconSlot = vm.load(deployed, ERC1967Utils.BEACON_SLOT);
@@ -164,7 +169,7 @@ contract LibRainDeployCloneMechanismDeployStepLocallyTest is Test {
     }
 
     function checkLocalStepMatchesBroadcastStep(DeploySuite memory suite, bytes32 id) internal returns (address) {
-        assertEq(LibRainDeployCloneMechanism.mechanismTag(suite.mechanismData), id);
+        assertEq(LibRainDeployCloneMechanism.mechanismTag(suite.mechanismData.get()), id);
         (address deployed, bytes memory code, address seated, bytes32 beaconSlot) = broadcastStep(suite);
         address local = localStep(suite);
         assertEq(local, deployed);
@@ -179,10 +184,10 @@ contract LibRainDeployCloneMechanismDeployStepLocallyTest is Test {
         bytes32 id,
         bytes4 refusal
     ) internal {
-        assertEq(LibRainDeployCloneMechanism.mechanismTag(suite.mechanismData), id);
+        assertEq(LibRainDeployCloneMechanism.mechanismTag(suite.mechanismData.get()), id);
         address expected = expectedAddress(suite);
         vm.expectRevert(abi.encodeWithSelector(refusal, LibRainDeploy.ARBITRUM_ONE, expected));
-        this.externalDeployStep(suite);
+        this.externalDeployStep(LibEncodableDeploySuite.encodable(suite));
         address local = localStep(suite);
         assertEq(local, expected);
         assertEq(IERC5313(local).owner(), DEPLOYER);

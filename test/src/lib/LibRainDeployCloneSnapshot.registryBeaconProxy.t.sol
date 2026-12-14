@@ -9,15 +9,15 @@ import {
     DeploySuite,
     RainDeploySuitesBase,
     SnapshotFile
-} from "rain-deploy-0.1.59/src/abstract/RainDeploySuitesBase.sol";
+} from "rain-deploy-0.1.60/src/abstract/RainDeploySuitesBase.sol";
 import {RAIN_COPYRIGHT_TEXT, RAIN_SPDX_LICENSE_IDENTIFIER} from "rain-sol-codegen-0.1.39/src/lib/LibCodeGen.sol";
-import {LibRainDeploy} from "rain-deploy-0.1.59/src/lib/LibRainDeploy.sol";
-import {LibRainDeployDeclaration} from "rain-deploy-0.1.59/src/lib/LibRainDeployDeclaration.sol";
+import {LibRainDeploy} from "rain-deploy-0.1.60/src/lib/LibRainDeploy.sol";
+import {LibRainDeployDeclaration} from "rain-deploy-0.1.60/src/lib/LibRainDeployDeclaration.sol";
 import {
     FrozenSnapshotMechanismDataAmbiguous,
     FrozenSnapshotUnreadable,
     LibRainDeploySnapshot
-} from "rain-deploy-0.1.59/src/lib/LibRainDeploySnapshot.sol";
+} from "rain-deploy-0.1.60/src/lib/LibRainDeploySnapshot.sol";
 import {
     LibRainDeployRegistryBeaconProxy,
     REGISTRY_BEACON_PROXY_ARTIFACT_PATH,
@@ -36,10 +36,12 @@ import {LibRegistryBeaconProxyTest} from "../../lib/LibRegistryBeaconProxyTest.s
 import {MockCloneableV2} from "../../concrete/MockCloneableV2.sol";
 import {perNetworkCloneChainIds, perNetworkCloneLayers} from "../../abstract/PerNetworkCloneDeploys.sol";
 import {LibExternalDeployments} from "../../lib/LibExternalDeployments.sol";
+import {EncodableExternalDeployment, LibEncodableDeploySuite} from "../../lib/LibEncodableDeploySuite.sol";
+import {LibLazyBytes} from "rain-deploy-0.1.60/src/lib/LibLazyBytes.sol";
 
 /// @title LibRainDeployCloneSnapshotRegistryBeaconProxyTest
 contract LibRainDeployCloneSnapshotRegistryBeaconProxyTest is Test, RainDeploySuitesBase {
-    DeployDependency[] internal sExternalDeployments;
+    EncodableExternalDeployment[] internal sExternalDeployments;
 
     function declaration() internal view override returns (DeployDeclaration memory) {
         DeployDeclaration memory d = perNetworkCloneLayers();
@@ -57,6 +59,13 @@ contract LibRainDeployCloneSnapshotRegistryBeaconProxyTest is Test, RainDeploySu
 
     string constant MARKER_BLOCK = "\n/// @dev Marks a registry beacon proxy record: its factory call resolves its\n"
         "/// beacon from a config registry.\nbool constant REGISTRY_BEACON_PROXY = true;\n";
+
+    /// The released library block of the one record at `path` over `suite`.
+    function releasedBlock(string memory path, DeploySuite memory suite) internal view returns (string memory) {
+        string[] memory paths = new string[](1);
+        paths[0] = path;
+        return LibRainDeploySnapshot.releasedLibraryBlock(vm, "LibReleased", "Record", paths, suite, declaration());
+    }
 
     function externalRecordedMechanism(string memory path) external view returns (bytes32) {
         return LibRainDeployCloneSnapshot.recordedMechanismTag(
@@ -227,7 +236,8 @@ contract LibRainDeployCloneSnapshotRegistryBeaconProxyTest is Test, RainDeploySu
         );
         params.beaconPerNetwork =
             LibRegistryBeaconProxyTest.alsoOn(vm, params, perNetworkCloneChainIds(), params.beaconPerNetwork[0].beacon);
-        DeployDependency[] memory declared = LibRegistryBeaconProxyTest.dependenciesOf(params);
+        EncodableExternalDeployment[] memory declared =
+            LibEncodableDeploySuite.encodable(LibRegistryBeaconProxyTest.externalDeploymentsOf(params));
         for (uint256 i = 0; i < declared.length; i++) {
             sExternalDeployments.push(declared[i]);
         }
@@ -237,7 +247,9 @@ contract LibRainDeployCloneSnapshotRegistryBeaconProxyTest is Test, RainDeploySu
             )
         );
         suite.networks = declaration().networks;
-        suite.dependencies = LibRainDeploy.onNetworks(declared, suite.networks);
+        suite.dependencies = LibLazyBytes.inlined(
+            LibRainDeploy.onNetworks(LibRegistryBeaconProxyTest.dependenciesOf(params), suite.networks)
+        );
         return suite;
     }
 
@@ -321,9 +333,9 @@ contract LibRainDeployCloneSnapshotRegistryBeaconProxyTest is Test, RainDeploySu
                 LibRainDeployCloneMechanism.registryBeaconProxyParams(suite)
             )
         );
-        assertEq(recordedBytes(path, record, "RUNTIME_CODE"), suite.storedRuntimeCode);
-        assertEq(recordedBytes(path, record, "CREATION_CODE"), suite.creationCode);
-        assertEq(recordedBytes(path, record, "MECHANISM_DATA"), suite.mechanismData);
+        assertEq(recordedBytes(path, record, "RUNTIME_CODE"), suite.storedRuntimeCode.get());
+        assertEq(recordedBytes(path, record, "CREATION_CODE"), suite.creationCode.get());
+        assertEq(recordedBytes(path, record, "MECHANISM_DATA"), suite.mechanismData.get());
         assertEq(
             LibRainDeployCloneMechanism.mechanismTag(recordedBytes(path, record, "MECHANISM_DATA")),
             REGISTRY_BEACON_PROXY_MECHANISM
@@ -340,7 +352,12 @@ contract LibRainDeployCloneSnapshotRegistryBeaconProxyTest is Test, RainDeploySu
 
         string memory entry = LibRainDeploySnapshot.releasedSuiteEntry(vm, 0, path, suite, declaration());
         assertTrue(vm.contains(entry, "storedDeployedAddress: RegistryBeaconProxyRecord_0_0_1_DEPLOYED_ADDRESS,\n"));
-        assertTrue(vm.contains(entry, "mechanismData: RegistryBeaconProxyRecord_0_0_1_MECHANISM_DATA,\n"));
+        assertTrue(vm.contains(entry, "mechanismData: LazyBytes(mechanismData, 0),\n"));
+        assertTrue(
+            vm.contains(
+                releasedBlock(path, suite), "if (i == 0) return RegistryBeaconProxyRecord_0_0_1_MECHANISM_DATA;\n"
+            )
+        );
         assertTrue(vm.contains(entry, string.concat("artifactPath: \"", REGISTRY_BEACON_PROXY_ARTIFACT_PATH, "\"")));
         //forge-lint: disable-next-line(unsafe-cheatcode)
         vm.removeDir(string.concat(ROOT, "/0_0_1"), true);
@@ -349,7 +366,9 @@ contract LibRainDeployCloneSnapshotRegistryBeaconProxyTest is Test, RainDeploySu
     function testTheRegistryBeaconProxyReleasedImportNamesItsOwnTag() external view {
         DeployDeclaration memory d = declaration();
         assertEq(
-            LibRainDeployDeclaration.mechanismById(d, REGISTRY_BEACON_PROXY_MECHANISM, "").releasedImport(d, ""),
+            d.mechanisms[LibRainDeployDeclaration.mechanismIndexById(
+                    d, REGISTRY_BEACON_PROXY_MECHANISM, ""
+                )].releasedImport(d, ""),
             "import {REGISTRY_BEACON_PROXY_MECHANISM} from \"../lib/LibRainDeployCloneMechanism.sol\";\n"
         );
         assertEq(

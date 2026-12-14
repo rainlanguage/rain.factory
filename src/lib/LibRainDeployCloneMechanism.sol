@@ -10,16 +10,18 @@ import {
     DeployDeclaration,
     DeployMechanismHandler,
     DeploySuite
-} from "rain-deploy-0.1.59/src/abstract/RainDeploySuitesBase.sol";
-import {LibRainDeploy, SupportedNetwork} from "rain-deploy-0.1.59/src/lib/LibRainDeploy.sol";
+} from "rain-deploy-0.1.60/src/abstract/RainDeploySuitesBase.sol";
+import {LibRainDeploy, SupportedNetwork} from "rain-deploy-0.1.60/src/lib/LibRainDeploy.sol";
 import {
     DeploySuiteIndex,
     LibRainDeployDeclaration,
     LocalDeployContext
-} from "rain-deploy-0.1.59/src/lib/LibRainDeployDeclaration.sol";
+} from "rain-deploy-0.1.60/src/lib/LibRainDeployDeclaration.sol";
 import {ChainDeploy, LibRainDeployExtendedNetworks} from "./LibRainDeployExtendedNetworks.sol";
 import {ChainBeacon} from "./LibRainDeployBeacon.sol";
-import {LibRainDeploySnapshot} from "rain-deploy-0.1.59/src/lib/LibRainDeploySnapshot.sol";
+import {LibRainDeploySnapshot} from "rain-deploy-0.1.60/src/lib/LibRainDeploySnapshot.sol";
+import {LibLazyBytes} from "rain-deploy-0.1.60/src/lib/LibLazyBytes.sol";
+import {LibDeploySuiteCopy} from "rain-deploy-0.1.60/src/lib/LibDeploySuiteCopy.sol";
 import {
     CLONE_ARTIFACT_PATH,
     CloneDeploy,
@@ -208,7 +210,9 @@ library LibRainDeployCloneMechanism {
     /// @param d The declaration, extended.
     /// @return The layer config the `CLONE_MECHANISM` handler carries, decoded.
     function layerConfig(DeployDeclaration memory d) internal pure returns (CloneLayerConfig memory) {
-        return abi.decode(LibRainDeployDeclaration.mechanismById(d, CLONE_MECHANISM, "").config, (CloneLayerConfig));
+        return abi.decode(
+            d.mechanisms[LibRainDeployDeclaration.mechanismIndexById(d, CLONE_MECHANISM, "")].config, (CloneLayerConfig)
+        );
     }
 
     /// Replaces the layer config the `CLONE_MECHANISM` handler carries.
@@ -480,28 +484,28 @@ library LibRainDeployCloneMechanism {
 
     /// @param suite The suite.
     /// @return Whether it is a per-network clone or beacon proxy.
-    function isPerNetwork(DeploySuite memory suite) internal pure returns (bool) {
-        bytes32 tag = mechanismTag(suite.mechanismData);
+    function isPerNetwork(DeploySuite memory suite) internal view returns (bool) {
+        bytes32 tag = mechanismTag(suite.mechanismData.get());
         return tag == CLONE_PER_NETWORK_MECHANISM || tag == BEACON_PROXY_PER_NETWORK_MECHANISM;
     }
 
     /// @param suite The suite.
     /// @return Whether it is a beacon proxy, per network or not.
-    function isBeaconProxy(DeploySuite memory suite) internal pure returns (bool) {
-        bytes32 tag = mechanismTag(suite.mechanismData);
+    function isBeaconProxy(DeploySuite memory suite) internal view returns (bool) {
+        bytes32 tag = mechanismTag(suite.mechanismData.get());
         return tag == BEACON_PROXY_MECHANISM || tag == BEACON_PROXY_PER_NETWORK_MECHANISM;
     }
 
     /// @param suite The suite.
     /// @return Whether it is a registry beacon proxy.
-    function isRegistryBeaconProxy(DeploySuite memory suite) internal pure returns (bool) {
-        return mechanismTag(suite.mechanismData) == REGISTRY_BEACON_PROXY_MECHANISM;
+    function isRegistryBeaconProxy(DeploySuite memory suite) internal view returns (bool) {
+        return mechanismTag(suite.mechanismData.get()) == REGISTRY_BEACON_PROXY_MECHANISM;
     }
 
     /// @param suite The suite.
     /// @return The payload its tag wraps.
-    function payload(DeploySuite memory suite) internal pure returns (bytes memory) {
-        (, bytes memory data) = abi.decode(suite.mechanismData, (bytes32, bytes));
+    function payload(DeploySuite memory suite) internal view returns (bytes memory) {
+        (, bytes memory data) = abi.decode(suite.mechanismData.get(), (bytes32, bytes));
         return data;
     }
 
@@ -518,7 +522,7 @@ library LibRainDeployCloneMechanism {
     /// @param suite A clone or beacon proxy suite.
     /// @param params One of its factory calls.
     /// @return The address `params` derives under `suite`'s mechanism.
-    function paramsAddress(DeploySuite memory suite, CloneParams memory params) internal pure returns (address) {
+    function paramsAddress(DeploySuite memory suite, CloneParams memory params) internal view returns (address) {
         return paramsAddress(isBeaconProxy(suite), params);
     }
 
@@ -526,7 +530,7 @@ library LibRainDeployCloneMechanism {
     /// @return Its factory call.
     function registryBeaconProxyParams(DeploySuite memory suite)
         internal
-        pure
+        view
         returns (RegistryBeaconProxyParams memory)
     {
         return abi.decode(payload(suite), (RegistryBeaconProxyParams));
@@ -534,13 +538,13 @@ library LibRainDeployCloneMechanism {
 
     /// @param suite A clone or beacon proxy suite that is not per network.
     /// @return Its factory call.
-    function cloneParams(DeploySuite memory suite) internal pure returns (CloneParams memory) {
+    function cloneParams(DeploySuite memory suite) internal view returns (CloneParams memory) {
         return abi.decode(payload(suite), (CloneParams));
     }
 
     /// @param suite A per-network clone or beacon proxy suite.
     /// @return Its networks, refusing a stored deployed address and checking its networks.
-    function cloneNetworks(DeploySuite memory suite) internal pure returns (CloneNetworks memory) {
+    function cloneNetworks(DeploySuite memory suite) internal view returns (CloneNetworks memory) {
         if (suite.storedDeployedAddress != address(0)) {
             revert UnexpectedStoredDeployedAddress(suite.suite, suite.storedDeployedAddress);
         }
@@ -552,7 +556,7 @@ library LibRainDeployCloneMechanism {
     /// @param suite A clone or beacon proxy suite.
     /// @param chainId The network's chain id; ignored unless `suite` is per network.
     /// @return Its factory call on that network.
-    function cloneParamsOn(DeploySuite memory suite, uint256 chainId) internal pure returns (CloneParams memory) {
+    function cloneParamsOn(DeploySuite memory suite, uint256 chainId) internal view returns (CloneParams memory) {
         if (isPerNetwork(suite)) {
             CloneNetworks memory clones = cloneNetworks(suite);
             return LibRainDeployClone.cloneNetworkParams(clones, LibRainDeployClone.cloneNetworkIndex(clones, chainId));
@@ -565,7 +569,7 @@ library LibRainDeployCloneMechanism {
     /// @return The address its factory call derives there.
     function deployedAddress(DeployDeclaration memory, DeploySuite memory suite, uint256 chainId)
         internal
-        pure
+        view
         returns (address)
     {
         if (isRegistryBeaconProxy(suite)) {
@@ -580,7 +584,7 @@ library LibRainDeployCloneMechanism {
     /// @return The address it records there, or zero when none.
     function recordedAddress(DeployDeclaration memory, DeploySuite memory suite, uint256 chainId)
         internal
-        pure
+        view
         returns (bool, address)
     {
         if (isPerNetwork(suite)) {
@@ -594,7 +598,7 @@ library LibRainDeployCloneMechanism {
 
     /// @param suite A clone or beacon proxy suite.
     /// @return The chain id of each of its networks when per network, else none.
-    function addressChainIds(DeploySuite memory suite) internal pure returns (uint256[] memory) {
+    function addressChainIds(DeploySuite memory suite) internal view returns (uint256[] memory) {
         if (!isPerNetwork(suite)) {
             return new uint256[](0);
         }
@@ -611,7 +615,7 @@ library LibRainDeployCloneMechanism {
     /// @return The `abi.encode`d factory call its step makes there.
     function deployStepData(DeployDeclaration memory, DeploySuite memory suite, uint256 chainId)
         internal
-        pure
+        view
         returns (bytes memory)
     {
         if (isRegistryBeaconProxy(suite)) {
@@ -623,13 +627,29 @@ library LibRainDeployCloneMechanism {
         return abi.encode(cloneParamsOn(suite, chainId));
     }
 
+    /// @param d The declaration.
+    /// @param suite A clone or beacon proxy suite.
+    /// @param chainIds The networks' chain ids.
+    /// @return `referencesOn` each of `chainIds`, in order.
+    function references(DeployDeclaration memory d, DeploySuite memory suite, uint256[] memory chainIds)
+        internal
+        view
+        returns (uint256[][] memory)
+    {
+        uint256[][] memory perChain = new uint256[][](chainIds.length);
+        for (uint256 i = 0; i < chainIds.length; i++) {
+            perChain[i] = referencesOn(d, suite, chainIds[i]);
+        }
+        return perChain;
+    }
+
     /// @param suite A clone or beacon proxy suite.
     /// @param chainId The network's chain id.
     /// @return Its factory, implementation or beacon, and each word of its init data there; a registry beacon proxy's
     /// factory, registry, authority, beacon and implementation there, and each word of its init data.
-    function references(DeployDeclaration memory, DeploySuite memory suite, uint256 chainId)
+    function referencesOn(DeployDeclaration memory, DeploySuite memory suite, uint256 chainId)
         internal
-        pure
+        view
         returns (uint256[] memory)
     {
         if (isRegistryBeaconProxy(suite)) {
@@ -656,7 +676,7 @@ library LibRainDeployCloneMechanism {
     /// @return Its `LibRainDeploy.deployStepToNetworks` step.
     function deployStep(DeployDeclaration memory, DeploySuite memory suite)
         internal
-        pure
+        view
         returns (function(Vm, string memory, address, bytes memory) internal returns (address))
     {
         if (isRegistryBeaconProxy(suite)) {
@@ -670,7 +690,7 @@ library LibRainDeployCloneMechanism {
     /// @return The local twin of its `deployStep`.
     function deployStepLocally(DeployDeclaration memory, DeploySuite memory suite)
         internal
-        pure
+        view
         returns (function(Vm, address, bytes memory) internal returns (address))
     {
         if (isRegistryBeaconProxy(suite)) {
@@ -688,7 +708,7 @@ library LibRainDeployCloneMechanism {
     /// @return The release with them.
     function appendExtendedNetworks(DeploySuite memory suite, ChainDeploy[] memory extended)
         internal
-        pure
+        view
         returns (DeploySuite memory)
     {
         if (extended.length == 0) {
@@ -731,7 +751,7 @@ library LibRainDeployCloneMechanism {
         string memory network,
         uint256 chainId,
         address where
-    ) internal pure {
+    ) internal view {
         if (!isPerNetwork(frozen)) {
             return;
         }
@@ -744,7 +764,7 @@ library LibRainDeployCloneMechanism {
     /// @param suite A beacon proxy suite.
     /// @param chainId The network's chain id.
     /// @return The beacon its factory call names there.
-    function beacon(DeploySuite memory suite, uint256 chainId) internal pure returns (address) {
+    function beacon(DeploySuite memory suite, uint256 chainId) internal view returns (address) {
         return cloneParamsOn(suite, chainId).implementation;
     }
 
@@ -765,7 +785,7 @@ library LibRainDeployCloneMechanism {
     /// @param suite The suite.
     /// @param chainId The chain id.
     /// @return A registry beacon proxy's stored proxy code hash on `chainId`, else `suite.storedBytecodeHash`.
-    function expectedBytecodeHash(DeploySuite memory suite, uint256 chainId) internal pure returns (bytes32) {
+    function expectedBytecodeHash(DeploySuite memory suite, uint256 chainId) internal view returns (bytes32) {
         if (!isRegistryBeaconProxy(suite)) {
             return suite.storedBytecodeHash;
         }
@@ -775,9 +795,9 @@ library LibRainDeployCloneMechanism {
     /// @param suite A clone or beacon proxy suite.
     /// @param data The new payload.
     /// @return A deep copy of `suite` whose mechanism data wraps `data` under its tag; `suite` is not changed.
-    function withPayload(DeploySuite memory suite, bytes memory data) internal pure returns (DeploySuite memory) {
-        DeploySuite memory copy = abi.decode(abi.encode(suite), (DeploySuite));
-        copy.mechanismData = abi.encode(mechanismTag(suite.mechanismData), data);
+    function withPayload(DeploySuite memory suite, bytes memory data) internal view returns (DeploySuite memory) {
+        DeploySuite memory copy = LibDeploySuiteCopy.copy(suite);
+        copy.mechanismData = LibLazyBytes.inlined(abi.encode(mechanismTag(suite.mechanismData.get()), data));
         return copy;
     }
 
@@ -801,7 +821,9 @@ library LibRainDeployCloneMechanism {
         if (beaconProxy) {
             // The frozen runtime code is generated by the repo's Build script and checked by the `Git is
             // clean` job, so it is placed rather than derived here.
-            LibRainDeployRegistryBeaconProxy.placeProxy(vm, expected, suite.storedRuntimeCode, params.implementation);
+            LibRainDeployRegistryBeaconProxy.placeProxy(
+                vm, expected, suite.storedRuntimeCode.get(), params.implementation
+            );
         } else {
             deployCloneParams(vm, suite.suite, beaconProxy, params, expected);
         }
@@ -811,9 +833,9 @@ library LibRainDeployCloneMechanism {
     /// @param suite The suite.
     /// @param beaconProxy Whether it is a beacon proxy.
     /// @param implementation The implementation, or the beacon for a beacon proxy.
-    function checkCloneCreationCode(DeploySuite memory suite, bool beaconProxy, address implementation) internal pure {
+    function checkCloneCreationCode(DeploySuite memory suite, bool beaconProxy, address implementation) internal view {
         if (
-            keccak256(suite.creationCode)
+            suite.creationCode.hash()
                 != keccak256(
                     beaconProxy
                         ? LibRainDeployBeaconProxy.beaconProxyCreationCode(implementation)
@@ -827,9 +849,9 @@ library LibRainDeployCloneMechanism {
     /// Refuses `CloneCreationCodeMismatch` unless `suite`'s creation code is the `RegistryBeaconProxy` creation code
     /// over its binding.
     /// @param suite A registry beacon proxy suite.
-    function checkRegistryBeaconProxyCreationCode(DeploySuite memory suite) internal pure {
+    function checkRegistryBeaconProxyCreationCode(DeploySuite memory suite) internal view {
         if (
-            keccak256(suite.creationCode)
+            suite.creationCode.hash()
                 != keccak256(
                     LibRainDeployRegistryBeaconProxy.registryBeaconProxyCreationCode(registryBeaconProxyParams(suite))
                 )
@@ -910,7 +932,7 @@ library LibRainDeployCloneMechanism {
             chainIds,
             true
         );
-        suite.storedRuntimeCode = proxy.runtimeCode;
+        suite.storedRuntimeCode = LibLazyBytes.inlined(proxy.runtimeCode);
         suite.storedBytecodeHash = keccak256(proxy.runtimeCode);
         return suite;
     }
@@ -934,15 +956,17 @@ library LibRainDeployCloneMechanism {
         LibRainDeployRegistryBeaconProxy.checkProxyCode(params, proxy.runtimeCode);
         return DeploySuite({
             suite: proxy.suite,
-            creationCode: LibRainDeployRegistryBeaconProxy.registryBeaconProxyCreationCode(params),
+            creationCode: LibLazyBytes.inlined(
+                LibRainDeployRegistryBeaconProxy.registryBeaconProxyCreationCode(params)
+            ),
             storedDeployedAddress: LibRainDeployRegistryBeaconProxy.registryBeaconProxyDeployedAddress(params),
             storedBytecodeHash: keccak256(proxy.runtimeCode),
-            storedRuntimeCode: proxy.runtimeCode,
+            storedRuntimeCode: LibLazyBytes.inlined(proxy.runtimeCode),
             artifactPath: REGISTRY_BEACON_PROXY_ARTIFACT_PATH,
-            dependencies: proxy.dependencies,
-            mechanismData: abi.encode(REGISTRY_BEACON_PROXY_MECHANISM, abi.encode(params)),
+            dependencies: LibLazyBytes.inlined(proxy.dependencies),
+            mechanismData: LibLazyBytes.inlined(abi.encode(REGISTRY_BEACON_PROXY_MECHANISM, abi.encode(params))),
             networks: new string[](0),
-            describedByMeta: ""
+            describedByMeta: LibLazyBytes.empty()
         });
     }
 
@@ -985,25 +1009,26 @@ library LibRainDeployCloneMechanism {
         }
         DeploySuite memory snapshot = DeploySuite({
             suite: clone.suite,
-            creationCode: "",
+            creationCode: LibLazyBytes.empty(),
             storedDeployedAddress: storedDeployedAddress,
             storedBytecodeHash: 0,
-            storedRuntimeCode: "",
+            storedRuntimeCode: LibLazyBytes.empty(),
             artifactPath: "",
-            dependencies: clone.dependencies,
-            mechanismData: mechanismData,
+            dependencies: LibLazyBytes.inlined(clone.dependencies),
+            mechanismData: LibLazyBytes.inlined(mechanismData),
             networks: new string[](0),
-            describedByMeta: ""
+            describedByMeta: LibLazyBytes.empty()
         });
         if (beaconProxy) {
-            snapshot.creationCode = LibRainDeployBeaconProxy.beaconProxyCreationCode(clone.implementation);
+            snapshot.creationCode =
+                LibLazyBytes.inlined(LibRainDeployBeaconProxy.beaconProxyCreationCode(clone.implementation));
             snapshot.artifactPath = BEACON_PROXY_ARTIFACT_PATH;
         } else {
-            snapshot.creationCode = LibRainDeployClone.cloneCreationCode(clone.implementation);
-            snapshot.storedRuntimeCode = LibRainDeployClone.cloneRuntimeCode(clone.implementation);
+            snapshot.creationCode = LibLazyBytes.inlined(LibRainDeployClone.cloneCreationCode(clone.implementation));
+            snapshot.storedRuntimeCode = LibLazyBytes.inlined(LibRainDeployClone.cloneRuntimeCode(clone.implementation));
             snapshot.artifactPath = CLONE_ARTIFACT_PATH;
         }
-        snapshot.storedBytecodeHash = keccak256(snapshot.storedRuntimeCode);
+        snapshot.storedBytecodeHash = snapshot.storedRuntimeCode.hash();
         return snapshot;
     }
 }

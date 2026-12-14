@@ -2,14 +2,16 @@
 // SPDX-FileCopyrightText: Copyright (c) 2020 Rain Open Source Software Ltd
 pragma solidity =0.8.25;
 
-import {DeployDeclaration, DeploySuite} from "rain-deploy-0.1.59/src/abstract/RainDeploySuitesBase.sol";
+import {EncodableDeploySuite, LibEncodableDeploySuite} from "../../lib/LibEncodableDeploySuite.sol";
+
+import {DeployDeclaration, DeploySuite} from "rain-deploy-0.1.60/src/abstract/RainDeploySuitesBase.sol";
 import {
     FrozenSnapshotNotReleased,
     RainDeployVerifySnapshotBase
-} from "rain-deploy-0.1.59/src/abstract/RainDeployVerifySnapshotBase.sol";
-import {LibRainDeploy} from "rain-deploy-0.1.59/src/lib/LibRainDeploy.sol";
+} from "rain-deploy-0.1.60/src/abstract/RainDeployVerifySnapshotBase.sol";
+import {LibRainDeploy} from "rain-deploy-0.1.60/src/lib/LibRainDeploy.sol";
 import {LibRainDeployCloneMechanism} from "../../../src/lib/LibRainDeployCloneMechanism.sol";
-import {LibRainDeploySnapshot} from "rain-deploy-0.1.59/src/lib/LibRainDeploySnapshot.sol";
+import {LibRainDeploySnapshot} from "rain-deploy-0.1.60/src/lib/LibRainDeploySnapshot.sol";
 import {
     EXAMPLE_CLONE_RECORD_ROOT,
     ExampleCloneDeploys,
@@ -20,8 +22,12 @@ import {
 /// @notice The snapshot group over a clone deploy repo.
 contract RainDeployVerifySnapshotBaseCloneTest is ExampleCloneDeploys, RainDeployVerifySnapshotBase {
     /// @param paths The frozen record paths.
-    /// @param released The released suites.
-    function externalCheckFrozenSnapshotsReleased(string[] memory paths, DeploySuite[] memory released) external view {
+    /// @param releasedEncoded The released suites.
+    function externalCheckFrozenSnapshotsReleased(string[] memory paths, EncodableDeploySuite[] memory releasedEncoded)
+        external
+        view
+    {
+        DeploySuite[] memory released = LibEncodableDeploySuite.lazy(releasedEncoded);
         checkFrozenSnapshotsReleased(declaration(), paths, released);
     }
 
@@ -31,7 +37,7 @@ contract RainDeployVerifySnapshotBaseCloneTest is ExampleCloneDeploys, RainDeplo
         DeployDeclaration memory d = declaration();
         DeploySuite memory release = d.released[0];
         assertEq(release.storedDeployedAddress, deployedAddresses(d, release)[0]);
-        assertNotEq(release.storedDeployedAddress, LibRainDeploy.zoltuAddress(release.creationCode));
+        assertNotEq(release.storedDeployedAddress, LibRainDeploy.zoltuAddress(release.creationCode.get()));
         assertEq(
             release.storedDeployedAddress,
             LibRainDeployCloneMechanism.cloneSuite(exampleCloneRelease(), new uint256[](0)).storedDeployedAddress
@@ -52,6 +58,6 @@ contract RainDeployVerifySnapshotBaseCloneTest is ExampleCloneDeploys, RainDeplo
         assertEq(paths.length, 1, "the fixture record holds one release");
 
         vm.expectRevert(abi.encodeWithSelector(FrozenSnapshotNotReleased.selector, paths[0]));
-        this.externalCheckFrozenSnapshotsReleased(paths, new DeploySuite[](0));
+        this.externalCheckFrozenSnapshotsReleased(paths, LibEncodableDeploySuite.encodable(new DeploySuite[](0)));
     }
 }

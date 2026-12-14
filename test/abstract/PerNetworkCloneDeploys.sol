@@ -3,8 +3,14 @@
 pragma solidity ^0.8.25;
 
 import {LibRainDeployCloneMechanism} from "../../src/lib/LibRainDeployCloneMechanism.sol";
-import {LibRainDeployDeclaration} from "rain-deploy-0.1.59/src/lib/LibRainDeployDeclaration.sol";
-import {LibRainDeployZoltuMechanism} from "rain-deploy-0.1.59/src/lib/LibRainDeployZoltuMechanism.sol";
+import {LibRainDeployDeclaration} from "rain-deploy-0.1.60/src/lib/LibRainDeployDeclaration.sol";
+import {
+    LazyBytes,
+    LazyDependencies,
+    LazyKeyOutOfRange,
+    LibLazyBytes
+} from "rain-deploy-0.1.60/src/lib/LibLazyBytes.sol";
+import {LibRainDeployZoltuMechanism} from "rain-deploy-0.1.60/src/lib/LibRainDeployZoltuMechanism.sol";
 import {LibCloneReleases} from "../lib/LibCloneReleases.sol";
 import {LibExternalDeployments} from "../lib/LibExternalDeployments.sol";
 import {Vm} from "forge-std-1.17.0/src/Vm.sol";
@@ -12,7 +18,7 @@ import {
     DeployDeclaration,
     DeploySuite,
     RainDeploySuitesBase
-} from "rain-deploy-0.1.59/src/abstract/RainDeploySuitesBase.sol";
+} from "rain-deploy-0.1.60/src/abstract/RainDeploySuitesBase.sol";
 import {
     CLONE_ARTIFACT_PATH,
     CloneDeploy,
@@ -21,9 +27,9 @@ import {
     LibRainDeployClone
 } from "../../src/lib/LibRainDeployClone.sol";
 import {ChainDeploy} from "../../src/lib/LibRainDeployExtendedNetworks.sol";
-import {LibRainDeploy, NetworkDependency} from "rain-deploy-0.1.59/src/lib/LibRainDeploy.sol";
+import {LibRainDeploy, NetworkDependency} from "rain-deploy-0.1.60/src/lib/LibRainDeploy.sol";
 import {
-    exampleCloneDependencies,
+    exampleCloneExternalDeployments,
     exampleCloneFactory,
     exampleCloneImplementation,
     exampleCloneNetworkDependencies
@@ -31,7 +37,7 @@ import {
 import {
     BYTECODE_HASH as PER_NETWORK_CLONE_BYTECODE_HASH,
     CREATION_CODE as PER_NETWORK_CLONE_CREATION_CODE,
-    DEPENDENCIES as PER_NETWORK_CLONE_DEPENDENCIES,
+    DEPENDENCY_HASHES as PER_NETWORK_CLONE_DEPENDENCIES,
     MECHANISM_DATA as PER_NETWORK_CLONE_MECHANISM_DATA,
     RUNTIME_CODE as PER_NETWORK_CLONE_RUNTIME_CODE
 } from "../fixture-clone-per-network-record/0_0_1/PerNetworkClone.sol";
@@ -109,7 +115,7 @@ function perNetworkCloneRelease() pure returns (CloneDeploy memory) {
 /// A per-network release with only its first recorded network.
 /// @param release The release.
 /// @return The release, recording its first network alone.
-function onlyFirstRecordedNetwork(DeploySuite memory release) pure returns (DeploySuite memory) {
+function onlyFirstRecordedNetwork(DeploySuite memory release) view returns (DeploySuite memory) {
     CloneNetworks memory clones = abi.decode(LibRainDeployCloneMechanism.payload(release), (CloneNetworks));
     ChainDeploy memory first = clones.networks[0];
     clones.networks = new ChainDeploy[](1);
@@ -146,15 +152,18 @@ function perNetworkCloneReleaseAddresses() pure returns (address[] memory) {
 
 /// Etches a release's dependencies, and its runtime code at each of `addresses`, persistent across forks.
 /// @param vm The cheatcodes.
+/// @param d The declaration whose external deployments hold the dependencies' code.
 /// @param release The release.
 /// @param addresses Where its clone is live.
-function etchPerNetworkCloneRelease(Vm vm, DeploySuite memory release, address[] memory addresses) {
-    for (uint256 i = 0; i < release.dependencies.length; i++) {
-        vm.etch(release.dependencies[i].dependency.deployedAddress, release.dependencies[i].dependency.runtimeCode);
-        vm.makePersistent(release.dependencies[i].dependency.deployedAddress);
-    }
+function etchPerNetworkCloneRelease(
+    Vm vm,
+    DeployDeclaration memory d,
+    DeploySuite memory release,
+    address[] memory addresses
+) {
+    LibExternalDeployments.etch(vm, d, release.dependencies.get());
     for (uint256 i = 0; i < addresses.length; i++) {
-        vm.etch(addresses[i], release.storedRuntimeCode);
+        vm.etch(addresses[i], release.storedRuntimeCode.get());
         vm.makePersistent(addresses[i]);
     }
 }
@@ -162,7 +171,7 @@ function etchPerNetworkCloneRelease(Vm vm, DeploySuite memory release, address[]
 /// A release recording its first network alone, as the one suite to check.
 /// @param release The release.
 /// @return The suites.
-function onlyFirstRecordedNetworkSuites(DeploySuite memory release) pure returns (DeploySuite[] memory) {
+function onlyFirstRecordedNetworkSuites(DeploySuite memory release) view returns (DeploySuite[] memory) {
     DeploySuite[] memory suites = new DeploySuite[](1);
     suites[0] = onlyFirstRecordedNetwork(release);
     return suites;
@@ -181,15 +190,15 @@ function perNetworkCloneReleased() pure returns (DeploySuite[] memory) {
     DeploySuite[] memory suites = new DeploySuite[](1);
     suites[0] = DeploySuite({
         suite: "per-network-clone@0_0_1",
-        creationCode: PER_NETWORK_CLONE_CREATION_CODE,
+        creationCode: LazyBytes(perNetworkCloneReleasedCreationCode, 0),
         storedDeployedAddress: address(0),
         storedBytecodeHash: PER_NETWORK_CLONE_BYTECODE_HASH,
-        storedRuntimeCode: PER_NETWORK_CLONE_RUNTIME_CODE,
+        storedRuntimeCode: LazyBytes(perNetworkCloneReleasedRuntimeCode, 0),
         artifactPath: CLONE_ARTIFACT_PATH,
-        dependencies: LibRainDeploy.decodedDependencies(PER_NETWORK_CLONE_DEPENDENCIES),
-        mechanismData: PER_NETWORK_CLONE_MECHANISM_DATA,
+        dependencies: LazyDependencies(perNetworkCloneReleasedDependencies, 0),
+        mechanismData: LazyBytes(perNetworkCloneReleasedMechanismData, 0),
         networks: new string[](0),
-        describedByMeta: ""
+        describedByMeta: LibLazyBytes.empty()
     });
     return suites;
 }
@@ -209,7 +218,7 @@ function perNetworkCloneLayers() view returns (DeployDeclaration memory) {
     LibRainDeployDeclaration.setNetworks(d, perNetworkCloneNetworks());
     LibRainDeployZoltuMechanism.extend(d);
     LibRainDeployCloneMechanism.extend(d);
-    LibExternalDeployments.add(d, exampleCloneDependencies());
+    LibExternalDeployments.add(d, exampleCloneExternalDeployments());
     return d;
 }
 
@@ -224,4 +233,24 @@ abstract contract PerNetworkCloneDeploys is RainDeploySuitesBase {
         LibCloneReleases.addClones(d, perNetworkCloneDeploys());
         return d;
     }
+}
+
+function perNetworkCloneReleasedCreationCode(uint256 i) pure returns (bytes memory) {
+    if (i == 0) return PER_NETWORK_CLONE_CREATION_CODE;
+    revert LazyKeyOutOfRange(i);
+}
+
+function perNetworkCloneReleasedRuntimeCode(uint256 i) pure returns (bytes memory) {
+    if (i == 0) return PER_NETWORK_CLONE_RUNTIME_CODE;
+    revert LazyKeyOutOfRange(i);
+}
+
+function perNetworkCloneReleasedDependencies(uint256 i) pure returns (NetworkDependency[] memory) {
+    if (i == 0) return LibRainDeploy.decodedDependencyHashes(PER_NETWORK_CLONE_DEPENDENCIES);
+    revert LazyKeyOutOfRange(i);
+}
+
+function perNetworkCloneReleasedMechanismData(uint256 i) pure returns (bytes memory) {
+    if (i == 0) return PER_NETWORK_CLONE_MECHANISM_DATA;
+    revert LazyKeyOutOfRange(i);
 }

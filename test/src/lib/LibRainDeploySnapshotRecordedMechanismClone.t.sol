@@ -8,14 +8,14 @@ import {
     DeployDependency,
     DeployMechanismHandler,
     DeploySuite
-} from "rain-deploy-0.1.59/src/abstract/RainDeploySuitesBase.sol";
-import {LibRainDeploy, NetworkDependency} from "rain-deploy-0.1.59/src/lib/LibRainDeploy.sol";
-import {LibRainDeployDeclaration} from "rain-deploy-0.1.59/src/lib/LibRainDeployDeclaration.sol";
-import {LibRainDeploySnapshot} from "rain-deploy-0.1.59/src/lib/LibRainDeploySnapshot.sol";
+} from "rain-deploy-0.1.60/src/abstract/RainDeploySuitesBase.sol";
+import {LibRainDeploy, NetworkDependency} from "rain-deploy-0.1.60/src/lib/LibRainDeploy.sol";
+import {LibRainDeployDeclaration} from "rain-deploy-0.1.60/src/lib/LibRainDeployDeclaration.sol";
+import {LibRainDeploySnapshot} from "rain-deploy-0.1.60/src/lib/LibRainDeploySnapshot.sol";
 import {
     LibRainDeployZoltuMechanism,
     ZOLTU_MECHANISM_ID
-} from "rain-deploy-0.1.59/src/lib/LibRainDeployZoltuMechanism.sol";
+} from "rain-deploy-0.1.60/src/lib/LibRainDeployZoltuMechanism.sol";
 import {CLONE_ARTIFACT_PATH} from "../../../src/lib/LibRainDeployClone.sol";
 import {
     CLONE_MECHANISM,
@@ -37,6 +37,7 @@ import {
     MECHANISM_DATA as PER_NETWORK_MECHANISM_DATA
 } from "../../fixture-mechanism-change/generated/0_0_3/MockCloneable.sol";
 import {LibMockCloneableReleased} from "../../fixture-mechanism-change/generated/LibMockCloneableReleased.sol";
+import {LibLazyBytes} from "rain-deploy-0.1.60/src/lib/LibLazyBytes.sol";
 
 /// @title LibRainDeploySnapshotRecordedMechanismCloneTest
 /// @notice One contract's legacy untagged records, cut under Zoltu, then as a clone, then per network, each read
@@ -62,15 +63,15 @@ contract LibRainDeploySnapshotRecordedMechanismCloneTest is Test {
     function template() internal pure returns (DeploySuite memory) {
         return DeploySuite({
             suite: "mock-cloneable",
-            creationCode: "",
+            creationCode: LibLazyBytes.empty(),
             storedDeployedAddress: address(0),
             storedBytecodeHash: bytes32(0),
-            storedRuntimeCode: "",
+            storedRuntimeCode: LibLazyBytes.empty(),
             artifactPath: CLONE_ARTIFACT_PATH,
-            dependencies: new NetworkDependency[](0),
-            mechanismData: "",
+            dependencies: LibLazyBytes.inlined(new NetworkDependency[](0)),
+            mechanismData: LibLazyBytes.empty(),
             networks: new string[](0),
-            describedByMeta: ""
+            describedByMeta: LibLazyBytes.empty()
         });
     }
 
@@ -80,10 +81,10 @@ contract LibRainDeploySnapshotRecordedMechanismCloneTest is Test {
 
     function mechanismOf(DeployDeclaration memory d, DeploySuite memory suite)
         internal
-        pure
+        view
         returns (DeployMechanismHandler memory)
     {
-        return LibRainDeployDeclaration.mechanismOf(d, suite);
+        return d.mechanisms[LibRainDeployDeclaration.mechanismIndexOf(d, suite)];
     }
 
     /// Each record reads as the mechanism it was cut with, the untagged clone records through `legacyRecordId`.
@@ -121,26 +122,26 @@ contract LibRainDeploySnapshotRecordedMechanismCloneTest is Test {
 
         assertEq(suites[0].suite, "mock-cloneable@0_0_1");
         assertEq(mechanismOf(d, suites[0]).id, ZOLTU_MECHANISM_ID);
-        assertEq(suites[0].mechanismData, LibRainDeployZoltuMechanism.mechanismData());
+        assertEq(suites[0].mechanismData.get(), LibRainDeployZoltuMechanism.mechanismData());
         assertEq(suites[0].storedDeployedAddress, ZOLTU_DEPLOYED_ADDRESS);
         assertEq(suites[0].storedDeployedAddress, LibRainDeploy.zoltuAddress(type(MockCloneable).creationCode));
         assertEq(suites[0].storedBytecodeHash, ZOLTU_BYTECODE_HASH);
 
         assertEq(suites[1].suite, "mock-cloneable@0_0_2");
         assertEq(mechanismOf(d, suites[1]).id, CLONE_MECHANISM);
-        assertEq(suites[1].mechanismData, abi.encode(CLONE_MECHANISM, CLONE_MECHANISM_DATA));
+        assertEq(suites[1].mechanismData.get(), abi.encode(CLONE_MECHANISM, CLONE_MECHANISM_DATA));
         assertEq(suites[1].storedDeployedAddress, CLONE_DEPLOYED_ADDRESS);
         assertEq(suites[1].storedBytecodeHash, CLONE_BYTECODE_HASH);
 
         assertEq(suites[2].suite, "mock-cloneable@0_0_3");
         assertEq(mechanismOf(d, suites[2]).id, CLONE_PER_NETWORK_MECHANISM);
-        assertEq(suites[2].mechanismData, abi.encode(CLONE_PER_NETWORK_MECHANISM, PER_NETWORK_MECHANISM_DATA));
+        assertEq(suites[2].mechanismData.get(), abi.encode(CLONE_PER_NETWORK_MECHANISM, PER_NETWORK_MECHANISM_DATA));
         assertEq(suites[2].storedDeployedAddress, address(0));
         assertEq(suites[2].storedBytecodeHash, PER_NETWORK_BYTECODE_HASH);
 
         for (uint256 i = 0; i < suites.length; i++) {
             assertEq(suites[i].artifactPath, CLONE_ARTIFACT_PATH);
-            assertEq(keccak256(suites[i].storedRuntimeCode), suites[i].storedBytecodeHash);
+            assertEq(keccak256(suites[i].storedRuntimeCode.get()), suites[i].storedBytecodeHash);
         }
         assertEq(mechanismOf(d, suites[0]).deployedAddress(d, suites[0], 1), suites[0].storedDeployedAddress);
         assertEq(mechanismOf(d, suites[1]).deployedAddress(d, suites[1], 1), suites[1].storedDeployedAddress);

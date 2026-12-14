@@ -2,15 +2,17 @@
 // SPDX-FileCopyrightText: Copyright (c) 2020 Rain Open Source Software Ltd
 pragma solidity =0.8.25;
 
+import {EncodableDeploySuite, LibEncodableDeploySuite} from "../../lib/LibEncodableDeploySuite.sol";
+
 import {UpgradeableBeacon} from "@openzeppelin-contracts-5.7.0/proxy/beacon/UpgradeableBeacon.sol";
 import {
     DeployDeclaration,
     DeployDependency,
     DeploySuite
-} from "rain-deploy-0.1.59/src/abstract/RainDeploySuitesBase.sol";
-import {RainDeployVerifySnapshotBase} from "rain-deploy-0.1.59/src/abstract/RainDeployVerifySnapshotBase.sol";
-import {DerivedDeploy, LibRainDeploy, SupportedNetwork} from "rain-deploy-0.1.59/src/lib/LibRainDeploy.sol";
-import {LibRainDeployDeclaration} from "rain-deploy-0.1.59/src/lib/LibRainDeployDeclaration.sol";
+} from "rain-deploy-0.1.60/src/abstract/RainDeploySuitesBase.sol";
+import {RainDeployVerifySnapshotBase} from "rain-deploy-0.1.60/src/abstract/RainDeployVerifySnapshotBase.sol";
+import {DerivedDeploy, LibRainDeploy, SupportedNetwork} from "rain-deploy-0.1.60/src/lib/LibRainDeploy.sol";
+import {LibRainDeployDeclaration} from "rain-deploy-0.1.60/src/lib/LibRainDeployDeclaration.sol";
 import {LibRainDeployCloneMechanism} from "../../../src/lib/LibRainDeployCloneMechanism.sol";
 import {
     LibRainDeployRegistryBeaconProxy,
@@ -45,7 +47,7 @@ contract RainDeployVerifySnapshotBaseRegistryBeaconProxyBeaconPerNetworkTest is 
 
     function expectedBytecodeHash(DeployDeclaration memory, DeploySuite memory suite, uint256 chainId)
         internal
-        pure
+        view
         override
         returns (bytes32)
     {
@@ -58,9 +60,9 @@ contract RainDeployVerifySnapshotBaseRegistryBeaconProxyBeaconPerNetworkTest is 
         LibRainDeployDeclaration.extend(d);
         LibRainDeployDeclaration.setNetworks(d, networks());
         LibRainDeployCloneMechanism.extend(d);
-        LibExternalDeployments.add(d, LibRegistryBeaconProxyTest.dependenciesOf(params));
+        LibExternalDeployments.add(d, LibRegistryBeaconProxyTest.externalDeploymentsOf(params));
         DeploySuite[] memory released = new DeploySuite[](1);
-        released[0] = abi.decode(sReleasedData, (DeploySuite));
+        released[0] = abi.decode(sReleasedData, (EncodableDeploySuite)).lazy();
         LibRainDeployDeclaration.addReleased(d, released);
         return d;
     }
@@ -87,7 +89,7 @@ contract RainDeployVerifySnapshotBaseRegistryBeaconProxyBeaconPerNetworkTest is 
             LibRegistryBeaconProxyTest.declared(PROXY_SUITE, params, LibRegistryBeaconProxyTest.runtimeOf(vm, params))
         );
         released.networks = networks();
-        sReleasedData = abi.encode(released);
+        sReleasedData = abi.encode(LibEncodableDeploySuite.encodable(released));
     }
 
     /// `params` declared over the three networks, its runtime code generated on the first listed chain.
@@ -106,11 +108,16 @@ contract RainDeployVerifySnapshotBaseRegistryBeaconProxyBeaconPerNetworkTest is 
         );
     }
 
-    function externalDeriveDeployment(DeploySuite memory suite) external returns (DerivedDeploy memory) {
+    function externalDeriveDeployment(EncodableDeploySuite memory suiteEncoded)
+        external
+        returns (DerivedDeploy memory)
+    {
+        DeploySuite memory suite = suiteEncoded.lazy();
         return deriveDeployment(declaration(), LibRainDeployDeclaration.emptyIndex(), suite);
     }
 
-    function externalCheckInternallyConsistent(DeploySuite memory suite) external {
+    function externalCheckInternallyConsistent(EncodableDeploySuite memory suiteEncoded) external {
+        DeploySuite memory suite = suiteEncoded.lazy();
         checkInternallyConsistent(declaration(), LibRainDeployDeclaration.emptyIndex(), suite);
     }
 
@@ -118,7 +125,7 @@ contract RainDeployVerifySnapshotBaseRegistryBeaconProxyBeaconPerNetworkTest is 
     function testDerivationGivesEachChainItsOwnBeaconsCode() external {
         RegistryBeaconProxyParams memory params = storedParams();
         DeploySuite memory suite = proxySuite(params);
-        DerivedDeploy memory derived = this.externalDeriveDeployment(suite);
+        DerivedDeploy memory derived = this.externalDeriveDeployment(LibEncodableDeploySuite.encodable(suite));
         SupportedNetwork[] memory configs = LibRainDeploy.declaredNetworkConfigs(networks());
         assertEq(derived.chainIds.length, 3);
         for (uint256 i = 0; i < 3; i++) {
@@ -140,7 +147,7 @@ contract RainDeployVerifySnapshotBaseRegistryBeaconProxyBeaconPerNetworkTest is 
                 LibRegistryBeaconProxyTest.onNetwork(vm, params, params.beaconPerNetwork[i].chainId, beacon);
         }
         DeploySuite memory suite = proxySuite(params);
-        DerivedDeploy memory derived = this.externalDeriveDeployment(suite);
+        DerivedDeploy memory derived = this.externalDeriveDeployment(LibEncodableDeploySuite.encodable(suite));
         for (uint256 i = 0; i < 3; i++) {
             assertEq(derived.deployedAddresses[i], suite.storedDeployedAddress);
             assertEq(derived.bytecodeHashes[i], suite.storedBytecodeHash);
@@ -155,13 +162,13 @@ contract RainDeployVerifySnapshotBaseRegistryBeaconProxyBeaconPerNetworkTest is 
             params.beaconPerNetwork[i] =
                 LibRegistryBeaconProxyTest.onNetwork(vm, params, params.beaconPerNetwork[i].chainId, beacon);
         }
-        this.externalCheckInternallyConsistent(proxySuite(params));
+        this.externalCheckInternallyConsistent(LibEncodableDeploySuite.encodable(proxySuite(params)));
     }
 
     /// A suite whose chains each have their own beacon is internally consistent: each chain's derived code is checked
     /// against the code that chain's beacon gives the proxy, not against one chain's.
     function testEachChainOnItsOwnBeaconIsInternallyConsistent() external {
-        this.externalCheckInternallyConsistent(proxySuite(storedParams()));
+        this.externalCheckInternallyConsistent(LibEncodableDeploySuite.encodable(proxySuite(storedParams())));
     }
 
     /// A chain the suite's networks name but its beacon list does not is refused while deriving.
@@ -177,6 +184,6 @@ contract RainDeployVerifySnapshotBaseRegistryBeaconProxyBeaconPerNetworkTest is 
                 LibRainDeployRegistryBeaconProxy.RegistryBeaconProxyNoBeaconOnNetwork.selector, uint256(8453)
             )
         );
-        this.externalDeriveDeployment(suite);
+        this.externalDeriveDeployment(LibEncodableDeploySuite.encodable(suite));
     }
 }

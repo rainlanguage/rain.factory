@@ -11,8 +11,8 @@ import {REGISTRY_BEACON_PROXY_CREATION_CODE} from "../../../src/generated/Regist
 import {DelegatedBeacon, ZeroBeaconCodeSize} from "../../../src/lib/LibICloneableFactoryV5.sol";
 import {BeaconBindingTypeMismatch} from "../../../src/lib/LibICloneableFactoryV7.sol";
 import {TestCloneFactory} from "../../../src/test/TestCloneFactory.sol";
-import {DeployDependency, LibRainDeploy} from "rain-deploy-0.1.59/src/lib/LibRainDeploy.sol";
-import {IConfigRegistryV5} from "rain-deploy-0.1.59/src/interface/IConfigRegistryV5.sol";
+import {DeployDependency, LibRainDeploy} from "rain-deploy-0.1.60/src/lib/LibRainDeploy.sol";
+import {IConfigRegistryV5} from "rain-deploy-0.1.60/src/interface/IConfigRegistryV5.sol";
 import {
     LibRainDeployRegistryBeaconProxy,
     REGISTRY_BEACON_PROXY_ARTIFACT_PATH,
@@ -75,7 +75,7 @@ contract LibRainDeployRegistryBeaconProxyTest is Test {
         for (uint256 i = 0; i < dependencies.length; i++) {
             dependencies[i] = DeployDependency({
                 deployedAddress: params.beaconPerNetwork[i].implementation,
-                runtimeCode: type(MockCloneableV2).runtimeCode
+                codeHash: keccak256(type(MockCloneableV2).runtimeCode)
             });
         }
         return dependencies;
@@ -345,6 +345,9 @@ contract LibRainDeployRegistryBeaconProxyTest is Test {
     function testRegistryBeaconProxyRuntimeCodeOnNetworkSimulatesEachChainsOwnBeacon() external {
         RegistryBeaconProxyParams memory params = unlivedParams();
         params.beaconPerNetwork = threeChains();
+        for (uint256 i = 0; i < params.beaconPerNetwork.length; i++) {
+            vm.etch(params.beaconPerNetwork[i].implementation, type(MockCloneableV2).runtimeCode);
+        }
         for (uint256 i = 0; i < params.beaconPerNetwork.length; i++) {
             RegistryBeaconOnNetwork memory entry = params.beaconPerNetwork[i];
             assertEq(

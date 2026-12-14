@@ -3,8 +3,8 @@
 pragma solidity =0.8.25;
 
 import {Test} from "forge-std-1.17.0/src/Test.sol";
-import {DeployDeclaration} from "rain-deploy-0.1.59/src/abstract/RainDeploySuitesBase.sol";
-import {LibRainDeployDeclaration} from "rain-deploy-0.1.59/src/lib/LibRainDeployDeclaration.sol";
+import {DeployDeclaration} from "rain-deploy-0.1.60/src/abstract/RainDeploySuitesBase.sol";
+import {LibRainDeployDeclaration} from "rain-deploy-0.1.60/src/lib/LibRainDeployDeclaration.sol";
 import {
     BEACON_PROXY_MECHANISM,
     BEACON_PROXY_PER_NETWORK_MECHANISM,
@@ -20,7 +20,7 @@ contract LibRainDeployCloneMechanismHandlersTest is Test {
     string constant FACTORY_IMPORT_ROOT = "rain-factory-0.2.5/src/";
 
     function releasedImportOf(DeployDeclaration memory d, bytes32 id) internal pure returns (string memory) {
-        return LibRainDeployDeclaration.mechanismById(d, id, "").releasedImport(d, "");
+        return d.mechanisms[LibRainDeployDeclaration.mechanismIndexById(d, id, "")].releasedImport(d, "");
     }
 
     function expectedImport(string memory constantName) internal pure returns (string memory) {

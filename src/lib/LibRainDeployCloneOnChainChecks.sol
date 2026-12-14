@@ -10,13 +10,14 @@ import {
     DeployDeclaration,
     DeployMechanismHandler,
     DeploySuite
-} from "rain-deploy-0.1.59/src/abstract/RainDeploySuitesBase.sol";
+} from "rain-deploy-0.1.60/src/abstract/RainDeploySuitesBase.sol";
 import {
     DeploySuiteIndex,
     LibRainDeployDeclaration,
     LocalDeployContext
-} from "rain-deploy-0.1.59/src/lib/LibRainDeployDeclaration.sol";
-import {LibRainDeploy, SupportedNetwork} from "rain-deploy-0.1.59/src/lib/LibRainDeploy.sol";
+} from "rain-deploy-0.1.60/src/lib/LibRainDeployDeclaration.sol";
+import {LibRainDeploy, SupportedNetwork} from "rain-deploy-0.1.60/src/lib/LibRainDeploy.sol";
+import {LibDeploySuiteCopy} from "rain-deploy-0.1.60/src/lib/LibDeploySuiteCopy.sol";
 import {ChainBeacon, LibRainDeployBeacon} from "./LibRainDeployBeacon.sol";
 import {
     BEACON_PROXY_MECHANISM,
@@ -97,7 +98,7 @@ library LibRainDeployCloneOnChainChecks {
     function released(DeployDeclaration memory d, string memory name) internal pure returns (DeploySuite memory) {
         for (uint256 i = 0; i < d.released.length; i++) {
             if (keccak256(bytes(d.released[i].suite)) == keccak256(bytes(name))) {
-                return abi.decode(abi.encode(d.released[i]), (DeploySuite));
+                return LibDeploySuiteCopy.copy(d.released[i]);
             }
         }
         revert BeaconSuiteNotReleased(name);
@@ -105,10 +106,10 @@ library LibRainDeployCloneOnChainChecks {
 
     function handlerOf(DeployDeclaration memory d, DeploySuite memory suite)
         internal
-        pure
+        view
         returns (DeployMechanismHandler memory)
     {
-        return LibRainDeployDeclaration.mechanismOf(d, suite);
+        return d.mechanisms[LibRainDeployDeclaration.mechanismIndexOf(d, suite)];
     }
 
     function seatsOther(bool answered, bytes memory answer, address expected) internal pure returns (bool) {
@@ -148,10 +149,10 @@ library LibRainDeployCloneOnChainChecks {
     }
 
     /// `checkDependencies` for every clone layer suite on every declared network its payload covers.
-    function checkDeclarationDependencies(DeployDeclaration memory d) internal pure {
+    function checkDeclarationDependencies(DeployDeclaration memory d) internal view {
         DeploySuite[] memory suites = LibRainDeployDeclaration.allSuites(d);
         for (uint256 i = 0; i < suites.length; i++) {
-            bytes32 tag = LibRainDeployCloneMechanism.mechanismTag(suites[i].mechanismData);
+            bytes32 tag = LibRainDeployCloneMechanism.mechanismTag(suites[i].mechanismData.get());
             if (
                 tag != CLONE_MECHANISM && tag != CLONE_PER_NETWORK_MECHANISM && !isBeaconId(tag)
                     && tag != REGISTRY_BEACON_PROXY_MECHANISM
@@ -168,7 +169,7 @@ library LibRainDeployCloneOnChainChecks {
     }
 
     /// @return Whether `suite`'s payload deploys on `chainId`.
-    function coversChain(DeploySuite memory suite, uint256 chainId) internal pure returns (bool) {
+    function coversChain(DeploySuite memory suite, uint256 chainId) internal view returns (bool) {
         if (LibRainDeployCloneMechanism.isRegistryBeaconProxy(suite)) {
             RegistryBeaconProxyParams memory params = LibRainDeployCloneMechanism.registryBeaconProxyParams(suite);
             for (uint256 i = 0; i < params.beaconPerNetwork.length; i++) {
@@ -183,24 +184,24 @@ library LibRainDeployCloneOnChainChecks {
     }
 
     /// Requires what `suite` deploys on `network` among `network`'s dependencies.
-    function checkDependencies(DeploySuite memory suite, string memory network, uint256 chainId) internal pure {
+    function checkDependencies(DeploySuite memory suite, string memory network, uint256 chainId) internal view {
         if (LibRainDeployDeclaration.mechanismIdOf(suite) == REGISTRY_BEACON_PROXY_MECHANISM) {
             RegistryBeaconProxyParams memory params = LibRainDeployCloneMechanism.registryBeaconProxyParams(suite);
-            LibRainDeployClone.checkDependencyDeclared(network, params.factory, suite.dependencies);
-            LibRainDeployClone.checkDependencyDeclared(network, params.registry, suite.dependencies);
+            LibRainDeployClone.checkDependencyDeclared(network, params.factory, suite.dependencies.get());
+            LibRainDeployClone.checkDependencyDeclared(network, params.registry, suite.dependencies.get());
             // slither-disable-next-line unused-return
-            LibRainDeployRegistryBeaconProxy.implementationRuntimeCode(
+            LibRainDeployRegistryBeaconProxy.implementationCodeHash(
                 network,
-                suite.dependencies,
+                suite.dependencies.get(),
                 LibRainDeployRegistryBeaconProxy.beaconOnNetwork(params, chainId).implementation
             );
         } else if (LibRainDeployCloneMechanism.isPerNetwork(suite)) {
             LibRainDeployClone.checkCloneNetwork(
-                network, chainId, LibRainDeployCloneMechanism.cloneNetworks(suite), suite.dependencies
+                network, chainId, LibRainDeployCloneMechanism.cloneNetworks(suite), suite.dependencies.get()
             );
         } else {
             LibRainDeployClone.checkCloneDependencies(
-                network, LibRainDeployCloneMechanism.cloneParams(suite), suite.dependencies
+                network, LibRainDeployCloneMechanism.cloneParams(suite), suite.dependencies.get()
             );
         }
     }
@@ -263,7 +264,7 @@ library LibRainDeployCloneOnChainChecks {
     /// owned by `deployer`. Reads no chain state; registry beacon proxy suites are seat-checked by `checkOnChain`.
     function checkBroadcastSeat(DeployDeclaration memory d, DeploySuite memory suite, uint256, address deployer)
         internal
-        pure
+        view
     {
         if (!isBeaconId(LibRainDeployDeclaration.mechanismIdOf(suite))) {
             return;
