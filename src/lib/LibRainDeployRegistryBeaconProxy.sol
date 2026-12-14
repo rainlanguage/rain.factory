@@ -98,9 +98,15 @@ library LibRainDeployRegistryBeaconProxy {
     /// @param chainId The chain id.
     error RegistryBeaconProxyCodeNotDeclared(uint256 chainId);
 
-    /// Thrown when an implementation a beacon serves is not among the suite's dependencies with runtime code.
+    /// Thrown when an implementation a beacon serves is not among the suite's dependencies with a code hash.
     /// @param implementation The implementation.
     error RegistryBeaconProxyImplementationUndeclared(address implementation);
+
+    /// Thrown when an implementation's runtime code does not hash to its declared code hash.
+    /// @param implementation The implementation.
+    /// @param expected The declared code hash.
+    /// @param actual The hash of the code given.
+    error RegistryBeaconProxyImplementationCodeMismatch(address implementation, bytes32 expected, bytes32 actual);
 
     /// Thrown when a local deploy finds no code at the implementation the current chain's beacon serves.
     /// @param chainId The chain id.
@@ -169,42 +175,45 @@ library LibRainDeployRegistryBeaconProxy {
     /// @param network The network whose beacon to simulate.
     /// @param chainId `network`'s chain id.
     /// @param dependencies The suite's per-network dependencies, holding `network`'s implementation.
+    /// @param implementationCode `network`'s implementation's runtime code, hashing to its declared code hash.
     /// @return The proxy's runtime code.
     function registryBeaconProxyRuntimeCodeOnNetwork(
         Vm vm,
         RegistryBeaconProxyParams memory params,
         string memory network,
         uint256 chainId,
-        NetworkDependency[] memory dependencies
+        NetworkDependency[] memory dependencies,
+        bytes memory implementationCode
     ) internal returns (bytes memory) {
         // The entry's proxy code is what this generates, so it is not validated here.
         RegistryBeaconOnNetwork memory onNetwork = params.beaconPerNetwork[entryIndex(params, chainId)];
-        return registryBeaconProxyRuntimeCode(
-            vm,
-            params,
-            onNetwork.beacon,
-            onNetwork.implementation,
-            implementationRuntimeCode(network, dependencies, onNetwork.implementation)
-        );
+        bytes32 codeHash = implementationCodeHash(network, dependencies, onNetwork.implementation);
+        if (keccak256(implementationCode) != codeHash) {
+            revert RegistryBeaconProxyImplementationCodeMismatch(
+                onNetwork.implementation, codeHash, keccak256(implementationCode)
+            );
+        }
+        return
+            registryBeaconProxyRuntimeCode(vm, params, onNetwork.beacon, onNetwork.implementation, implementationCode);
     }
 
     /// @param network The network whose dependencies hold the implementation.
     /// @param dependencies A suite's per-network dependencies.
     /// @param implementation An implementation its beacons serve.
-    /// @return The implementation's runtime code, refusing `RegistryBeaconProxyImplementationUndeclared` unless
-    /// `network`'s dependencies hold it with code.
-    function implementationRuntimeCode(
+    /// @return The implementation's declared code hash, refusing `RegistryBeaconProxyImplementationUndeclared` unless
+    /// `network`'s dependencies hold it with one.
+    function implementationCodeHash(
         string memory network,
         NetworkDependency[] memory dependencies,
         address implementation
-    ) internal pure returns (bytes memory) {
+    ) internal pure returns (bytes32) {
         for (uint256 i = 0; i < dependencies.length; i++) {
             if (
                 LibRainDeploy.requiredOn(dependencies[i], network)
                     && dependencies[i].dependency.deployedAddress == implementation
-                    && dependencies[i].dependency.runtimeCode.length > 0
+                    && dependencies[i].dependency.codeHash != bytes32(0)
             ) {
-                return dependencies[i].dependency.runtimeCode;
+                return dependencies[i].dependency.codeHash;
             }
         }
         revert RegistryBeaconProxyImplementationUndeclared(implementation);

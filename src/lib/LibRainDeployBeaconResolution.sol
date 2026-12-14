@@ -124,7 +124,7 @@ library LibRainDeployBeaconResolution {
         DerivedDeploy memory derived,
         address deployedAddress
     ) internal view {
-        LibRainDeploy.checkNetworkDependencies(network, suite.dependencies);
+        LibRainDeploy.checkNetworkDependencies(network, suite.dependencies.get());
         LibRainDeploy.checkDeployedCode(network, deployedAddress, LibRainDeploy.derivedBytecodeHash(derived, chainId));
     }
 
@@ -233,8 +233,9 @@ library LibRainDeployBeaconResolution {
                 revert BeaconNamedTwice(chainId, beaconIndex);
             }
             (resolved.suite, resolved.derived) = resolveReleased(d, index, beacon.beaconSuite);
-            beacon.beacon =
-                LibRainDeployDeclaration.mechanismOf(d, resolved.suite).deployedAddress(d, resolved.suite, chainId);
+            beacon.beacon = d.mechanisms[LibRainDeployDeclaration.mechanismIndexOf(
+                    d, resolved.suite
+                )].deployedAddress(d, resolved.suite, chainId);
             beacon.beaconCodeHash = LibRainDeploy.derivedBytecodeHash(resolved.derived, chainId);
         } else if (beacon.beacon == address(0) || beacon.beaconCodeHash == bytes32(0)) {
             revert BeaconUnnamed(chainId, beaconIndex);
@@ -266,8 +267,9 @@ library LibRainDeployBeaconResolution {
             (DeploySuite memory suite, DerivedDeploy memory derived) =
                 resolveReleased(d, index, LibRainDeployBeacon.stateAt(resolved.beacon, state).implementation);
             resolved.implementations[state] = suite;
-            resolved.implementationAddresses[state] =
-                LibRainDeployDeclaration.mechanismOf(d, suite).deployedAddress(d, suite, resolved.chainId);
+            resolved.implementationAddresses[state] = d.mechanisms[LibRainDeployDeclaration.mechanismIndexOf(
+                    d, suite
+                )].deployedAddress(d, suite, resolved.chainId);
             resolved.implementationDerived[state] = derived;
         }
     }
@@ -303,7 +305,7 @@ library LibRainDeployBeaconResolution {
         address[] memory deployedAddresses = new address[](chainIds.length);
         bytes32[] memory bytecodeHashes = new bytes32[](chainIds.length);
         LocalDeployContext memory ctx = LocalDeployContext({d: d, index: index, vm: vm, network: ""});
-        DeployMechanismHandler memory mechanism = LibRainDeployDeclaration.mechanismOf(d, suite);
+        DeployMechanismHandler memory mechanism = d.mechanisms[LibRainDeployDeclaration.mechanismIndexOf(d, suite)];
         uint256 callerChainId = block.chainid;
         bool anyDerived = false;
         for (uint256 i = 0; i < chainIds.length; i++) {

@@ -131,7 +131,10 @@ library LibRainDeployCloneSnapshot {
                 vm, "/// @dev The runtime bytecode of the contract.", "RUNTIME_CODE", runtime.code
             ),
             LibCodeGen.bytesConstantString(
-                vm, DEPENDENCY_HASHES_COMMENT, "DEPENDENCY_HASHES", LibRainDeploy.encodedDependencyHashes(suite.dependencies.get())
+                vm,
+                DEPENDENCY_HASHES_COMMENT,
+                "DEPENDENCY_HASHES",
+                LibRainDeploy.encodedDependencyHashes(suite.dependencies.get())
             ),
             LibCodeGen.bytesConstantString(vm, mechanismDataComment, "MECHANISM_DATA", mechanismData)
         );
@@ -142,7 +145,7 @@ library LibRainDeployCloneSnapshot {
     /// @return Its tagged `mechanismData` with each network's `deployedAddress` set to its entry in `addresses`.
     function perNetworkMechanismData(address[] memory addresses, DeploySuite memory suite)
         internal
-        pure
+        view
         returns (bytes memory)
     {
         CloneNetworks memory clones = LibRainDeployCloneMechanism.cloneNetworks(suite);
@@ -158,7 +161,7 @@ library LibRainDeployCloneSnapshot {
     /// @return Its `DEPLOYED_ADDRESS_<chainId>` constants.
     function perNetworkAddressConstants(Vm vm, address[] memory addresses, DeploySuite memory suite)
         internal
-        pure
+        view
         returns (string memory)
     {
         CloneNetworks memory clones = LibRainDeployCloneMechanism.cloneNetworks(suite);
@@ -234,7 +237,7 @@ library LibRainDeployCloneSnapshot {
     /// @return `LibRainDeployCloneMechanism.deployedAddress` on each payload network's chain id, in payload order.
     function payloadAddresses(DeployDeclaration memory d, DeploySuite memory suite)
         internal
-        pure
+        view
         returns (address[] memory)
     {
         CloneNetworks memory clones = LibRainDeployCloneMechanism.cloneNetworks(suite);
