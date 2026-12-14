@@ -121,21 +121,25 @@ library LibRainDeployCloneSnapshot {
                     : "/// @dev The clone factory call this release was cut with: the\n"
                     "/// tagged `abi.encode`d `CloneParams` a released suite carries as its\n" "/// `mechanismData`.";
         }
-        return string.concat(
-            beaconProxy ? BEACON_PROXY_MARKER : registryBeaconProxy ? REGISTRY_BEACON_PROXY_MARKER : "",
-            addressConstants,
+        string memory codeConstants = string.concat(
             LibCodeGen.bytesConstantString(
                 vm, "/// @dev The creation bytecode of the contract.", "CREATION_CODE", suite.creationCode.get()
             ),
             LibCodeGen.bytesConstantString(
                 vm, "/// @dev The runtime bytecode of the contract.", "RUNTIME_CODE", runtime.code
-            ),
-            LibCodeGen.bytesConstantString(
-                vm,
-                DEPENDENCY_HASHES_COMMENT,
-                "DEPENDENCY_HASHES",
-                LibRainDeploy.encodedDependencyHashes(suite.dependencies.get())
-            ),
+            )
+        );
+        string memory dependencyConstants = LibCodeGen.bytesConstantString(
+            vm,
+            DEPENDENCY_HASHES_COMMENT,
+            "DEPENDENCY_HASHES",
+            LibRainDeploy.encodedDependencyHashes(suite.dependencies.get())
+        );
+        return string.concat(
+            beaconProxy ? BEACON_PROXY_MARKER : registryBeaconProxy ? REGISTRY_BEACON_PROXY_MARKER : "",
+            addressConstants,
+            codeConstants,
+            dependencyConstants,
             LibCodeGen.bytesConstantString(vm, mechanismDataComment, "MECHANISM_DATA", mechanismData)
         );
     }
