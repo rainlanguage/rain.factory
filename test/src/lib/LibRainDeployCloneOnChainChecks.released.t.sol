@@ -37,7 +37,7 @@ contract LibRainDeployCloneOnChainChecksReleasedTest is Test {
         return d;
     }
 
-    function networksOf(DeploySuite memory suite) internal pure returns (ChainDeploy[] memory) {
+    function networksOf(DeploySuite memory suite) internal view returns (ChainDeploy[] memory) {
         return abi.decode(LibRainDeployCloneMechanism.payload(suite), (CloneNetworks)).networks;
     }
 

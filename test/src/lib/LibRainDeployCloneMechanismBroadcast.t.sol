@@ -139,7 +139,7 @@ contract LibRainDeployCloneMechanismBroadcastTest is ZoltuDeployOrAdopt {
     /// `exampleCloneNetworks` as a release recording Arbitrum One alone, with Polygon declared as extended at the
     /// address its init data derives: the frozen suite `appendExtendedNetworks` gives.
     /// @return The frozen suite.
-    function frozenExampleCloneNetworks() internal pure returns (DeploySuite memory) {
+    function frozenExampleCloneNetworks() internal view returns (DeploySuite memory) {
         CloneNetworks memory clones = exampleCloneNetworks();
         ChainDeploy[] memory extended = new ChainDeploy[](1);
         extended[0] = clones.networks[1];

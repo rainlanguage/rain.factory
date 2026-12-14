@@ -41,7 +41,7 @@ contract RainDeployBroadcastClonePerNetworkTest is ZoltuDeployOrAdopt {
     /// Polygon's.
     /// @param release The release suite.
     /// @return The decoded per-network clone.
-    function releaseNetworks(DeploySuite memory release) internal pure returns (CloneNetworks memory) {
+    function releaseNetworks(DeploySuite memory release) internal view returns (CloneNetworks memory) {
         CloneNetworks memory clones = abi.decode(LibRainDeployCloneMechanism.payload(release), (CloneNetworks));
         assertEq(clones.networks.length, 2);
         assertEq(clones.networks[0].chainId, PER_NETWORK_CLONE_ARBITRUM_ONE_CHAIN_ID);

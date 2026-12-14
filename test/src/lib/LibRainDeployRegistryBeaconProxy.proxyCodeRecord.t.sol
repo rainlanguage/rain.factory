@@ -87,13 +87,13 @@ contract LibRainDeployRegistryBeaconProxyProxyCodeRecordTest is Test {
         LibRainDeployRegistryBeaconProxy.checkProxyCode(params, runtimeCode);
     }
 
-    function externalSuite(RegistryBeaconProxyDeploy memory proxy) public pure returns (EncodableDeploySuite memory) {
+    function externalSuite(RegistryBeaconProxyDeploy memory proxy) public view returns (EncodableDeploySuite memory) {
         return LibEncodableDeploySuite.encodable(LibRainDeployCloneMechanism.registryBeaconProxySuite(proxy));
     }
 
     function externalExpectedBytecodeHash(EncodableDeploySuite memory suiteEncoded, uint256 chainId)
         external
-        pure
+        view
         returns (bytes32)
     {
         DeploySuite memory suite = suiteEncoded.lazy();
@@ -222,7 +222,7 @@ contract LibRainDeployRegistryBeaconProxyProxyCodeRecordTest is Test {
         return suite;
     }
 
-    function externalCheckDependencies(EncodableDeploySuite memory suiteEncoded, uint256 chainId) external pure {
+    function externalCheckDependencies(EncodableDeploySuite memory suiteEncoded, uint256 chainId) external view {
         DeploySuite memory suite = suiteEncoded.lazy();
         LibRainDeployCloneOnChainChecks.checkDependencies(suite, networkOf(chainId), chainId);
     }

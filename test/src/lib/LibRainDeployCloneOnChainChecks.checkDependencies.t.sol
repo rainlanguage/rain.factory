@@ -22,7 +22,7 @@ import {perNetworkCloneNetworks} from "../../abstract/PerNetworkCloneDeploys.sol
 contract LibRainDeployCloneOnChainChecksCheckDependenciesTest is Test {
     function externalCheckDependencies(EncodableDeploySuite memory suiteEncoded, string memory network, uint256 chainId)
         external
-        pure
+        view
     {
         DeploySuite memory suite = suiteEncoded.lazy();
         LibRainDeployCloneOnChainChecks.checkDependencies(suite, network, chainId);

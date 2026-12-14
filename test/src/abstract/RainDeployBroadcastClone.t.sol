@@ -86,7 +86,7 @@ contract RainDeployBroadcastCloneTest is Test {
 
     /// @param suite A per-network suite.
     /// @return The suite recording its Arbitrum One entry alone.
-    function onlyArbitrum(DeploySuite memory suite) internal pure returns (DeploySuite memory) {
+    function onlyArbitrum(DeploySuite memory suite) internal view returns (DeploySuite memory) {
         CloneNetworks memory clones = abi.decode(LibRainDeployCloneMechanism.payload(suite), (CloneNetworks));
         ChainDeploy memory arbitrum = clones.networks[0];
         clones.networks = new ChainDeploy[](1);

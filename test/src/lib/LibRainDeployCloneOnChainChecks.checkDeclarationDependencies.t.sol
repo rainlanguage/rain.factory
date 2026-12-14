@@ -43,7 +43,7 @@ contract LibRainDeployCloneOnChainChecksCheckDeclarationDependenciesTest is Test
     address constant BEACON = address(0xBEAC);
     bytes constant PROXY_RUNTIME_CODE = hex"60006000fd";
 
-    function externalCheckDeclarationDependencies(EncodableDeploySuite memory suiteEncoded) external pure {
+    function externalCheckDeclarationDependencies(EncodableDeploySuite memory suiteEncoded) external view {
         DeploySuite memory suite = suiteEncoded.lazy();
         DeployDeclaration memory d;
         d.released = new DeploySuite[](1);
@@ -53,7 +53,7 @@ contract LibRainDeployCloneOnChainChecksCheckDeclarationDependenciesTest is Test
 
     function externalCoversChain(EncodableDeploySuite memory suiteEncoded, uint256 chainId)
         external
-        pure
+        view
         returns (bool)
     {
         DeploySuite memory suite = suiteEncoded.lazy();
@@ -135,7 +135,7 @@ contract LibRainDeployCloneOnChainChecksCheckDeclarationDependenciesTest is Test
     }
 
     /// `suite` under `tag` with its payload unchanged.
-    function retagged(DeploySuite memory suite, bytes32 tag) internal pure returns (DeploySuite memory) {
+    function retagged(DeploySuite memory suite, bytes32 tag) internal view returns (DeploySuite memory) {
         suite.mechanismData = LibLazyBytes.inlined(abi.encode(tag, LibRainDeployCloneMechanism.payload(suite)));
         return suite;
     }
@@ -291,7 +291,7 @@ contract LibRainDeployCloneOnChainChecksCheckDeclarationDependenciesTest is Test
         this.externalCheckDeclarationDependencies(LibEncodableDeploySuite.encodable(suite));
     }
 
-    function testNoReleasedSuitesPasses() external pure {
+    function testNoReleasedSuitesPasses() external view {
         DeployDeclaration memory d;
         LibRainDeployCloneOnChainChecks.checkDeclarationDependencies(d);
     }

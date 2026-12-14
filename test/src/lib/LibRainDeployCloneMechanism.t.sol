@@ -155,7 +155,7 @@ contract LibRainDeployCloneMechanismTest is Test {
 
     /// @param suite A clone or beacon proxy suite.
     /// @return Its payload as `CloneNetworks`.
-    function networksOf(DeploySuite memory suite) internal pure returns (CloneNetworks memory) {
+    function networksOf(DeploySuite memory suite) internal view returns (CloneNetworks memory) {
         return abi.decode(LibRainDeployCloneMechanism.payload(suite), (CloneNetworks));
     }
 
@@ -555,7 +555,7 @@ contract LibRainDeployCloneMechanismTest is Test {
     /// @return The chain id each of the suite's addresses is for.
     function externalAddressChainIds(EncodableDeploySuite memory suiteEncoded)
         external
-        pure
+        view
         returns (uint256[] memory)
     {
         DeploySuite memory suite = suiteEncoded.lazy();
@@ -784,7 +784,7 @@ contract LibRainDeployCloneMechanismTest is Test {
     /// @return The release with them.
     function externalWithExtendedNetworks(EncodableDeploySuite memory suiteEncoded, ChainDeploy[] memory extended)
         external
-        pure
+        view
         returns (EncodableDeploySuite memory)
     {
         DeploySuite memory suite = suiteEncoded.lazy();
@@ -1017,7 +1017,7 @@ contract LibRainDeployCloneMechanismTest is Test {
     /// @return The suite with that payload under its tag.
     function externalWithPayload(EncodableDeploySuite memory suiteEncoded, bytes memory data)
         external
-        pure
+        view
         returns (EncodableDeploySuite memory)
     {
         DeploySuite memory suite = suiteEncoded.lazy();

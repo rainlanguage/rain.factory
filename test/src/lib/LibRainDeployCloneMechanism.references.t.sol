@@ -60,7 +60,7 @@ contract LibRainDeployCloneMechanismReferencesTest is Test {
 
     function externalReferences(EncodableDeploySuite memory suiteEncoded, uint256 chainId)
         external
-        pure
+        view
         returns (uint256[] memory)
     {
         DeploySuite memory suite = suiteEncoded.lazy();
@@ -144,7 +144,7 @@ contract LibRainDeployCloneMechanismReferencesTest is Test {
     }
 
     /// A clone and a beacon proxy report their factory, implementation or beacon, and each data word, on any chain.
-    function testOneAddressSuiteReferencesFactoryImplementationAndDataWords(uint256 chainId) external pure {
+    function testOneAddressSuiteReferencesFactoryImplementationAndDataWords(uint256 chainId) external view {
         bytes32[2] memory mechanisms = [CLONE_MECHANISM, BEACON_PROXY_MECHANISM];
         for (uint256 i = 0; i < mechanisms.length; i++) {
             assertValues(
@@ -163,7 +163,7 @@ contract LibRainDeployCloneMechanismReferencesTest is Test {
     }
 
     /// Empty init data contributes no words.
-    function testOneAddressSuiteWithEmptyDataReferencesFactoryAndImplementationOnly(uint256 chainId) external pure {
+    function testOneAddressSuiteWithEmptyDataReferencesFactoryAndImplementationOnly(uint256 chainId) external view {
         bytes32[2] memory mechanisms = [CLONE_MECHANISM, BEACON_PROXY_MECHANISM];
         for (uint256 i = 0; i < mechanisms.length; i++) {
             uint256[] memory expected = new uint256[](2);
@@ -177,7 +177,7 @@ contract LibRainDeployCloneMechanismReferencesTest is Test {
     }
 
     /// Each network of a per-network clone or beacon proxy reports its own data words.
-    function testPerNetworkSuiteReferencesEachNetworksOwnData() external pure {
+    function testPerNetworkSuiteReferencesEachNetworksOwnData() external view {
         bytes32[2] memory mechanisms = [CLONE_PER_NETWORK_MECHANISM, BEACON_PROXY_PER_NETWORK_MECHANISM];
         for (uint256 i = 0; i < mechanisms.length; i++) {
             DeploySuite memory suite = perNetworkSuite(mechanisms[i]);
@@ -202,7 +202,7 @@ contract LibRainDeployCloneMechanismReferencesTest is Test {
         }
     }
 
-    function testRegistryBeaconProxyReferencesThatChainsBeaconAndImplementation() external pure {
+    function testRegistryBeaconProxyReferencesThatChainsBeaconAndImplementation() external view {
         DeploySuite memory suite = registrySuite();
 
         uint256[] memory onA = new uint256[](7);

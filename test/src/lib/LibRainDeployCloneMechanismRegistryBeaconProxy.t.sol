@@ -90,7 +90,7 @@ contract LibRainDeployCloneMechanismRegistryBeaconProxyTest is Test {
 
     function externalWithExtendedNetworks(EncodableDeploySuite memory suiteEncoded, ChainDeploy[] memory extended)
         external
-        pure
+        view
         returns (EncodableDeploySuite memory)
     {
         DeploySuite memory suite = suiteEncoded.lazy();
@@ -118,7 +118,7 @@ contract LibRainDeployCloneMechanismRegistryBeaconProxyTest is Test {
         RegistryBeaconProxyDeploy memory proxy,
         address beacon,
         uint256 pick
-    ) external pure {
+    ) external view {
         coherent(proxy, pick);
         RegistryBeaconProxyParams memory params = RegistryBeaconProxyParams({
             factory: proxy.factory,
@@ -152,7 +152,7 @@ contract LibRainDeployCloneMechanismRegistryBeaconProxyTest is Test {
         );
     }
 
-    function testIsRegistryBeaconProxyOnlyForItsTag() external pure {
+    function testIsRegistryBeaconProxyOnlyForItsTag() external view {
         DeploySuite memory registry = tagged(abi.encode(REGISTRY_BEACON_PROXY_MECHANISM, bytes("")));
         assertTrue(LibRainDeployCloneMechanism.isRegistryBeaconProxy(registry));
         assertFalse(LibRainDeployCloneMechanism.isPerNetwork(registry));
@@ -175,7 +175,7 @@ contract LibRainDeployCloneMechanismRegistryBeaconProxyTest is Test {
         );
     }
 
-    function testIsRegistryBeaconProxyIsFalseForAnyOtherTag(bytes32 tag, bytes memory data) external pure {
+    function testIsRegistryBeaconProxyIsFalseForAnyOtherTag(bytes32 tag, bytes memory data) external view {
         vm.assume(tag != REGISTRY_BEACON_PROXY_MECHANISM);
         assertFalse(LibRainDeployCloneMechanism.isRegistryBeaconProxy(tagged(abi.encode(tag, data))));
     }

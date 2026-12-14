@@ -128,7 +128,7 @@ contract LibRainDeployCloneMechanismBeaconProxyTest is Test {
 
     /// @param suite A per-network suite.
     /// @return Its payload as `CloneNetworks`.
-    function networksOf(DeploySuite memory suite) internal pure returns (CloneNetworks memory) {
+    function networksOf(DeploySuite memory suite) internal view returns (CloneNetworks memory) {
         return abi.decode(LibRainDeployCloneMechanism.payload(suite), (CloneNetworks));
     }
 
@@ -213,7 +213,7 @@ contract LibRainDeployCloneMechanismBeaconProxyTest is Test {
     }
 
     /// Each mechanism tag is per network or beacon proxy exactly as its name says, and the Zoltu tag is neither.
-    function testIsPerNetworkAndIsBeaconProxyOfEveryMechanism() external pure {
+    function testIsPerNetworkAndIsBeaconProxyOfEveryMechanism() external view {
         DeploySuite memory suite;
         suite.mechanismData = LibLazyBytes.inlined(LibRainDeployZoltuMechanism.mechanismData());
         assertFalse(LibRainDeployCloneMechanism.isPerNetwork(suite));
@@ -234,7 +234,7 @@ contract LibRainDeployCloneMechanismBeaconProxyTest is Test {
 
     /// `paramsAddress` follows the suite's mechanism tag: the beacon proxy derivation for a beacon
     /// proxy, the clone derivation for a clone.
-    function testParamsAddressFollowsTheMechanism(CloneParams memory params) external pure {
+    function testParamsAddressFollowsTheMechanism(CloneParams memory params) external view {
         DeploySuite memory suite;
         suite.mechanismData = LibLazyBytes.inlined(abi.encode(BEACON_PROXY_MECHANISM, bytes("")));
         assertEq(
@@ -386,7 +386,7 @@ contract LibRainDeployCloneMechanismBeaconProxyTest is Test {
     /// A per-network beacon proxy suite recording only its first network.
     /// @param suite The suite.
     /// @return The suite with its other networks dropped.
-    function firstNetworkOnly(DeploySuite memory suite) internal pure returns (DeploySuite memory) {
+    function firstNetworkOnly(DeploySuite memory suite) internal view returns (DeploySuite memory) {
         CloneNetworks memory clones = networksOf(suite);
         ChainDeploy[] memory first = new ChainDeploy[](1);
         first[0] = clones.networks[0];
@@ -399,7 +399,7 @@ contract LibRainDeployCloneMechanismBeaconProxyTest is Test {
     /// @return The release with them.
     function externalWithExtendedNetworks(EncodableDeploySuite memory suiteEncoded, ChainDeploy[] memory extended)
         external
-        pure
+        view
         returns (EncodableDeploySuite memory)
     {
         DeploySuite memory suite = suiteEncoded.lazy();

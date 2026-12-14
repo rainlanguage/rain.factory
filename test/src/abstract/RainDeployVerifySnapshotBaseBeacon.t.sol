@@ -54,7 +54,7 @@ contract RainDeployVerifySnapshotBaseBeaconTest is RainDeployVerifySnapshotBase 
         );
     }
 
-    function releasedSuites() internal pure returns (DeploySuite[] memory) {
+    function releasedSuites() internal view returns (DeploySuite[] memory) {
         DeploySuite[] memory released = new DeploySuite[](3);
         released[0] = implementation("implementation@0_0_1");
         address implementationAddress = released[0].storedDeployedAddress;

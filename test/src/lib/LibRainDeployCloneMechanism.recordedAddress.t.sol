@@ -35,19 +35,19 @@ contract LibRainDeployCloneMechanismRecordedAddressTest is Test {
     }
 
     /// The per-network clone release recording Arbitrum One alone, on Arbitrum One and Polygon.
-    function arbitrumOnlyRelease() internal pure returns (DeploySuite memory) {
+    function arbitrumOnlyRelease() internal view returns (DeploySuite memory) {
         DeploySuite memory suite = onlyFirstRecordedNetwork(perNetworkCloneReleased()[0]);
         suite.networks = perNetworkCloneNetworks();
         return suite;
     }
 
     /// `suite` as a per-network beacon proxy over the same payload.
-    function asPerNetworkBeaconProxy(DeploySuite memory suite) internal pure returns (DeploySuite memory) {
+    function asPerNetworkBeaconProxy(DeploySuite memory suite) internal view returns (DeploySuite memory) {
         suite.mechanismData = LibLazyBytes.inlined(abi.encode(BEACON_PROXY_PER_NETWORK_MECHANISM, LibRainDeployCloneMechanism.payload(suite)));
         return suite;
     }
 
-    function testPerNetworkSuiteRecordsItsEntryAddress() external pure {
+    function testPerNetworkSuiteRecordsItsEntryAddress() external view {
         DeploySuite[2] memory suites = [arbitrumOnlyRelease(), asPerNetworkBeaconProxy(arbitrumOnlyRelease())];
         for (uint256 i = 0; i < suites.length; i++) {
             (bool recorded, address recordedAt) = LibRainDeployCloneMechanism.recordedAddress(
@@ -59,7 +59,7 @@ contract LibRainDeployCloneMechanismRecordedAddressTest is Test {
     }
 
     /// A chain with no entry is answered unrecorded at zero rather than refused.
-    function testPerNetworkSuiteRecordsNothingOnAChainWithNoEntry(uint256 chainId) external pure {
+    function testPerNetworkSuiteRecordsNothingOnAChainWithNoEntry(uint256 chainId) external view {
         vm.assume(chainId != PER_NETWORK_CLONE_ARBITRUM_ONE_CHAIN_ID);
         DeploySuite[2] memory suites = [arbitrumOnlyRelease(), asPerNetworkBeaconProxy(arbitrumOnlyRelease())];
         for (uint256 i = 0; i < suites.length; i++) {
@@ -70,7 +70,7 @@ contract LibRainDeployCloneMechanismRecordedAddressTest is Test {
         }
     }
 
-    function testOneAddressSuiteRecordsItsStoredAddressOnEveryChain(uint256 chainId) external pure {
+    function testOneAddressSuiteRecordsItsStoredAddressOnEveryChain(uint256 chainId) external view {
         DeploySuite memory suite = exampleCloneReleased()[0];
         assertNotEq(suite.storedDeployedAddress, address(0));
         (bool recorded, address recordedAt) =

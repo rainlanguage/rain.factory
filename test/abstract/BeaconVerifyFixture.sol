@@ -120,7 +120,7 @@ abstract contract BeaconVerifyFixture is RainDeployVerifyBase {
     }
 
     /// @return The `beacon@0_0_1` creation code: a beacon at the implementation suite, owned by `OWNER`.
-    function beaconCreationCode() internal pure returns (bytes memory) {
+    function beaconCreationCode() internal view returns (bytes memory) {
         return LibBeaconTest.beaconSuite(
                 "beacon@0_0_1", LibRainDeploy.zoltuAddress(type(MockDeployableV2).creationCode), OWNER
             ).creationCode.get();

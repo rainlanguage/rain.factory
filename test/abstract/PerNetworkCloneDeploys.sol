@@ -115,7 +115,7 @@ function perNetworkCloneRelease() pure returns (CloneDeploy memory) {
 /// A per-network release with only its first recorded network.
 /// @param release The release.
 /// @return The release, recording its first network alone.
-function onlyFirstRecordedNetwork(DeploySuite memory release) pure returns (DeploySuite memory) {
+function onlyFirstRecordedNetwork(DeploySuite memory release) view returns (DeploySuite memory) {
     CloneNetworks memory clones = abi.decode(LibRainDeployCloneMechanism.payload(release), (CloneNetworks));
     ChainDeploy memory first = clones.networks[0];
     clones.networks = new ChainDeploy[](1);
@@ -171,7 +171,7 @@ function etchPerNetworkCloneRelease(
 /// A release recording its first network alone, as the one suite to check.
 /// @param release The release.
 /// @return The suites.
-function onlyFirstRecordedNetworkSuites(DeploySuite memory release) pure returns (DeploySuite[] memory) {
+function onlyFirstRecordedNetworkSuites(DeploySuite memory release) view returns (DeploySuite[] memory) {
     DeploySuite[] memory suites = new DeploySuite[](1);
     suites[0] = onlyFirstRecordedNetwork(release);
     return suites;
