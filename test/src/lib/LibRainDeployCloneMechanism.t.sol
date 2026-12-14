@@ -395,6 +395,7 @@ contract LibRainDeployCloneMechanismTest is Test {
         CloneParams memory shifted = LibRainDeployCloneMechanism.cloneParams(suite);
         shifted.salt ^= bytes32(uint256(1));
         address elsewhere = LibRainDeployClone.cloneDeployedAddress(shifted);
+        vm.etch(exampleCloneFactory(), type(MockSaltShiftingCloneFactory).runtimeCode);
         vm.expectRevert(
             abi.encodeWithSelector(
                 CloneDerivationMismatch.selector, suite.suite, suite.storedDeployedAddress, elsewhere

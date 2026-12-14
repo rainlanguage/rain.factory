@@ -71,6 +71,13 @@ contract LibRainDeployCloneSnapshotBeaconProxyTest is Test, RainDeploySuitesBase
 
     /// @param path The record.
     /// @return The mechanism it was cut with.
+    /// The released library block of the one record at `path` over `suite`.
+    function releasedBlock(string memory path, DeploySuite memory suite) internal view returns (string memory) {
+        string[] memory paths = new string[](1);
+        paths[0] = path;
+        return LibRainDeploySnapshot.releasedLibraryBlock(vm, "LibReleased", "Record", paths, suite, declaration());
+    }
+
     function externalRecordedMechanism(string memory path) external view returns (bytes32) {
         return LibRainDeployCloneSnapshot.recordedMechanismTag(
             vm, path, LibRainDeploySnapshot.recordLines(vm, path, vm.readFile(path))
@@ -320,7 +327,10 @@ contract LibRainDeployCloneSnapshotBeaconProxyTest is Test, RainDeploySuitesBase
 
         string memory entry = LibRainDeploySnapshot.releasedSuiteEntry(vm, 0, path, suite, declaration());
         assertTrue(vm.contains(entry, "storedDeployedAddress: BeaconProxyRecord_0_0_1_DEPLOYED_ADDRESS,\n"));
-        assertTrue(vm.contains(entry, "mechanismData: BeaconProxyRecord_0_0_1_MECHANISM_DATA,\n"));
+        assertTrue(vm.contains(entry, "mechanismData: LazyBytes(mechanismData, 0),\n"));
+        assertTrue(
+            vm.contains(releasedBlock(path, suite), "if (i == 0) return BeaconProxyRecord_0_0_1_MECHANISM_DATA;\n")
+        );
         assertTrue(vm.contains(entry, string.concat("artifactPath: \"", BEACON_PROXY_ARTIFACT_PATH, "\"")));
         //forge-lint: disable-next-line(unsafe-cheatcode)
         vm.removeDir(string.concat(ROOT, "/0_0_1"), true);
@@ -371,7 +381,10 @@ contract LibRainDeployCloneSnapshotBeaconProxyTest is Test, RainDeploySuitesBase
 
         string memory entry = LibRainDeploySnapshot.releasedSuiteEntry(vm, 0, path, suite, declaration());
         assertTrue(vm.contains(entry, "storedDeployedAddress: address(0),\n"));
-        assertTrue(vm.contains(entry, "mechanismData: BeaconProxyRecord_0_0_2_MECHANISM_DATA,\n"));
+        assertTrue(vm.contains(entry, "mechanismData: LazyBytes(mechanismData, 0),\n"));
+        assertTrue(
+            vm.contains(releasedBlock(path, suite), "if (i == 0) return BeaconProxyRecord_0_0_2_MECHANISM_DATA;\n")
+        );
         //forge-lint: disable-next-line(unsafe-cheatcode)
         vm.removeDir(string.concat(ROOT, "/0_0_2"), true);
     }

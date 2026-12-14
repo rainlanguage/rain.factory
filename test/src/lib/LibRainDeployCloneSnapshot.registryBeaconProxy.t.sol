@@ -60,6 +60,13 @@ contract LibRainDeployCloneSnapshotRegistryBeaconProxyTest is Test, RainDeploySu
     string constant MARKER_BLOCK = "\n/// @dev Marks a registry beacon proxy record: its factory call resolves its\n"
         "/// beacon from a config registry.\nbool constant REGISTRY_BEACON_PROXY = true;\n";
 
+    /// The released library block of the one record at `path` over `suite`.
+    function releasedBlock(string memory path, DeploySuite memory suite) internal view returns (string memory) {
+        string[] memory paths = new string[](1);
+        paths[0] = path;
+        return LibRainDeploySnapshot.releasedLibraryBlock(vm, "LibReleased", "Record", paths, suite, declaration());
+    }
+
     function externalRecordedMechanism(string memory path) external view returns (bytes32) {
         return LibRainDeployCloneSnapshot.recordedMechanismTag(
             vm, path, LibRainDeploySnapshot.recordLines(vm, path, vm.readFile(path))
@@ -345,7 +352,12 @@ contract LibRainDeployCloneSnapshotRegistryBeaconProxyTest is Test, RainDeploySu
 
         string memory entry = LibRainDeploySnapshot.releasedSuiteEntry(vm, 0, path, suite, declaration());
         assertTrue(vm.contains(entry, "storedDeployedAddress: RegistryBeaconProxyRecord_0_0_1_DEPLOYED_ADDRESS,\n"));
-        assertTrue(vm.contains(entry, "mechanismData: RegistryBeaconProxyRecord_0_0_1_MECHANISM_DATA,\n"));
+        assertTrue(vm.contains(entry, "mechanismData: LazyBytes(mechanismData, 0),\n"));
+        assertTrue(
+            vm.contains(
+                releasedBlock(path, suite), "if (i == 0) return RegistryBeaconProxyRecord_0_0_1_MECHANISM_DATA;\n"
+            )
+        );
         assertTrue(vm.contains(entry, string.concat("artifactPath: \"", REGISTRY_BEACON_PROXY_ARTIFACT_PATH, "\"")));
         //forge-lint: disable-next-line(unsafe-cheatcode)
         vm.removeDir(string.concat(ROOT, "/0_0_1"), true);

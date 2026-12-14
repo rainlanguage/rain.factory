@@ -557,6 +557,7 @@ contract RainDeployVerifyChainBeaconTest is BeaconVerifyFixture, RainDeployVerif
         NetworkDependency[] memory dependencies = other.dependencies.get();
         dependencies[0].dependency.codeHash = keccak256(hex"03");
         other.dependencies = LibLazyBytes.inlined(dependencies);
+        vm.etch(dependencies[0].dependency.deployedAddress, hex"03");
         vm.expectCall(
             LibRainDeploy.ZOLTU_FACTORY, type(MockDeployableV2).creationCode, uint64(supportedNetworks().length + 1)
         );
