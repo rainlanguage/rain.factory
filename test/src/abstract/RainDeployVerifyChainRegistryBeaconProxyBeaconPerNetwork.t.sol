@@ -2,6 +2,8 @@
 // SPDX-FileCopyrightText: Copyright (c) 2020 Rain Open Source Software Ltd
 pragma solidity =0.8.25;
 
+import {EncodableDeploySuite, LibEncodableDeploySuite} from "../../lib/LibEncodableDeploySuite.sol";
+
 import {UpgradeableBeacon} from "@openzeppelin-contracts-5.7.0/proxy/beacon/UpgradeableBeacon.sol";
 import {
     DeployDeclaration,
@@ -103,8 +105,8 @@ contract RainDeployVerifyChainRegistryBeaconProxyBeaconPerNetworkTest is RainDep
         );
     }
 
-    function externalProxySuite(RegistryBeaconProxyParams memory params) external returns (DeploySuite memory) {
-        return proxySuite(params);
+    function externalProxySuite(RegistryBeaconProxyParams memory params) external returns (EncodableDeploySuite memory) {
+        return LibEncodableDeploySuite.encodable(proxySuite(params));
     }
 
     /// Selects `network`'s chain id and binds the name to `beacon` there.
@@ -115,7 +117,8 @@ contract RainDeployVerifyChainRegistryBeaconProxyBeaconPerNetworkTest is RainDep
     }
 
     /// Broadcasts `suite` to `network` alone on local forks.
-    function externalCheckOnLocalForks(DeploySuite memory suite, string memory network) external {
+    function externalCheckOnLocalForks(EncodableDeploySuite memory suiteEncoded, string memory network) external {
+        DeploySuite memory suite = suiteEncoded.lazy();
         string[] memory target = new string[](1);
         target[0] = network;
         suite.networks = target;

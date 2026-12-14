@@ -28,9 +28,9 @@ function upgradedCloneImplementation() pure returns (address) {
 function upgradedCloneDependencies() pure returns (DeployDependency[] memory) {
     DeployDependency[] memory dependencies = new DeployDependency[](2);
     dependencies[0] =
-        DeployDependency({deployedAddress: upgradedCloneFactory(), runtimeCode: type(MockCloneFactory).runtimeCode});
+        DeployDependency({deployedAddress: upgradedCloneFactory(), codeHash: keccak256(type(MockCloneFactory).runtimeCode)});
     dependencies[1] = DeployDependency({
-        deployedAddress: upgradedCloneImplementation(), runtimeCode: type(MockCloneableV2).runtimeCode
+        deployedAddress: upgradedCloneImplementation(), codeHash: keccak256(type(MockCloneableV2).runtimeCode)
     });
     return dependencies;
 }

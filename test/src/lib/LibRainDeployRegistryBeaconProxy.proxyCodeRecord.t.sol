@@ -2,6 +2,8 @@
 // SPDX-FileCopyrightText: Copyright (c) 2020 Rain Open Source Software Ltd
 pragma solidity =0.8.25;
 
+import {EncodableDeploySuite, LibEncodableDeploySuite} from "../../lib/LibEncodableDeploySuite.sol";
+
 import {Test} from "forge-std-1.17.0/src/Test.sol";
 import {DeploySuite} from "rain-deploy-0.1.60/src/abstract/RainDeploySuitesBase.sol";
 import {ConfigRegistry} from "rain-deploy-0.1.60/src/concrete/ConfigRegistry.sol";
@@ -84,15 +86,17 @@ contract LibRainDeployRegistryBeaconProxyProxyCodeRecordTest is Test {
         LibRainDeployRegistryBeaconProxy.checkProxyCode(params, runtimeCode);
     }
 
-    function externalSuite(RegistryBeaconProxyDeploy memory proxy) public pure returns (DeploySuite memory) {
-        return LibRainDeployCloneMechanism.registryBeaconProxySuite(proxy);
+    function externalSuite(RegistryBeaconProxyDeploy memory proxy) public pure returns (EncodableDeploySuite memory) {
+        return LibEncodableDeploySuite.encodable(LibRainDeployCloneMechanism.registryBeaconProxySuite(proxy));
     }
 
-    function externalExpectedBytecodeHash(DeploySuite memory suite, uint256 chainId) external pure returns (bytes32) {
+    function externalExpectedBytecodeHash(EncodableDeploySuite memory suiteEncoded, uint256 chainId) external pure returns (bytes32) {
+        DeploySuite memory suite = suiteEncoded.lazy();
         return LibRainDeployCloneMechanism.expectedBytecodeHash(suite, chainId);
     }
 
-    function externalDeployParams(DeploySuite memory suite, uint256 chainId, address expected) external {
+    function externalDeployParams(EncodableDeploySuite memory suiteEncoded, uint256 chainId, address expected) external {
+        DeploySuite memory suite = suiteEncoded.lazy();
         LibRainDeployCloneMechanism.deployParams(vm, suite, chainId, expected);
     }
 
@@ -209,7 +213,8 @@ contract LibRainDeployRegistryBeaconProxyProxyCodeRecordTest is Test {
         return suite;
     }
 
-    function externalCheckDependencies(DeploySuite memory suite, uint256 chainId) external pure {
+    function externalCheckDependencies(EncodableDeploySuite memory suiteEncoded, uint256 chainId) external pure {
+        DeploySuite memory suite = suiteEncoded.lazy();
         LibRainDeployCloneOnChainChecks.checkDependencies(suite, networkOf(chainId), chainId);
     }
 

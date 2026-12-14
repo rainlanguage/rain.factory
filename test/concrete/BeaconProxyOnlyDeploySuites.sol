@@ -2,6 +2,8 @@
 // SPDX-FileCopyrightText: Copyright (c) 2020 Rain Open Source Software Ltd
 pragma solidity =0.8.25;
 
+import {EncodableDeploySuite, LibEncodableDeploySuite} from "../lib/LibEncodableDeploySuite.sol";
+
 import {DeployDeclaration, DeploySuite} from "rain-deploy-0.1.60/src/abstract/RainDeploySuitesBase.sol";
 import {LibRainDeployDeclaration} from "rain-deploy-0.1.60/src/lib/LibRainDeployDeclaration.sol";
 import {LibRainDeployZoltuMechanism} from "rain-deploy-0.1.60/src/lib/LibRainDeployZoltuMechanism.sol";
@@ -36,9 +38,11 @@ contract BeaconProxyOnlyDeploySuites is ExternalDeploySuites {
 
     /// @param index The beacon proxy's index in the list.
     /// @return Its suite, derived on its own over the declaration's networks.
-    function externalBeaconProxyDeploySuite(uint256 index) external view returns (DeploySuite memory) {
-        return LibRainDeployCloneMechanism.beaconProxySuite(
-            beaconProxyDeploys()[index], LibCloneReleases.chainIds(declaration())
+    function externalBeaconProxyDeploySuite(uint256 index) external view returns (EncodableDeploySuite memory) {
+        return LibEncodableDeploySuite.encodable(
+            LibRainDeployCloneMechanism.beaconProxySuite(
+                beaconProxyDeploys()[index], LibCloneReleases.chainIds(declaration())
+            )
         );
     }
 }

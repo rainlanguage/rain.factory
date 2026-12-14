@@ -2,6 +2,8 @@
 // SPDX-FileCopyrightText: Copyright (c) 2020 Rain Open Source Software Ltd
 pragma solidity =0.8.25;
 
+import {EncodableDeploySuite, LibEncodableDeploySuite} from "../../lib/LibEncodableDeploySuite.sol";
+
 import {Test} from "forge-std-1.17.0/src/Test.sol";
 import {UpgradeableBeacon} from "@openzeppelin-contracts-5.7.0/proxy/beacon/UpgradeableBeacon.sol";
 import {DeployDeclaration, DeploySuite} from "rain-deploy-0.1.60/src/abstract/RainDeploySuitesBase.sol";
@@ -28,7 +30,8 @@ import {MockCloneableV2} from "../../concrete/MockCloneableV2.sol";
 contract LibRainDeployCloneOnChainChecksRegistryBeaconProxyTest is Test {
     uint256 constant ARBITRUM_ONE_CHAIN_ID = 42161;
 
-    function checkOnChain(DeploySuite memory suite) external view {
+    function checkOnChain(EncodableDeploySuite memory suiteEncoded) external view {
+        DeploySuite memory suite = suiteEncoded.lazy();
         DeployDeclaration memory d;
         LibRainDeployCloneMechanism.extend(d);
         LibRainDeployCloneOnChainChecks.checkOnChain(
@@ -61,7 +64,8 @@ contract LibRainDeployCloneOnChainChecksRegistryBeaconProxyTest is Test {
         this.checkOnChain(suite);
     }
 
-    function checkOnChainOn(DeploySuite memory suite, uint256 chainId) external view {
+    function checkOnChainOn(EncodableDeploySuite memory suiteEncoded, uint256 chainId) external view {
+        DeploySuite memory suite = suiteEncoded.lazy();
         DeployDeclaration memory d;
         LibRainDeployCloneMechanism.extend(d);
         LibRainDeployCloneOnChainChecks.checkOnChain(

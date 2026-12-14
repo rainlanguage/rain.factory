@@ -2,6 +2,8 @@
 // SPDX-FileCopyrightText: Copyright (c) 2020 Rain Open Source Software Ltd
 pragma solidity =0.8.25;
 
+import {EncodableDeploySuite, LibEncodableDeploySuite} from "../../lib/LibEncodableDeploySuite.sol";
+
 import {DeploySuite, UnrecordedOnNetwork} from "rain-deploy-0.1.60/src/abstract/RainDeploySuitesBase.sol";
 import {ICloneableFactoryV4} from "../../../src/interface/deprecated/ICloneableFactoryV4.sol";
 import {RainDeployVerifyChain} from "rain-deploy-0.1.60/src/abstract/RainDeployVerifyChain.sol";
@@ -36,13 +38,15 @@ contract RainDeployVerifyChainClonePerNetworkUnrecordedTest is
 
     /// Broadcasts the first of `suites` to every declared network on local forks.
     /// @param suites The suites.
-    function externalCheckDeployedOnSupportedNetworks(DeploySuite[] memory suites) external {
+    function externalCheckDeployedOnSupportedNetworks(EncodableDeploySuite[] memory suitesEncoded) external {
+        DeploySuite[] memory suites = LibEncodableDeploySuite.lazy(suitesEncoded);
         this.externalBroadcastLocally(suites[0], declaration().networks);
     }
 
     /// Broadcasts the first of `suites` to its own networks on local forks.
     /// @param suites The suites.
-    function externalCheckOnLocalForks(DeploySuite[] memory suites) external {
+    function externalCheckOnLocalForks(EncodableDeploySuite[] memory suitesEncoded) external {
+        DeploySuite[] memory suites = LibEncodableDeploySuite.lazy(suitesEncoded);
         this.externalBroadcastLocally(suites[0], suites[0].networks);
     }
 

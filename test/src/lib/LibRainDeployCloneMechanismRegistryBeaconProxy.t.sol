@@ -2,6 +2,8 @@
 // SPDX-FileCopyrightText: Copyright (c) 2020 Rain Open Source Software Ltd
 pragma solidity =0.8.25;
 
+import {EncodableDeploySuite, LibEncodableDeploySuite} from "../../lib/LibEncodableDeploySuite.sol";
+
 import {ERC1967Utils} from "@openzeppelin-contracts-5.7.0/proxy/ERC1967/ERC1967Utils.sol";
 import {Test} from "forge-std-1.17.0/src/Test.sol";
 import {Vm} from "forge-std-1.17.0/src/Vm.sol";
@@ -83,12 +85,13 @@ contract LibRainDeployCloneMechanismRegistryBeaconProxyTest is Test {
         return suite;
     }
 
-    function externalWithExtendedNetworks(DeploySuite memory suite, ChainDeploy[] memory extended)
+    function externalWithExtendedNetworks(EncodableDeploySuite memory suiteEncoded, ChainDeploy[] memory extended)
         external
         pure
-        returns (DeploySuite memory)
+        returns (EncodableDeploySuite memory)
     {
-        return LibRainDeployCloneMechanism.appendExtendedNetworks(suite, extended);
+        DeploySuite memory suite = suiteEncoded.lazy();
+        return LibEncodableDeploySuite.encodable(LibRainDeployCloneMechanism.appendExtendedNetworks(suite, extended));
     }
 
     /// `proxy` with a coherent per-chain code record: at least one entry, distinct chain ids, each entry's non-empty
@@ -298,10 +301,10 @@ contract LibRainDeployCloneMechanismRegistryBeaconProxyTest is Test {
         );
         suite.networks = perNetworkCloneNetworks();
         suite.dependencies = LibNetworkDependencies.replacing(
-            suite.dependencies, DeployDependency({deployedAddress: params.factory, runtimeCode: hex"fe"})
+            suite.dependencies, DeployDependency({deployedAddress: params.factory, codeHash: keccak256(hex"fe")})
         );
         suite.dependencies = LibNetworkDependencies.replacing(
-            suite.dependencies, DeployDependency({deployedAddress: params.registry, runtimeCode: hex"fe"})
+            suite.dependencies, DeployDependency({deployedAddress: params.registry, codeHash: keccak256(hex"fe")})
         );
 
         vm.expectCall(params.factory, bytes(""), 0);
@@ -317,10 +320,10 @@ contract LibRainDeployCloneMechanismRegistryBeaconProxyTest is Test {
         RegistryBeaconProxyParams memory params = liveParams();
         DeploySuite memory suite = suiteOf(params);
         suite.dependencies = LibNetworkDependencies.replacing(
-            suite.dependencies, DeployDependency({deployedAddress: params.factory, runtimeCode: hex"fe"})
+            suite.dependencies, DeployDependency({deployedAddress: params.factory, codeHash: keccak256(hex"fe")})
         );
         suite.dependencies = LibNetworkDependencies.replacing(
-            suite.dependencies, DeployDependency({deployedAddress: params.registry, runtimeCode: hex"fe"})
+            suite.dependencies, DeployDependency({deployedAddress: params.registry, codeHash: keccak256(hex"fe")})
         );
 
         vm.chainId(137);

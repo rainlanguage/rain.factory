@@ -75,7 +75,7 @@ contract LibRainDeployRegistryBeaconProxyTest is Test {
         for (uint256 i = 0; i < dependencies.length; i++) {
             dependencies[i] = DeployDependency({
                 deployedAddress: params.beaconPerNetwork[i].implementation,
-                runtimeCode: type(MockCloneableV2).runtimeCode
+                codeHash: keccak256(type(MockCloneableV2).runtimeCode)
             });
         }
         return dependencies;

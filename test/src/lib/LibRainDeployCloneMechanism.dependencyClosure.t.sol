@@ -2,6 +2,8 @@
 // SPDX-FileCopyrightText: Copyright (c) 2020 Rain Open Source Software Ltd
 pragma solidity =0.8.25;
 
+import {EncodableDeploySuite, LibEncodableDeploySuite} from "../../lib/LibEncodableDeploySuite.sol";
+
 import {Test} from "forge-std-1.17.0/src/Test.sol";
 import {
     DependencyCycle,
@@ -49,16 +51,18 @@ contract LibRainDeployCloneMechanismDependencyClosureTest is Test {
 
     bytes32 constant SALT = bytes32(uint256(11));
 
-    function externalDeployLocally(DeploySuite memory suite, DeployDependency memory reached)
+    function externalDeployLocally(EncodableDeploySuite memory suiteEncoded, DeployDependency memory reached)
         external
         returns (address[] memory)
     {
+        DeploySuite memory suite = suiteEncoded.lazy();
         return LibRainDeployCloneMechanism.deployLocally(
             implementationReaching(reached), LibRainDeployDeclaration.emptyIndex(), vm, suite
         );
     }
 
-    function externalDeployLocallyOnChain(DeploySuite memory suite, DeployDependency memory reached) external {
+    function externalDeployLocallyOnChain(EncodableDeploySuite memory suiteEncoded, DeployDependency memory reached) external {
+        DeploySuite memory suite = suiteEncoded.lazy();
         LibRainDeployCloneMechanism.deployLocallyOnChain(
             LibLocalDeployContexts.onCurrentChain(
                 implementationReaching(reached), LibRainDeployDeclaration.emptyIndex(), vm
@@ -101,7 +105,7 @@ contract LibRainDeployCloneMechanismDependencyClosureTest is Test {
     function mockDeployable() internal pure returns (DeployDependency memory) {
         return DeployDependency({
             deployedAddress: LibRainDeploy.zoltuAddress(type(MockDeployable).creationCode),
-            runtimeCode: type(MockDeployable).runtimeCode
+            codeHash: keccak256(type(MockDeployable).runtimeCode)
         });
     }
 
@@ -140,7 +144,7 @@ contract LibRainDeployCloneMechanismDependencyClosureTest is Test {
     }
 
     function ownAt(address deployedAddress, bytes memory runtimeCode) internal pure returns (DeployDependency memory) {
-        return DeployDependency({deployedAddress: deployedAddress, runtimeCode: runtimeCode});
+        return DeployDependency({deployedAddress: deployedAddress, codeHash: keccak256(runtimeCode)});
     }
 
     function testOneDataCloneDeployLocallyEtchesItsDependenciesDependencies() external {
@@ -265,7 +269,7 @@ contract LibRainDeployCloneMechanismDependencyClosureTest is Test {
     function polygonOnly() internal pure returns (DeployDependency memory) {
         return DeployDependency({
             deployedAddress: LibRainDeploy.zoltuAddress(type(MockDeployableV2).creationCode),
-            runtimeCode: type(MockDeployableV2).runtimeCode
+            codeHash: keccak256(type(MockDeployableV2).runtimeCode)
         });
     }
 

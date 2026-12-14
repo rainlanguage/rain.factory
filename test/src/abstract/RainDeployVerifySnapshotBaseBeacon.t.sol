@@ -60,7 +60,7 @@ contract RainDeployVerifySnapshotBaseBeaconTest is RainDeployVerifySnapshotBase 
         released[1] = LibBeaconTest.beaconSuite("beacon@0_0_1", implementationAddress, OWNER);
         DeployDependency[] memory dependencies = new DeployDependency[](1);
         dependencies[0] =
-            DeployDependency({deployedAddress: implementationAddress, runtimeCode: type(MockDeployable).runtimeCode});
+            DeployDependency({deployedAddress: implementationAddress, codeHash: keccak256(type(MockDeployable).runtimeCode)});
         released[1].dependencies = LibRainDeploy.onNetworks(dependencies, LibRainDeploy.supportedNetworks());
         released[2] = LibBeaconTest.beaconSuite("deploy-key-beacon@0_0_1", implementationAddress, DEPLOY_KEY);
         released[2].dependencies = released[1].dependencies;

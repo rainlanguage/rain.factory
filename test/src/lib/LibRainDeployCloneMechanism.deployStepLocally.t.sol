@@ -2,6 +2,8 @@
 // SPDX-FileCopyrightText: Copyright (c) 2020 Rain Open Source Software Ltd
 pragma solidity =0.8.25;
 
+import {EncodableDeploySuite, LibEncodableDeploySuite} from "../../lib/LibEncodableDeploySuite.sol";
+
 import {ERC1967Utils} from "@openzeppelin-contracts-5.7.0/proxy/ERC1967/ERC1967Utils.sol";
 import {Test} from "forge-std-1.17.0/src/Test.sol";
 import {VmSafe} from "forge-std-1.17.0/src/Vm.sol";
@@ -64,7 +66,8 @@ contract LibRainDeployCloneMechanismDeployStepLocallyTest is Test {
         );
     }
 
-    function externalDeployStep(DeploySuite memory suite) external returns (address) {
+    function externalDeployStep(EncodableDeploySuite memory suiteEncoded) external returns (address) {
+        DeploySuite memory suite = suiteEncoded.lazy();
         DeployDeclaration memory d = declaration();
         DeployMechanismHandler memory h = handlerOf(d, suite);
         return
@@ -90,8 +93,8 @@ contract LibRainDeployCloneMechanismDeployStepLocallyTest is Test {
         sData = data;
         address factory = address(new TestCloneFactory());
         DeployDependency[] memory dependencies = new DeployDependency[](2);
-        dependencies[0] = DeployDependency({deployedAddress: factory, runtimeCode: factory.code});
-        dependencies[1] = DeployDependency({deployedAddress: implementation, runtimeCode: implementation.code});
+        dependencies[0] = DeployDependency({deployedAddress: factory, codeHash: keccak256(factory.code)});
+        dependencies[1] = DeployDependency({deployedAddress: implementation, codeHash: keccak256(implementation.code)});
         return CloneDeploy({
             suite: SUITE,
             factory: factory,

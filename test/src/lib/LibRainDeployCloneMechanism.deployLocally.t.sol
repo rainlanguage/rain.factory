@@ -2,6 +2,8 @@
 // SPDX-FileCopyrightText: Copyright (c) 2020 Rain Open Source Software Ltd
 pragma solidity =0.8.25;
 
+import {EncodableDeploySuite, LibEncodableDeploySuite} from "../../lib/LibEncodableDeploySuite.sol";
+
 import {Test} from "forge-std-1.17.0/src/Test.sol";
 import {
     DeployDeclaration,
@@ -24,7 +26,8 @@ import {LibExternalDeployments} from "../../lib/LibExternalDeployments.sol";
 /// @title LibRainDeployCloneMechanismDeployLocallyTest
 /// @notice `LibRainDeployCloneMechanism.deployLocally` of a per-network clone whose networks share an address.
 contract LibRainDeployCloneMechanismDeployLocallyTest is Test {
-    function externalDeployLocally(DeploySuite memory suite) external returns (address[] memory) {
+    function externalDeployLocally(EncodableDeploySuite memory suiteEncoded) external returns (address[] memory) {
+        DeploySuite memory suite = suiteEncoded.lazy();
         DeployDeclaration memory d;
         LibExternalDeployments.add(d, snapshotDeletingDependencies());
         return LibRainDeployCloneMechanism.deployLocally(d, LibRainDeployDeclaration.emptyIndex(), vm, suite);
@@ -34,11 +37,11 @@ contract LibRainDeployCloneMechanismDeployLocallyTest is Test {
         DeployDependency[] memory dependencies = new DeployDependency[](2);
         dependencies[0] = DeployDependency({
             deployedAddress: LibRainDeploy.zoltuAddress(type(MockCloneFactory).creationCode),
-            runtimeCode: type(MockCloneFactory).runtimeCode
+            codeHash: keccak256(type(MockCloneFactory).runtimeCode)
         });
         dependencies[1] = DeployDependency({
             deployedAddress: LibRainDeploy.zoltuAddress(type(MockSnapshotDeletingCloneable).creationCode),
-            runtimeCode: type(MockSnapshotDeletingCloneable).runtimeCode
+            codeHash: keccak256(type(MockSnapshotDeletingCloneable).runtimeCode)
         });
         return dependencies;
     }

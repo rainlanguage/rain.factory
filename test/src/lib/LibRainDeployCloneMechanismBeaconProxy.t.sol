@@ -129,10 +129,10 @@ contract LibRainDeployCloneMechanismBeaconProxyTest is Test {
 
     /// @param data The one init data for every network, set beside per-network init data.
     /// @return The declaration over `perNetworkCloneChainIds()`.
-    function externalPerNetworkSuiteWithData(bytes memory data) external returns (DeploySuite memory) {
+    function externalPerNetworkSuiteWithData(bytes memory data) external returns (EncodableDeploySuite memory) {
         BeaconProxyDeploy memory proxy = declaredBeaconProxy(true);
         proxy.data = data;
-        return declaredSuiteOf(proxy, perNetworkCloneChainIds());
+        return LibEncodableDeploySuite.encodable(declaredSuiteOf(proxy, perNetworkCloneChainIds()));
     }
 
     /// Runs a suite's step through the declaration on a local Arbitrum One fork, as this contract.
@@ -286,7 +286,7 @@ contract LibRainDeployCloneMechanismBeaconProxyTest is Test {
         suite.dependencies = LibNetworkDependencies.replacing(
             suite.dependencies,
             DeployDependency({
-                deployedAddress: factory, runtimeCode: type(MockStorageReadingBeaconProxyFactory).runtimeCode
+                deployedAddress: factory, codeHash: keccak256(type(MockStorageReadingBeaconProxyFactory).runtimeCode)
             })
         );
         vm.expectCall(factory, bytes(""), 0);
@@ -387,12 +387,13 @@ contract LibRainDeployCloneMechanismBeaconProxyTest is Test {
     /// @param suite The release.
     /// @param extended The networks declared for it.
     /// @return The release with them.
-    function externalWithExtendedNetworks(DeploySuite memory suite, ChainDeploy[] memory extended)
+    function externalWithExtendedNetworks(EncodableDeploySuite memory suiteEncoded, ChainDeploy[] memory extended)
         external
         pure
-        returns (DeploySuite memory)
+        returns (EncodableDeploySuite memory)
     {
-        return LibRainDeployCloneMechanism.appendExtendedNetworks(suite, extended);
+        DeploySuite memory suite = suiteEncoded.lazy();
+        return LibEncodableDeploySuite.encodable(LibRainDeployCloneMechanism.appendExtendedNetworks(suite, extended));
     }
 
     /// A per-network beacon proxy records, and is addressed by, each network's own beacon proxy.

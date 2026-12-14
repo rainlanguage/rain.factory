@@ -2,6 +2,8 @@
 // SPDX-FileCopyrightText: Copyright (c) 2020 Rain Open Source Software Ltd
 pragma solidity =0.8.25;
 
+import {EncodableDeploySuite, LibEncodableDeploySuite} from "../../lib/LibEncodableDeploySuite.sol";
+
 import {Test} from "forge-std-1.17.0/src/Test.sol";
 import {Vm} from "forge-std-1.17.0/src/Vm.sol";
 import {ICloneableFactoryV4} from "../../../src/interface/deprecated/ICloneableFactoryV4.sol";
@@ -213,9 +215,9 @@ contract LibRainDeployCloneMechanismTest is Test {
         MockCloneFactory factory = new MockCloneFactory();
         MockCloneable implementation = new MockCloneable();
         DeployDependency[] memory dependencies = new DeployDependency[](2);
-        dependencies[0] = DeployDependency({deployedAddress: address(factory), runtimeCode: address(factory).code});
+        dependencies[0] = DeployDependency({deployedAddress: address(factory), codeHash: keccak256(address(factory).code)});
         dependencies[1] =
-            DeployDependency({deployedAddress: address(implementation), runtimeCode: address(implementation).code});
+            DeployDependency({deployedAddress: address(implementation), codeHash: keccak256(address(implementation).code)});
         CloneDeploy memory clone = declaredClone("local-clone", address(factory), address(implementation), dependencies);
         DeploySuite memory declaredSuite = LibRainDeployCloneMechanism.cloneSuite(clone, new uint256[](0));
 
@@ -372,7 +374,7 @@ contract LibRainDeployCloneMechanismTest is Test {
         suite.dependencies = LibNetworkDependencies.replacing(
             suite.dependencies,
             DeployDependency({
-                deployedAddress: exampleCloneFactory(), runtimeCode: type(MockSaltShiftingCloneFactory).runtimeCode
+                deployedAddress: exampleCloneFactory(), codeHash: keccak256(type(MockSaltShiftingCloneFactory).runtimeCode)
             })
         );
         CloneParams memory shifted = LibRainDeployCloneMechanism.cloneParams(suite);
@@ -406,11 +408,11 @@ contract LibRainDeployCloneMechanismTest is Test {
     function externalPerNetworkCloneSuite(bytes memory data, uint256[] memory chainIds)
         external
         view
-        returns (DeploySuite memory)
+        returns (EncodableDeploySuite memory)
     {
         CloneDeploy memory clone = perNetworkClone("per-network", TEST_SALT);
         clone.data = data;
-        return LibRainDeployCloneMechanism.cloneSuite(clone, chainIds);
+        return LibEncodableDeploySuite.encodable(LibRainDeployCloneMechanism.cloneSuite(clone, chainIds));
     }
 
     /// The example one-data clone, with `initDataPerNetwork` set on it, as a declaration for
@@ -420,14 +422,14 @@ contract LibRainDeployCloneMechanismTest is Test {
     function externalOneDataCloneMarkedPerNetworkSuite(uint256[] memory chainIds)
         external
         view
-        returns (DeploySuite memory)
+        returns (EncodableDeploySuite memory)
     {
         CloneDeploy memory clone = declaredClone(
             "example", exampleCloneFactory(), exampleCloneImplementation(), exampleCloneDependencies()
         );
         clone.data = "";
         clone.initDataPerNetwork = true;
-        return LibRainDeployCloneMechanism.cloneSuite(clone, chainIds);
+        return LibEncodableDeploySuite.encodable(LibRainDeployCloneMechanism.cloneSuite(clone, chainIds));
     }
 
     /// The example per-network clone — Arbitrum One's admin, then Polygon's — as a suite on those networks.
@@ -543,7 +545,8 @@ contract LibRainDeployCloneMechanismTest is Test {
 
     /// @param suite The suite.
     /// @return The chain id each of the suite's addresses is for.
-    function externalAddressChainIds(DeploySuite memory suite) external pure returns (uint256[] memory) {
+    function externalAddressChainIds(EncodableDeploySuite memory suiteEncoded) external pure returns (uint256[] memory) {
+        DeploySuite memory suite = suiteEncoded.lazy();
         return LibRainDeployCloneMechanism.addressChainIds(suite);
     }
 
@@ -767,12 +770,13 @@ contract LibRainDeployCloneMechanismTest is Test {
     /// @param suite The release.
     /// @param extended The networks it was extended to.
     /// @return The release with them.
-    function externalWithExtendedNetworks(DeploySuite memory suite, ChainDeploy[] memory extended)
+    function externalWithExtendedNetworks(EncodableDeploySuite memory suiteEncoded, ChainDeploy[] memory extended)
         external
         pure
-        returns (DeploySuite memory)
+        returns (EncodableDeploySuite memory)
     {
-        return LibRainDeployCloneMechanism.appendExtendedNetworks(suite, extended);
+        DeploySuite memory suite = suiteEncoded.lazy();
+        return LibEncodableDeploySuite.encodable(LibRainDeployCloneMechanism.appendExtendedNetworks(suite, extended));
     }
 
     /// Polygon at the given init data, at the address it derives under the example clone at `TEST_SALT`.
@@ -981,12 +985,13 @@ contract LibRainDeployCloneMechanismTest is Test {
     /// @param suite The suite.
     /// @param data The payload it takes.
     /// @return The suite with that payload under its tag.
-    function externalWithPayload(DeploySuite memory suite, bytes memory data)
+    function externalWithPayload(EncodableDeploySuite memory suiteEncoded, bytes memory data)
         external
         pure
-        returns (DeploySuite memory)
+        returns (EncodableDeploySuite memory)
     {
-        return LibRainDeployCloneMechanism.withPayload(suite, data);
+        DeploySuite memory suite = suiteEncoded.lazy();
+        return LibEncodableDeploySuite.encodable(LibRainDeployCloneMechanism.withPayload(suite, data));
     }
 
     /// Replacing a suite's payload keeps its tag and every other field, its stored address among them.
@@ -1020,10 +1025,10 @@ contract LibRainDeployCloneMechanismTest is Test {
         sDeploy.addExternalDeployment(LibExternalDeployments.deployedNow(address(implementation)));
         sDeploy.addExternalDeployment(LibExternalDeployments.deployedNow(source));
         DeployDependency[] memory dependencies = new DeployDependency[](3);
-        dependencies[0] = DeployDependency({deployedAddress: factory, runtimeCode: factory.code});
+        dependencies[0] = DeployDependency({deployedAddress: factory, codeHash: keccak256(factory.code)});
         dependencies[1] =
-            DeployDependency({deployedAddress: address(implementation), runtimeCode: address(implementation).code});
-        dependencies[2] = DeployDependency({deployedAddress: source, runtimeCode: source.code});
+            DeployDependency({deployedAddress: address(implementation), codeHash: keccak256(address(implementation).code)});
+        dependencies[2] = DeployDependency({deployedAddress: source, codeHash: keccak256(source.code)});
         CloneDeploy memory clone = declaredClone("storage-clone", factory, address(implementation), dependencies);
         clone.data = abi.encode(source, use);
         DeploySuite memory suite = LibRainDeployCloneMechanism.cloneSuite(clone, new uint256[](0));

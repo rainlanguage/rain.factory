@@ -2,6 +2,8 @@
 // SPDX-FileCopyrightText: Copyright (c) 2020 Rain Open Source Software Ltd
 pragma solidity =0.8.25;
 
+import {EncodableDeploySuite, LibEncodableDeploySuite} from "../../lib/LibEncodableDeploySuite.sol";
+
 import {Test} from "forge-std-1.17.0/src/Test.sol";
 import {DeploySuite} from "rain-deploy-0.1.60/src/abstract/RainDeploySuitesBase.sol";
 import {LibRainDeploy, NetworkDependency} from "rain-deploy-0.1.60/src/lib/LibRainDeploy.sol";
@@ -18,7 +20,8 @@ import {perNetworkCloneNetworks} from "../../abstract/PerNetworkCloneDeploys.sol
 /// @title LibRainDeployCloneOnChainChecksCheckDependenciesTest
 /// @notice `checkDependencies` requires what a suite deploys on a network among that network's dependencies only.
 contract LibRainDeployCloneOnChainChecksCheckDependenciesTest is Test {
-    function externalCheckDependencies(DeploySuite memory suite, string memory network, uint256 chainId) external pure {
+    function externalCheckDependencies(EncodableDeploySuite memory suiteEncoded, string memory network, uint256 chainId) external pure {
+        DeploySuite memory suite = suiteEncoded.lazy();
         LibRainDeployCloneOnChainChecks.checkDependencies(suite, network, chainId);
     }
 

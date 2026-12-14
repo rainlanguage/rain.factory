@@ -2,6 +2,8 @@
 // SPDX-FileCopyrightText: Copyright (c) 2020 Rain Open Source Software Ltd
 pragma solidity =0.8.25;
 
+import {EncodableDeploySuite, LibEncodableDeploySuite} from "../../lib/LibEncodableDeploySuite.sol";
+
 import {Test} from "forge-std-1.17.0/src/Test.sol";
 import {LibRainDeploy} from "rain-deploy-0.1.60/src/lib/LibRainDeploy.sol";
 import {DeployDeclaration, DeploySuite} from "rain-deploy-0.1.60/src/abstract/RainDeploySuitesBase.sol";
@@ -19,7 +21,8 @@ import {LibBeaconTest} from "../../lib/LibBeaconTest.sol";
 /// @title LibRainDeployCloneOnChainChecksProbeBeaconTest
 /// @notice `probeBeacon` refuses a local deploy whose state cannot be reverted rather than leaving it in place.
 contract LibRainDeployCloneOnChainChecksProbeBeaconTest is Test {
-    function externalProbeBeacon(DeploySuite memory suite) external returns (BeaconProbe memory) {
+    function externalProbeBeacon(EncodableDeploySuite memory suiteEncoded) external returns (BeaconProbe memory) {
+        DeploySuite memory suite = suiteEncoded.lazy();
         DeployDeclaration memory d;
         LibRainDeployDeclaration.extend(d);
         LibRainDeployZoltuMechanism.extend(d);

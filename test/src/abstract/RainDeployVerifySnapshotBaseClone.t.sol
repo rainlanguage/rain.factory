@@ -2,6 +2,8 @@
 // SPDX-FileCopyrightText: Copyright (c) 2020 Rain Open Source Software Ltd
 pragma solidity =0.8.25;
 
+import {EncodableDeploySuite, LibEncodableDeploySuite} from "../../lib/LibEncodableDeploySuite.sol";
+
 import {DeployDeclaration, DeploySuite} from "rain-deploy-0.1.60/src/abstract/RainDeploySuitesBase.sol";
 import {
     FrozenSnapshotNotReleased,
@@ -21,7 +23,8 @@ import {
 contract RainDeployVerifySnapshotBaseCloneTest is ExampleCloneDeploys, RainDeployVerifySnapshotBase {
     /// @param paths The frozen record paths.
     /// @param released The released suites.
-    function externalCheckFrozenSnapshotsReleased(string[] memory paths, DeploySuite[] memory released) external view {
+    function externalCheckFrozenSnapshotsReleased(string[] memory paths, EncodableDeploySuite[] memory releasedEncoded) external view {
+        DeploySuite[] memory released = LibEncodableDeploySuite.lazy(releasedEncoded);
         checkFrozenSnapshotsReleased(declaration(), paths, released);
     }
 

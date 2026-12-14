@@ -35,11 +35,11 @@ contract RainDeployVerifyBaseBeaconPerNetworkCloneSeatedTest is BeaconVerifyFixt
         DeployDependency[] memory dependencies = new DeployDependency[](2);
         dependencies[0] = DeployDependency({
             deployedAddress: LibRainDeploy.zoltuAddress(type(MockCloneFactory).creationCode),
-            runtimeCode: type(MockCloneFactory).runtimeCode
+            codeHash: keccak256(type(MockCloneFactory).runtimeCode)
         });
         dependencies[1] = DeployDependency({
             deployedAddress: LibRainDeploy.zoltuAddress(type(MockChainRefusingCloneable).creationCode),
-            runtimeCode: type(MockChainRefusingCloneable).runtimeCode
+            codeHash: keccak256(type(MockChainRefusingCloneable).runtimeCode)
         });
         return dependencies;
     }

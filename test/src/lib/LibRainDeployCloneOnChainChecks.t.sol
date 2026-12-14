@@ -2,6 +2,8 @@
 // SPDX-FileCopyrightText: Copyright (c) 2020 Rain Open Source Software Ltd
 pragma solidity =0.8.25;
 
+import {EncodableDeploySuite, LibEncodableDeploySuite} from "../../lib/LibEncodableDeploySuite.sol";
+
 import {Test} from "forge-std-1.17.0/src/Test.sol";
 import {DeployDeclaration, DeploySuite} from "rain-deploy-0.1.60/src/abstract/RainDeploySuitesBase.sol";
 import {Prerequisite} from "rain-deploy-0.1.60/src/interface/IMigrationRegistryV5.sol";
@@ -75,7 +77,8 @@ contract LibRainDeployCloneOnChainChecksBroadcastSeatTest is Test {
         LibRainDeployCloneOnChainChecks.checkBroadcastSeat(declaration(initial0, last1), suite, 1, DEPLOYER);
     }
 
-    function checkRegistryBroadcastSeat(DeploySuite memory suite, address declaredOwner) external view {
+    function checkRegistryBroadcastSeat(EncodableDeploySuite memory suiteEncoded, address declaredOwner) external view {
+        DeploySuite memory suite = suiteEncoded.lazy();
         LibRainDeployCloneOnChainChecks.checkBroadcastSeat(
             declaration(declaredOwner, declaredOwner), suite, 42161, DEPLOYER
         );

@@ -2,6 +2,8 @@
 // SPDX-FileCopyrightText: Copyright (c) 2020 Rain Open Source Software Ltd
 pragma solidity =0.8.25;
 
+import {EncodableDeploySuite, LibEncodableDeploySuite} from "../../lib/LibEncodableDeploySuite.sol";
+
 import {UpgradeableBeacon} from "@openzeppelin-contracts-5.7.0/proxy/beacon/UpgradeableBeacon.sol";
 import {DeployDeclaration, DeploySuite} from "rain-deploy-0.1.60/src/abstract/RainDeploySuitesBase.sol";
 import {RainDeployVerifyChain} from "rain-deploy-0.1.60/src/abstract/RainDeployVerifyChain.sol";
@@ -515,10 +517,11 @@ contract RainDeployVerifyChainBeaconTest is BeaconVerifyFixture, RainDeployVerif
         this.externalBroadcastOn(arbitrum());
     }
 
-    function externalDeriveUnlessResolved(DeploySuite memory suite, SupportedNetwork[] memory networks)
+    function externalDeriveUnlessResolved(EncodableDeploySuite memory suiteEncoded, SupportedNetwork[] memory networks)
         external
         returns (DerivedDeploy memory)
     {
+        DeploySuite memory suite = suiteEncoded.lazy();
         DeployDeclaration memory d = declaration();
         LibRainDeployBeaconResolution.resolveBeacons(d, networks);
         suite.networks = LibRainDeploy.networkNames(networks);

@@ -35,7 +35,7 @@ contract ExampleCloneDeploy is ExampleCloneDeploys, ExternalDeployBroadcast {
 
     /// Declares `released` as further releases, and `beacons` as the clone layer's beacons, of every later
     /// `declaration()`.
-    function declareBeacons(DeploySuite[] memory released, ChainBeacon[] memory beacons) external {
+    function declareBeacons(EncodableDeploySuite[] memory released, ChainBeacon[] memory beacons) external {
         sReleased = abi.encode(released);
         sBeacons = abi.encode(beacons);
     }
@@ -49,7 +49,9 @@ contract ExampleCloneDeploy is ExampleCloneDeploys, ExternalDeployBroadcast {
         DeployDeclaration memory d = super.declaration();
         LibExternalDeployments.add(d, sExternalDeployments);
         if (sBeacons.length != 0) {
-            LibRainDeployDeclaration.addReleased(d, abi.decode(sReleased, (DeploySuite[])));
+            LibRainDeployDeclaration.addReleased(
+                d, LibEncodableDeploySuite.lazy(abi.decode(sReleased, (EncodableDeploySuite[])))
+            );
             LibRainDeployCloneMechanism.setBeacons(d, abi.decode(sBeacons, (ChainBeacon[])));
         }
         return d;

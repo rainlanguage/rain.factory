@@ -2,6 +2,8 @@
 // SPDX-FileCopyrightText: Copyright (c) 2020 Rain Open Source Software Ltd
 pragma solidity =0.8.25;
 
+import {EncodableDeploySuite, LibEncodableDeploySuite} from "../../lib/LibEncodableDeploySuite.sol";
+
 import {UpgradeableBeacon} from "@openzeppelin-contracts-5.7.0/proxy/beacon/UpgradeableBeacon.sol";
 import {DeploySuite} from "rain-deploy-0.1.60/src/abstract/RainDeploySuitesBase.sol";
 import {DeployDependency, LibRainDeploy} from "rain-deploy-0.1.60/src/lib/LibRainDeploy.sol";
@@ -72,7 +74,8 @@ contract RainDeployVerifyChainRegistryBeaconProxyTest is PerNetworkCloneBeaconVe
     }
 
     /// Broadcasts `suite` to Polygon alone on local forks.
-    function externalCheckOnLocalForks(DeploySuite memory suite) external {
+    function externalCheckOnLocalForks(EncodableDeploySuite memory suiteEncoded) external {
+        DeploySuite memory suite = suiteEncoded.lazy();
         string[] memory polygon = new string[](1);
         polygon[0] = LibRainDeploy.POLYGON;
         suite.networks = polygon;
@@ -80,7 +83,8 @@ contract RainDeployVerifyChainRegistryBeaconProxyTest is PerNetworkCloneBeaconVe
     }
 
     /// Broadcasts `suite` to every declared network on local forks.
-    function externalCheckOnEveryLocalFork(DeploySuite memory suite) external {
+    function externalCheckOnEveryLocalFork(EncodableDeploySuite memory suiteEncoded) external {
+        DeploySuite memory suite = suiteEncoded.lazy();
         suite.networks = declaration().networks;
         this.externalBroadcastLocally(suite, suite.networks);
     }

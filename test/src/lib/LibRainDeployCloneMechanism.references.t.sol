@@ -2,6 +2,8 @@
 // SPDX-FileCopyrightText: Copyright (c) 2020 Rain Open Source Software Ltd
 pragma solidity =0.8.25;
 
+import {EncodableDeploySuite, LibEncodableDeploySuite} from "../../lib/LibEncodableDeploySuite.sol";
+
 import {Test} from "forge-std-1.17.0/src/Test.sol";
 import {DeployDeclaration, DeploySuite} from "rain-deploy-0.1.60/src/abstract/RainDeploySuitesBase.sol";
 import {CloneNetworks, CloneParams, LibRainDeployClone} from "../../../src/lib/LibRainDeployClone.sol";
@@ -55,7 +57,8 @@ contract LibRainDeployCloneMechanismReferencesTest is Test {
         return d;
     }
 
-    function externalReferences(DeploySuite memory suite, uint256 chainId) external pure returns (uint256[] memory) {
+    function externalReferences(EncodableDeploySuite memory suiteEncoded, uint256 chainId) external pure returns (uint256[] memory) {
+        DeploySuite memory suite = suiteEncoded.lazy();
         return LibRainDeployCloneMechanism.references(noDeclaration(), suite, chainId);
     }
 

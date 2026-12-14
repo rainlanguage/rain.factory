@@ -198,8 +198,8 @@ library LibRegistryBeaconProxyTest {
     /// @return The dependencies.
     function dependenciesOf(RegistryBeaconProxyParams memory params) internal view returns (DeployDependency[] memory) {
         DeployDependency[] memory dependencies = new DeployDependency[](2 + params.beaconPerNetwork.length);
-        dependencies[0] = DeployDependency({deployedAddress: params.factory, runtimeCode: params.factory.code});
-        dependencies[1] = DeployDependency({deployedAddress: params.registry, runtimeCode: params.registry.code});
+        dependencies[0] = DeployDependency({deployedAddress: params.factory, codeHash: keccak256(params.factory.code)});
+        dependencies[1] = DeployDependency({deployedAddress: params.registry, codeHash: keccak256(params.registry.code)});
         uint256 count = 2;
         for (uint256 i = 0; i < params.beaconPerNetwork.length; i++) {
             address implementation = params.beaconPerNetwork[i].implementation;
@@ -209,7 +209,7 @@ library LibRegistryBeaconProxyTest {
             }
             if (!seen) {
                 dependencies[count++] =
-                    DeployDependency({deployedAddress: implementation, runtimeCode: implementation.code});
+                    DeployDependency({deployedAddress: implementation, codeHash: keccak256(implementation.code)});
             }
         }
         assembly ("memory-safe") {

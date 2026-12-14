@@ -2,6 +2,8 @@
 // SPDX-FileCopyrightText: Copyright (c) 2020 Rain Open Source Software Ltd
 pragma solidity =0.8.25;
 
+import {EncodableDeploySuite, LibEncodableDeploySuite} from "../../lib/LibEncodableDeploySuite.sol";
+
 import {LibRegistryBeaconProxyTest} from "../../lib/LibRegistryBeaconProxyTest.sol";
 import {Test} from "forge-std-1.17.0/src/Test.sol";
 import {DeployDeclaration, DeploySuite} from "rain-deploy-0.1.60/src/abstract/RainDeploySuitesBase.sol";
@@ -40,14 +42,16 @@ contract LibRainDeployCloneOnChainChecksCheckDeclarationDependenciesTest is Test
     address constant BEACON = address(0xBEAC);
     bytes constant PROXY_RUNTIME_CODE = hex"60006000fd";
 
-    function externalCheckDeclarationDependencies(DeploySuite memory suite) external pure {
+    function externalCheckDeclarationDependencies(EncodableDeploySuite memory suiteEncoded) external pure {
+        DeploySuite memory suite = suiteEncoded.lazy();
         DeployDeclaration memory d;
         d.released = new DeploySuite[](1);
         d.released[0] = suite;
         LibRainDeployCloneOnChainChecks.checkDeclarationDependencies(d);
     }
 
-    function externalCoversChain(DeploySuite memory suite, uint256 chainId) external pure returns (bool) {
+    function externalCoversChain(EncodableDeploySuite memory suiteEncoded, uint256 chainId) external pure returns (bool) {
+        DeploySuite memory suite = suiteEncoded.lazy();
         return LibRainDeployCloneOnChainChecks.coversChain(suite, chainId);
     }
 
@@ -135,7 +139,7 @@ contract LibRainDeployCloneOnChainChecksCheckDeclarationDependenciesTest is Test
     function registryDependencies() internal pure returns (DeployDependency[] memory) {
         DeployDependency[] memory dependencies = new DeployDependency[](3);
         dependencies[0] = exampleCloneDependencies()[0];
-        dependencies[1] = DeployDependency({deployedAddress: REGISTRY, runtimeCode: hex"00"});
+        dependencies[1] = DeployDependency({deployedAddress: REGISTRY, codeHash: keccak256(hex"00")});
         dependencies[2] = exampleCloneDependencies()[1];
         return dependencies;
     }
@@ -240,7 +244,7 @@ contract LibRainDeployCloneOnChainChecksCheckDeclarationDependenciesTest is Test
 
     function testRegistryBeaconProxyRefusesAFactoryMissingOnItsBeaconsNetwork() external {
         DeployDependency[] memory dependencies = registryDependencies();
-        dependencies[0] = DeployDependency({deployedAddress: address(0xFAC7), runtimeCode: hex"00"});
+        dependencies[0] = DeployDependency({deployedAddress: address(0xFAC7), codeHash: keccak256(hex"00")});
         vm.expectRevert(
             abi.encodeWithSelector(LibRainDeployClone.CloneDependencyUndeclared.selector, exampleCloneFactory())
         );

@@ -2,6 +2,8 @@
 // SPDX-FileCopyrightText: Copyright (c) 2020 Rain Open Source Software Ltd
 pragma solidity =0.8.25;
 
+import {EncodableDeploySuite, LibEncodableDeploySuite} from "../../lib/LibEncodableDeploySuite.sol";
+
 import {
     DeployDeclaration,
     DeployDependency,
@@ -48,9 +50,9 @@ contract LibRainDeployBeaconResolutionChainGatedPerNetworkCloneTest is BeaconVer
         CloneNetworks memory clones = chainGatedClones("");
         DeployDependency[] memory dependencies = new DeployDependency[](2);
         dependencies[0] =
-            DeployDependency({deployedAddress: clones.factory, runtimeCode: type(MockCloneFactory).runtimeCode});
+            DeployDependency({deployedAddress: clones.factory, codeHash: keccak256(type(MockCloneFactory).runtimeCode)});
         dependencies[1] = DeployDependency({
-            deployedAddress: clones.implementation, runtimeCode: type(MockChainGatedCloneable).runtimeCode
+            deployedAddress: clones.implementation, codeHash: keccak256(type(MockChainGatedCloneable).runtimeCode)
         });
         return dependencies;
     }
@@ -94,7 +96,8 @@ contract LibRainDeployBeaconResolutionChainGatedPerNetworkCloneTest is BeaconVer
         return LibRainDeployBeaconResolution.resolveBeacons(declaration(), networks).length;
     }
 
-    function externalDeriveDeployment(DeploySuite memory suite) external returns (DerivedDeploy memory) {
+    function externalDeriveDeployment(EncodableDeploySuite memory suiteEncoded) external returns (DerivedDeploy memory) {
+        DeploySuite memory suite = suiteEncoded.lazy();
         return
             LibRainDeployBeaconResolution.deriveDeployment(declaration(), LibRainDeployDeclaration.emptyIndex(), suite);
     }

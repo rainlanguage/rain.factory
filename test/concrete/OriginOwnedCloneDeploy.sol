@@ -23,9 +23,9 @@ function originOwnedCloneSetup() pure returns (address, address, DeployDependenc
     address factory = LibRainDeploy.zoltuAddress(type(MockCloneFactory).creationCode);
     address implementation = LibRainDeploy.zoltuAddress(type(MockOriginOwnedCloneable).creationCode);
     DeployDependency[] memory dependencies = new DeployDependency[](2);
-    dependencies[0] = DeployDependency({deployedAddress: factory, runtimeCode: type(MockCloneFactory).runtimeCode});
+    dependencies[0] = DeployDependency({deployedAddress: factory, codeHash: keccak256(type(MockCloneFactory).runtimeCode)});
     dependencies[1] =
-        DeployDependency({deployedAddress: implementation, runtimeCode: type(MockOriginOwnedCloneable).runtimeCode});
+        DeployDependency({deployedAddress: implementation, codeHash: keccak256(type(MockOriginOwnedCloneable).runtimeCode)});
     return (factory, implementation, dependencies);
 }
 

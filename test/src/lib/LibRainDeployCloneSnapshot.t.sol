@@ -2,6 +2,8 @@
 // SPDX-FileCopyrightText: Copyright (c) 2020 Rain Open Source Software Ltd
 pragma solidity =0.8.25;
 
+import {EncodableDeploySuite, LibEncodableDeploySuite} from "../../lib/LibEncodableDeploySuite.sol";
+
 import {Test} from "forge-std-1.17.0/src/Test.sol";
 import {
     DeployDeclaration,
@@ -371,7 +373,8 @@ contract LibRainDeployCloneSnapshotTest is Test, RainDeploySuitesBase {
     string constant UNREVERTABLE_DEPLOY_ROOT = "fixture-lib/snapshot-clone/unrevertable-deploy";
     string constant NO_MECHANISM_DATA_ROOT = "fixture-lib/snapshot-clone/no-mechanism-data";
 
-    function externalWriteSuiteSnapshot(string memory root, DeploySuite memory suite) external returns (string memory) {
+    function externalWriteSuiteSnapshot(string memory root, EncodableDeploySuite memory suiteEncoded) external returns (string memory) {
+        DeploySuite memory suite = suiteEncoded.lazy();
         return LibRainDeployCloneSnapshot.writeSuiteSnapshot(
             declaration(),
             LibRainDeployDeclaration.emptyIndex(),
@@ -407,7 +410,7 @@ contract LibRainDeployCloneSnapshotTest is Test, RainDeploySuitesBase {
     function snapshotDeletingImplementation() internal pure returns (DeployDependency memory) {
         return DeployDependency({
             deployedAddress: LibRainDeploy.zoltuAddress(type(MockSnapshotDeletingCloneable).creationCode),
-            runtimeCode: type(MockSnapshotDeletingCloneable).runtimeCode
+            codeHash: keccak256(type(MockSnapshotDeletingCloneable).runtimeCode)
         });
     }
 
@@ -422,7 +425,7 @@ contract LibRainDeployCloneSnapshotTest is Test, RainDeploySuitesBase {
         clones.networks[0] = ChainDeploy({chainId: 42161, data: hex"01", deployedAddress: address(0)});
         DeployDependency[] memory dependencies = new DeployDependency[](2);
         dependencies[0] =
-            DeployDependency({deployedAddress: clones.factory, runtimeCode: type(MockCloneFactory).runtimeCode});
+            DeployDependency({deployedAddress: clones.factory, codeHash: keccak256(type(MockCloneFactory).runtimeCode)});
         dependencies[1] = snapshotDeletingImplementation();
         string[] memory networks = new string[](1);
         networks[0] = LibRainDeploy.ARBITRUM_ONE;

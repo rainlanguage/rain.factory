@@ -2,6 +2,8 @@
 // SPDX-FileCopyrightText: Copyright (c) 2020 Rain Open Source Software Ltd
 pragma solidity =0.8.25;
 
+import {EncodableDeploySuite, LibEncodableDeploySuite} from "../../lib/LibEncodableDeploySuite.sol";
+
 import {
     BEACON_PROXY_PER_NETWORK_MECHANISM,
     LibRainDeployCloneMechanism
@@ -89,7 +91,8 @@ contract RainDeployVerifyChainBeaconProxyTest is PerNetworkCloneBeaconVerifyChai
 
     /// Broadcasts `suite` on local forks to Polygon alone unless `sRequiredEverywhere` is set.
     /// @param suite The suite.
-    function externalCheckOnLocalForks(DeploySuite memory suite) external {
+    function externalCheckOnLocalForks(EncodableDeploySuite memory suiteEncoded) external {
+        DeploySuite memory suite = suiteEncoded.lazy();
         if (sRequiredEverywhere) {
             suite.networks = perNetworkCloneNetworks();
         } else {

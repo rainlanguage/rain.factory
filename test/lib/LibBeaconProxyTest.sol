@@ -37,8 +37,8 @@ library LibBeaconProxyTest {
         bytes memory runtimeCode
     ) internal view returns (BeaconProxyDeploy memory) {
         DeployDependency[] memory dependencies = new DeployDependency[](2);
-        dependencies[0] = DeployDependency({deployedAddress: factory, runtimeCode: factory.code});
-        dependencies[1] = DeployDependency({deployedAddress: beacon, runtimeCode: beacon.code});
+        dependencies[0] = DeployDependency({deployedAddress: factory, codeHash: keccak256(factory.code)});
+        dependencies[1] = DeployDependency({deployedAddress: beacon, codeHash: keccak256(beacon.code)});
         return BeaconProxyDeploy({
             suite: suite,
             factory: factory,
@@ -77,10 +77,10 @@ library LibBeaconProxyTest {
     function example(bytes32 salt) internal pure returns (BeaconProxyDeploy memory) {
         DeployDependency[] memory dependencies = new DeployDependency[](2);
         dependencies[0] = DeployDependency({
-            deployedAddress: exampleFactory(), runtimeCode: type(MockBeaconProxyFactory).runtimeCode
+            deployedAddress: exampleFactory(), codeHash: keccak256(type(MockBeaconProxyFactory).runtimeCode)
         });
         dependencies[1] =
-            DeployDependency({deployedAddress: exampleBeacon(), runtimeCode: type(UpgradeableBeacon).runtimeCode});
+            DeployDependency({deployedAddress: exampleBeacon(), codeHash: keccak256(type(UpgradeableBeacon).runtimeCode)});
         return BeaconProxyDeploy({
             suite: "example-beacon-proxy",
             factory: exampleFactory(),

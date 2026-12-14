@@ -2,6 +2,8 @@
 // SPDX-FileCopyrightText: Copyright (c) 2020 Rain Open Source Software Ltd
 pragma solidity =0.8.25;
 
+import {EncodableDeploySuite, LibEncodableDeploySuite} from "../../lib/LibEncodableDeploySuite.sol";
+
 import {Test} from "forge-std-1.17.0/src/Test.sol";
 import {DeployDeclaration, DeploySuite} from "rain-deploy-0.1.60/src/abstract/RainDeploySuitesBase.sol";
 import {DeployDependency, LibRainDeploy} from "rain-deploy-0.1.60/src/lib/LibRainDeploy.sol";
@@ -26,12 +28,14 @@ contract LibRainDeployCloneMechanismConfigRegistryReadTest is Test {
     /// The block at which `ConfigRegistry` first has its code on Arbitrum One.
     uint256 constant CONFIG_REGISTRY_ARBITRUM_ONE_DEPLOY_BLOCK = 519115682;
 
-    function externalDeployLocally(DeploySuite memory suite) external returns (address[] memory) {
+    function externalDeployLocally(EncodableDeploySuite memory suiteEncoded) external returns (address[] memory) {
+        DeploySuite memory suite = suiteEncoded.lazy();
         return
             LibRainDeployCloneMechanism.deployLocally(declaration(), LibRainDeployDeclaration.emptyIndex(), vm, suite);
     }
 
-    function externalDeployLocallyOnChain(DeploySuite memory suite) external {
+    function externalDeployLocallyOnChain(EncodableDeploySuite memory suiteEncoded) external {
+        DeploySuite memory suite = suiteEncoded.lazy();
         LibRainDeployCloneMechanism.deployLocallyOnChain(
             LibLocalDeployContexts.onCurrentChain(declaration(), LibRainDeployDeclaration.emptyIndex(), vm), suite
         );
@@ -48,13 +52,13 @@ contract LibRainDeployCloneMechanismConfigRegistryReadTest is Test {
         DeployDependency[] memory dependencies = new DeployDependency[](3);
         dependencies[0] = DeployDependency({
             deployedAddress: LibRainDeploy.zoltuAddress(type(MockCloneFactory).creationCode),
-            runtimeCode: type(MockCloneFactory).runtimeCode
+            codeHash: keccak256(type(MockCloneFactory).runtimeCode)
         });
         dependencies[1] = DeployDependency({
             deployedAddress: LibRainDeploy.zoltuAddress(type(MockRegistryReadingCloneable).creationCode),
-            runtimeCode: type(MockRegistryReadingCloneable).runtimeCode
+            codeHash: keccak256(type(MockRegistryReadingCloneable).runtimeCode)
         });
-        dependencies[2] = DeployDependency({deployedAddress: REGISTRY, runtimeCode: CONFIG_REGISTRY_RUNTIME_CODE});
+        dependencies[2] = DeployDependency({deployedAddress: REGISTRY, codeHash: keccak256(CONFIG_REGISTRY_RUNTIME_CODE)});
         return dependencies;
     }
 
