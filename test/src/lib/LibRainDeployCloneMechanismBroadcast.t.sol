@@ -509,7 +509,7 @@ contract LibRainDeployCloneMechanismBroadcastTest is ZoltuDeployOrAdopt {
 
         CloneParams memory clone = localClone(factory, implementation);
         DeployDependency[] memory dependencies = exampleCloneDependencies();
-        dependencies[0].runtimeCode = type(MockCloneable).runtimeCode;
+        dependencies[0].codeHash = keccak256(type(MockCloneable).runtimeCode);
         DeploySuite memory suite = cloneSuite(
             clone,
             LibRainDeployClone.cloneDeployedAddress(clone),

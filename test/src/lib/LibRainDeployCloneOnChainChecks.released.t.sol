@@ -43,11 +43,11 @@ contract LibRainDeployCloneOnChainChecksReleasedTest is Test {
 
     function testReleasedTakesNoNetworkTheReleaseDoesNotDeclare() external {
         DeployDeclaration memory d = declaration("released-undeclared-network");
-        bytes memory releasedData = d.released[0].mechanismData;
+        bytes memory releasedData = d.released[0].mechanismData.get();
         DeploySuite memory copy = LibRainDeployCloneOnChainChecks.released(d, KEY);
         assertEq(copy.mechanismData.get(), releasedData);
         assertEq(networksOf(copy).length, 1);
-        assertEq(d.released[0].mechanismData, releasedData);
+        assertEq(d.released[0].mechanismData.get(), releasedData);
     }
 
     /// Records Polygon as an extended network of the release, at init data its declared clone does not use.
