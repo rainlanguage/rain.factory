@@ -26,7 +26,7 @@ import {LibExternalDeployments} from "../lib/LibExternalDeployments.sol";
 import {
     BYTECODE_HASH as EXAMPLE_CLONE_BYTECODE_HASH,
     CREATION_CODE as EXAMPLE_CLONE_CREATION_CODE,
-    DEPENDENCIES as EXAMPLE_CLONE_DEPENDENCIES,
+    DEPENDENCY_HASHES as EXAMPLE_CLONE_DEPENDENCIES,
     DEPLOYED_ADDRESS as EXAMPLE_CLONE_DEPLOYED_ADDRESS,
     MECHANISM_DATA as EXAMPLE_CLONE_MECHANISM_DATA,
     RUNTIME_CODE as EXAMPLE_CLONE_RUNTIME_CODE
@@ -160,7 +160,7 @@ function exampleCloneReleasedRuntimeCode(uint256 i) pure returns (bytes memory) 
 }
 
 function exampleCloneReleasedDependencies(uint256 i) pure returns (NetworkDependency[] memory) {
-    if (i == 0) return LibRainDeploy.decodedDependencies(EXAMPLE_CLONE_DEPENDENCIES);
+    if (i == 0) return LibRainDeploy.decodedDependencyHashes(EXAMPLE_CLONE_DEPENDENCIES);
     revert LazyKeyOutOfRange(i);
 }
 

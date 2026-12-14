@@ -298,6 +298,7 @@ contract LibRainDeployCloneMechanismBeaconProxyTest is Test {
                 })
             )
         );
+        vm.etch(factory, type(MockStorageReadingBeaconProxyFactory).runtimeCode);
         vm.expectCall(factory, bytes(""), 0);
         address[] memory deployed = sDeploy.externalDeployLocally(vm, LibEncodableDeploySuite.encodable(suite));
         assertEq(deployed[0], suite.storedDeployedAddress);

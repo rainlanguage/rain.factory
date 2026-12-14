@@ -37,7 +37,7 @@ import {
 import {
     BYTECODE_HASH as PER_NETWORK_CLONE_BYTECODE_HASH,
     CREATION_CODE as PER_NETWORK_CLONE_CREATION_CODE,
-    DEPENDENCIES as PER_NETWORK_CLONE_DEPENDENCIES,
+    DEPENDENCY_HASHES as PER_NETWORK_CLONE_DEPENDENCIES,
     MECHANISM_DATA as PER_NETWORK_CLONE_MECHANISM_DATA,
     RUNTIME_CODE as PER_NETWORK_CLONE_RUNTIME_CODE
 } from "../fixture-clone-per-network-record/0_0_1/PerNetworkClone.sol";
@@ -246,7 +246,7 @@ function perNetworkCloneReleasedRuntimeCode(uint256 i) pure returns (bytes memor
 }
 
 function perNetworkCloneReleasedDependencies(uint256 i) pure returns (NetworkDependency[] memory) {
-    if (i == 0) return LibRainDeploy.decodedDependencies(PER_NETWORK_CLONE_DEPENDENCIES);
+    if (i == 0) return LibRainDeploy.decodedDependencyHashes(PER_NETWORK_CLONE_DEPENDENCIES);
     revert LazyKeyOutOfRange(i);
 }
 

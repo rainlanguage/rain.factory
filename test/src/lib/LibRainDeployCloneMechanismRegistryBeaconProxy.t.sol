@@ -331,6 +331,8 @@ contract LibRainDeployCloneMechanismRegistryBeaconProxyTest is Test {
             )
         );
 
+        vm.etch(params.factory, hex"fe");
+        vm.etch(params.registry, hex"fe");
         vm.expectCall(params.factory, bytes(""), 0);
         vm.expectCall(params.registry, bytes(""), 0);
         address[] memory deployed = sDeploy.externalDeployLocally(vm, LibEncodableDeploySuite.encodable(suite));
@@ -357,6 +359,8 @@ contract LibRainDeployCloneMechanismRegistryBeaconProxyTest is Test {
         );
 
         vm.chainId(137);
+        vm.etch(params.factory, hex"fe");
+        vm.etch(params.registry, hex"fe");
         vm.expectCall(params.factory, bytes(""), 0);
         vm.expectCall(params.registry, bytes(""), 0);
         sDeploy.externalDeployLocallyOnChain(vm, LibRainDeploy.POLYGON, LibEncodableDeploySuite.encodable(suite));

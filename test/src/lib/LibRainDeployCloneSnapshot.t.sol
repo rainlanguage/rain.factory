@@ -40,7 +40,7 @@ import {MockCloneFactory} from "../../concrete/MockCloneFactory.sol";
 import {MockSnapshotDeletingCloneable} from "../../concrete/MockSnapshotDeletingCloneable.sol";
 import {LibExternalDeployments} from "../../lib/LibExternalDeployments.sol";
 import {LibSuiteIndexPointers} from "../../lib/LibSuiteIndexPointers.sol";
-import {DEPENDENCIES as EXAMPLE_CLONE_DEPENDENCIES} from "../../fixture-clone-record/0_0_1/ExampleClone.sol";
+import {DEPENDENCY_HASHES as EXAMPLE_CLONE_DEPENDENCIES} from "../../fixture-clone-record/0_0_1/ExampleClone.sol";
 import {
     EXAMPLE_CLONE_RECORD_CONTRACT,
     EXAMPLE_CLONE_RECORD_ROOT,
@@ -165,7 +165,9 @@ contract LibRainDeployCloneSnapshotTest is Test, RainDeploySuitesBase {
         NetworkDependency[] memory dependencies = suite.dependencies.get();
         assertGt(dependencies.length, 0);
         assertEq(abi.encode(LibRainDeploy.decodedDependencyHashes(encoded)), abi.encode(dependencies));
-        assertEq(abi.encode(LibRainDeploy.decodedDependencies(EXAMPLE_CLONE_DEPENDENCIES)), abi.encode(dependencies));
+        assertEq(
+            abi.encode(LibRainDeploy.decodedDependencyHashes(EXAMPLE_CLONE_DEPENDENCIES)), abi.encode(dependencies)
+        );
     }
 
     /// The per-network writer records each network's address from the LOCAL deploy, not from the
