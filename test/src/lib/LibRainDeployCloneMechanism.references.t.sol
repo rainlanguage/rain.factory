@@ -236,4 +236,26 @@ contract LibRainDeployCloneMechanismReferencesTest is Test {
         );
         this.externalReferences(LibEncodableDeploySuite.encodable(suite), chainId);
     }
+
+    /// `references` reports `referencesOn` for each chain id in the order given, repeats included.
+    function testReferencesIsReferencesOnEachChainInOrder(bool[8] memory pickA, uint8 length) external view {
+        uint256[] memory chainIds = new uint256[](length % 9);
+        for (uint256 i = 0; i < chainIds.length; i++) {
+            chainIds[i] = pickA[i] ? CHAIN_A : CHAIN_B;
+        }
+        DeploySuite[3] memory suites = [
+            perNetworkSuite(CLONE_PER_NETWORK_MECHANISM),
+            perNetworkSuite(BEACON_PROXY_PER_NETWORK_MECHANISM),
+            registrySuite()
+        ];
+        for (uint256 s = 0; s < suites.length; s++) {
+            uint256[][] memory batched = LibRainDeployCloneMechanism.references(noDeclaration(), suites[s], chainIds);
+            assertEq(batched.length, chainIds.length, "length");
+            for (uint256 i = 0; i < chainIds.length; i++) {
+                assertValues(
+                    batched[i], LibRainDeployCloneMechanism.referencesOn(noDeclaration(), suites[s], chainIds[i])
+                );
+            }
+        }
+    }
 }
