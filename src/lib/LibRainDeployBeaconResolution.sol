@@ -9,14 +9,14 @@ import {
     DeployMechanismHandler,
     DeploySuite,
     DerivationSnapshotRevertFailed
-} from "rain-deploy-0.1.59/src/abstract/RainDeploySuitesBase.sol";
-import {NoDerivedDeployment} from "rain-deploy-0.1.59/src/abstract/RainDeployVerifyBase.sol";
-import {DerivedDeploy, LibRainDeploy, SupportedNetwork} from "rain-deploy-0.1.59/src/lib/LibRainDeploy.sol";
+} from "rain-deploy-0.1.60/src/abstract/RainDeploySuitesBase.sol";
+import {NoDerivedDeployment} from "rain-deploy-0.1.60/src/abstract/RainDeployVerifyBase.sol";
+import {DerivedDeploy, LibRainDeploy, SupportedNetwork} from "rain-deploy-0.1.60/src/lib/LibRainDeploy.sol";
 import {
     DeploySuiteIndex,
     LibRainDeployDeclaration,
     LocalDeployContext
-} from "rain-deploy-0.1.59/src/lib/LibRainDeployDeclaration.sol";
+} from "rain-deploy-0.1.60/src/lib/LibRainDeployDeclaration.sol";
 import {ChainBeacon, DeployBeacon, LibRainDeployBeacon} from "./LibRainDeployBeacon.sol";
 import {LibRainDeployCloneMechanism} from "./LibRainDeployCloneMechanism.sol";
 import {

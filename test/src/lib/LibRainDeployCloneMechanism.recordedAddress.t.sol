@@ -7,7 +7,7 @@ import {
     DeployDeclaration,
     DeploySuite,
     UnrecordedOnNetwork
-} from "rain-deploy-0.1.59/src/abstract/RainDeploySuitesBase.sol";
+} from "rain-deploy-0.1.60/src/abstract/RainDeploySuitesBase.sol";
 import {
     BEACON_PROXY_PER_NETWORK_MECHANISM,
     LibRainDeployCloneMechanism
