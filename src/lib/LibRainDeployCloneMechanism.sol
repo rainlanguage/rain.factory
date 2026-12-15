@@ -366,9 +366,9 @@ library LibRainDeployCloneMechanism {
         return deployed;
     }
 
-    /// Places the suite's dependency closure on every network in play, under its chain id, and leaves it placed.
-    /// `deployLocally` then finds every dependency already there, so a caller deploying the suite in a reverted
-    /// snapshot, once per suite, pays for each shared dependency once rather than once per suite and network.
+    /// Places the suite's dependency closure on every network in play, under its chain id, and leaves it placed. A
+    /// caller writing many snapshots calls it before each `writeSuiteSnapshot`, which reverts its own deploys, so a
+    /// dependency shared by many suites is deployed once rather than once per suite and network.
     function placeDependencyClosures(
         DeployDeclaration memory d,
         DeploySuiteIndex memory index,

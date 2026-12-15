@@ -399,8 +399,7 @@ library LibRainDeployCloneSnapshot {
         return legacyRecordTag(vm, path);
     }
 
-    /// Deploys `suite` locally under a reverted state snapshot and writes its record. Its dependency closure is placed
-    /// first, outside the snapshot, and left placed, so a later suite sharing it does not deploy it again.
+    /// Deploys `suite` locally under a reverted state snapshot and writes its record.
     /// @return The path written.
     function writeSuiteSnapshot(
         DeployDeclaration memory d,
@@ -409,7 +408,6 @@ library LibRainDeployCloneSnapshot {
         SnapshotFile memory file,
         DeploySuite memory suite
     ) internal returns (string memory) {
-        LibRainDeployCloneMechanism.placeDependencyClosures(d, index, vm, suite);
         uint256 snapshotId = vm.snapshotState();
         address[] memory deployed = LibRainDeployCloneMechanism.deployLocally(d, index, vm, suite);
         writeCloneSnapshotFile(

@@ -363,22 +363,16 @@ contract LibRainDeployCloneSnapshotRegistryBeaconProxyTest is Test, RainDeploySu
         vm.removeDir(string.concat(ROOT, "/0_0_1"), true);
     }
 
-    /// The suite itself is reverted with its snapshot, and its dependency closure is left placed for the next suite.
-    function testTheWriterLeavesTheDependencyClosurePlaced() external {
+    /// `placeDependencyClosures` leaves the closure placed and the suite itself undeployed.
+    function testPlaceDependencyClosuresLeavesTheClosurePlaced() external {
         DeploySuite memory suite = registryBeaconProxySuite();
         NetworkDependency[] memory dependencies = suite.dependencies.get();
         assertGt(dependencies.length, 0);
         for (uint256 i = 0; i < dependencies.length; i++) {
             vm.etch(dependencies[i].dependency.deployedAddress, hex"");
         }
-        //forge-lint: disable-next-line(unsafe-cheatcode)
-        vm.createDir(string.concat(ROOT, "/0_0_2"), true);
-        writeSuiteSnapshot(
-            declaration(),
-            LibRainDeployDeclaration.emptyIndex(),
-            vm,
-            SnapshotFile(ROOT, "0_0_2", "RegistryBeaconProxyRecord", RAIN_SPDX_LICENSE_IDENTIFIER, RAIN_COPYRIGHT_TEXT),
-            suite
+        LibRainDeployCloneMechanism.placeDependencyClosures(
+            declaration(), LibRainDeployDeclaration.emptyIndex(), vm, suite
         );
         assertEq(suite.storedDeployedAddress.code.length, 0);
         for (uint256 i = 0; i < dependencies.length; i++) {
