@@ -22,6 +22,7 @@ import {ChainBeacon} from "./LibRainDeployBeacon.sol";
 import {LibRainDeploySnapshot} from "rain-deploy-0.1.61/src/lib/LibRainDeploySnapshot.sol";
 import {LibLazyBytes} from "rain-deploy-0.1.61/src/lib/LibLazyBytes.sol";
 import {LibDeploySuiteCopy} from "rain-deploy-0.1.61/src/lib/LibDeploySuiteCopy.sol";
+import {LibRainDeployMemory} from "rain-deploy-0.1.61/src/lib/LibRainDeployMemory.sol";
 import {
     CLONE_ARTIFACT_PATH,
     CloneDeploy,
@@ -363,6 +364,36 @@ library LibRainDeployCloneMechanism {
         }
         vm.chainId(callerChainId);
         return deployed;
+    }
+
+    /// Places the suite's dependency closure on every network in play, under its chain id, and leaves it placed. A
+    /// caller writing many snapshots calls it before each `writeSuiteSnapshot`, which reverts its own deploys, so a
+    /// dependency shared by many suites is deployed once rather than once per suite and network.
+    function placeDependencyClosures(
+        DeployDeclaration memory d,
+        DeploySuiteIndex memory index,
+        Vm vm,
+        DeploySuite memory suite
+    ) internal {
+        LibRainDeployDeclaration.buildIndex(d, index);
+        uint256 start = LibRainDeployMemory.freeMemoryPointer();
+        SupportedNetwork[] memory configs = LibRainDeploy.declaredNetworkConfigs(suite.networks);
+        uint256[] memory recorded = addressChainIds(suite);
+        uint256 callerChainId = block.chainid;
+        uint256 mark = LibRainDeployMemory.freeMemoryPointer();
+        for (uint256 i = 0; i < configs.length; i++) {
+            if (recorded.length == 0 || contains(recorded, configs[i].chainId)) {
+                address[] memory own = new address[](1);
+                own[0] = deployedAddress(d, suite, configs[i].chainId);
+                vm.chainId(configs[i].chainId);
+                LibRainDeployDeclaration.etchDependencyClosure(
+                    LocalDeployContext({d: d, index: index, vm: vm, network: configs[i].name}), suite, own
+                );
+            }
+            LibRainDeployMemory.reclaim(mark);
+        }
+        vm.chainId(callerChainId);
+        LibRainDeployMemory.reclaim(start);
     }
 
     /// Etches `ctx.network`'s dependency closure and deploys the suite's `deployed` address there.
