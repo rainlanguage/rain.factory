@@ -4,14 +4,14 @@ pragma solidity =0.8.25;
 
 import {EncodableDeploySuite, LibEncodableDeploySuite} from "../../lib/LibEncodableDeploySuite.sol";
 
-import {DeployDeclaration, DeploySuite} from "rain-deploy-0.1.60/src/abstract/RainDeploySuitesBase.sol";
+import {DeployDeclaration, DeploySuite} from "rain-deploy-0.1.61/src/abstract/RainDeploySuitesBase.sol";
 import {
     FrozenSnapshotNotReleased,
     RainDeployVerifySnapshotBase
-} from "rain-deploy-0.1.60/src/abstract/RainDeployVerifySnapshotBase.sol";
-import {LibRainDeploy} from "rain-deploy-0.1.60/src/lib/LibRainDeploy.sol";
+} from "rain-deploy-0.1.61/src/abstract/RainDeployVerifySnapshotBase.sol";
+import {LibRainDeploy} from "rain-deploy-0.1.61/src/lib/LibRainDeploy.sol";
 import {LibRainDeployCloneMechanism} from "../../../src/lib/LibRainDeployCloneMechanism.sol";
-import {LibRainDeploySnapshot} from "rain-deploy-0.1.60/src/lib/LibRainDeploySnapshot.sol";
+import {LibRainDeploySnapshot} from "rain-deploy-0.1.61/src/lib/LibRainDeploySnapshot.sol";
 import {
     EXAMPLE_CLONE_RECORD_ROOT,
     ExampleCloneDeploys,

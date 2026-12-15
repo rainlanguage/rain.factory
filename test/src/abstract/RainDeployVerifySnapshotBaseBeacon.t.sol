@@ -13,8 +13,8 @@ import {
     DeployDeclaration,
     DeployDependency,
     DeploySuite
-} from "rain-deploy-0.1.60/src/abstract/RainDeploySuitesBase.sol";
-import {RainDeployVerifySnapshotBase} from "rain-deploy-0.1.60/src/abstract/RainDeployVerifySnapshotBase.sol";
+} from "rain-deploy-0.1.61/src/abstract/RainDeploySuitesBase.sol";
+import {RainDeployVerifySnapshotBase} from "rain-deploy-0.1.61/src/abstract/RainDeployVerifySnapshotBase.sol";
 import {
     BeaconState,
     BeaconTransition,
@@ -23,14 +23,14 @@ import {
     LibRainDeployBeacon
 } from "../../../src/lib/LibRainDeployBeacon.sol";
 import {LibRainDeployCloneMechanism} from "../../../src/lib/LibRainDeployCloneMechanism.sol";
-import {LibRainDeploy} from "rain-deploy-0.1.60/src/lib/LibRainDeploy.sol";
-import {LibRainDeployDeclaration} from "rain-deploy-0.1.60/src/lib/LibRainDeployDeclaration.sol";
-import {LibRainDeployZoltuMechanism} from "rain-deploy-0.1.60/src/lib/LibRainDeployZoltuMechanism.sol";
+import {LibRainDeploy} from "rain-deploy-0.1.61/src/lib/LibRainDeploy.sol";
+import {LibRainDeployDeclaration} from "rain-deploy-0.1.61/src/lib/LibRainDeployDeclaration.sol";
+import {LibRainDeployZoltuMechanism} from "rain-deploy-0.1.61/src/lib/LibRainDeployZoltuMechanism.sol";
 import {LibBeaconDeclarations} from "../../lib/LibBeaconDeclarations.sol";
 import {LibBeaconTest} from "../../lib/LibBeaconTest.sol";
-import {MIGRATION_HEAD_GENESIS, Prerequisite} from "rain-deploy-0.1.60/src/interface/IMigrationRegistryV5.sol";
+import {MIGRATION_HEAD_GENESIS, Prerequisite} from "rain-deploy-0.1.61/src/interface/IMigrationRegistryV5.sol";
 import {MockDeployable} from "../../concrete/MockDeployable.sol";
-import {LibLazyBytes} from "rain-deploy-0.1.60/src/lib/LibLazyBytes.sol";
+import {LibLazyBytes} from "rain-deploy-0.1.61/src/lib/LibLazyBytes.sol";
 
 contract RainDeployVerifySnapshotBaseBeaconTest is RainDeployVerifySnapshotBase {
     using LibBeaconDeclarations for ChainBeacon[];

@@ -6,9 +6,9 @@ import {
     DeployDeclaration,
     DeployDependency,
     ExternalDeployment
-} from "rain-deploy-0.1.60/src/abstract/RainDeploySuitesBase.sol";
-import {LibLazyBytes} from "rain-deploy-0.1.60/src/lib/LibLazyBytes.sol";
-import {NetworkDependency} from "rain-deploy-0.1.60/src/lib/LibRainDeploy.sol";
+} from "rain-deploy-0.1.61/src/abstract/RainDeploySuitesBase.sol";
+import {LibLazyBytes} from "rain-deploy-0.1.61/src/lib/LibLazyBytes.sol";
+import {NetworkDependency} from "rain-deploy-0.1.61/src/lib/LibRainDeploy.sol";
 import {Vm} from "forge-std-1.17.0/src/Vm.sol";
 import {EncodableExternalDeployment, LibEncodableDeploySuite} from "./LibEncodableDeploySuite.sol";
 
