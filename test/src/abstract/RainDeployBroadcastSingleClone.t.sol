@@ -3,9 +3,9 @@
 pragma solidity =0.8.25;
 
 import {Vm} from "forge-std-1.17.0/src/Vm.sol";
-import {DeploySuite} from "rain-deploy-0.1.60/src/abstract/RainDeploySuitesBase.sol";
+import {DeploySuite} from "rain-deploy-0.1.61/src/abstract/RainDeploySuitesBase.sol";
 import {LocalForkVm} from "../../concrete/LocalForkVm.sol";
-import {LibRainDeploy} from "rain-deploy-0.1.60/src/lib/LibRainDeploy.sol";
+import {LibRainDeploy} from "rain-deploy-0.1.61/src/lib/LibRainDeploy.sol";
 import {ZoltuDeployOrAdopt} from "../../abstract/ZoltuDeployOrAdopt.sol";
 import {ExampleCloneDeploy} from "../../concrete/ExampleCloneDeploy.sol";
 import {MockCloneFactory} from "../../concrete/MockCloneFactory.sol";

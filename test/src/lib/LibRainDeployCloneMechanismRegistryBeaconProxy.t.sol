@@ -7,17 +7,17 @@ import {
     EncodableExternalDeployment,
     LibEncodableDeploySuite
 } from "../../lib/LibEncodableDeploySuite.sol";
-import {LibLazyBytes} from "rain-deploy-0.1.60/src/lib/LibLazyBytes.sol";
+import {LibLazyBytes} from "rain-deploy-0.1.61/src/lib/LibLazyBytes.sol";
 
 import {ERC1967Utils} from "@openzeppelin-contracts-5.7.0/proxy/ERC1967/ERC1967Utils.sol";
 import {Test} from "forge-std-1.17.0/src/Test.sol";
 import {Vm} from "forge-std-1.17.0/src/Vm.sol";
 import {UpgradeableBeacon} from "@openzeppelin-contracts-5.7.0/proxy/beacon/UpgradeableBeacon.sol";
-import {DeploySuite} from "rain-deploy-0.1.60/src/abstract/RainDeploySuitesBase.sol";
-import {LibDeploySuiteCopy} from "rain-deploy-0.1.60/src/lib/LibDeploySuiteCopy.sol";
-import {DeployDependency, LibRainDeploy, SupportedNetwork} from "rain-deploy-0.1.60/src/lib/LibRainDeploy.sol";
+import {DeploySuite} from "rain-deploy-0.1.61/src/abstract/RainDeploySuitesBase.sol";
+import {LibDeploySuiteCopy} from "rain-deploy-0.1.61/src/lib/LibDeploySuiteCopy.sol";
+import {DeployDependency, LibRainDeploy, SupportedNetwork} from "rain-deploy-0.1.61/src/lib/LibRainDeploy.sol";
 import {LibNetworkDependencies} from "../../lib/LibNetworkDependencies.sol";
-import {LibRainDeployZoltuMechanism} from "rain-deploy-0.1.60/src/lib/LibRainDeployZoltuMechanism.sol";
+import {LibRainDeployZoltuMechanism} from "rain-deploy-0.1.61/src/lib/LibRainDeployZoltuMechanism.sol";
 import {ICloneableFactoryV7} from "../../../src/interface/ICloneableFactoryV7.sol";
 import {ICLONEABLE_V2_SUCCESS} from "../../../src/interface/ICloneableV2.sol";
 import {CloneParams, LibRainDeployClone} from "../../../src/lib/LibRainDeployClone.sol";

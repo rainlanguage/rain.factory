@@ -7,7 +7,7 @@ import {
     DeployDeclaration,
     DeploySuite,
     UnrecordedOnNetwork
-} from "rain-deploy-0.1.60/src/abstract/RainDeploySuitesBase.sol";
+} from "rain-deploy-0.1.61/src/abstract/RainDeploySuitesBase.sol";
 import {
     BEACON_PROXY_PER_NETWORK_MECHANISM,
     LibRainDeployCloneMechanism
@@ -23,7 +23,7 @@ import {
     perNetworkCloneReleased
 } from "../../abstract/PerNetworkCloneDeploys.sol";
 import {LibEncodableDeploySuite} from "../../lib/LibEncodableDeploySuite.sol";
-import {LibLazyBytes} from "rain-deploy-0.1.60/src/lib/LibLazyBytes.sol";
+import {LibLazyBytes} from "rain-deploy-0.1.61/src/lib/LibLazyBytes.sol";
 
 /// @title LibRainDeployCloneMechanismRecordedAddressTest
 /// @notice A per-network suite records an address only on the chains its payload has an entry for; any other clone
