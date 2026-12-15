@@ -12,7 +12,7 @@ import {
 } from "rain-deploy-0.1.61/src/abstract/RainDeploySuitesBase.sol";
 import {RAIN_COPYRIGHT_TEXT, RAIN_SPDX_LICENSE_IDENTIFIER} from "rain-sol-codegen-0.1.39/src/lib/LibCodeGen.sol";
 import {LibRainDeploy, NetworkDependency} from "rain-deploy-0.1.61/src/lib/LibRainDeploy.sol";
-import {LibRainDeployDeclaration} from "rain-deploy-0.1.61/src/lib/LibRainDeployDeclaration.sol";
+import {DeploySuiteIndex, LibRainDeployDeclaration} from "rain-deploy-0.1.61/src/lib/LibRainDeployDeclaration.sol";
 import {
     FrozenSnapshotMechanismDataAmbiguous,
     FrozenSnapshotUnreadable,
@@ -38,6 +38,7 @@ import {perNetworkCloneChainIds, perNetworkCloneLayers} from "../../abstract/Per
 import {LibExternalDeployments} from "../../lib/LibExternalDeployments.sol";
 import {EncodableExternalDeployment, LibEncodableDeploySuite} from "../../lib/LibEncodableDeploySuite.sol";
 import {LibLazyBytes} from "rain-deploy-0.1.61/src/lib/LibLazyBytes.sol";
+import {LibRainDeployMemory} from "rain-deploy-0.1.61/src/lib/LibRainDeployMemory.sol";
 
 /// @title LibRainDeployCloneSnapshotRegistryBeaconProxyTest
 contract LibRainDeployCloneSnapshotRegistryBeaconProxyTest is Test, RainDeploySuitesBase {
@@ -371,6 +372,48 @@ contract LibRainDeployCloneSnapshotRegistryBeaconProxyTest is Test, RainDeploySu
         for (uint256 i = 0; i < dependencies.length; i++) {
             vm.etch(dependencies[i].dependency.deployedAddress, hex"");
         }
+        LibRainDeployCloneMechanism.placeDependencyClosures(
+            declaration(), LibRainDeployDeclaration.emptyIndex(), vm, suite
+        );
+        assertEq(suite.storedDeployedAddress.code.length, 0);
+        for (uint256 i = 0; i < dependencies.length; i++) {
+            assertEq(dependencies[i].dependency.deployedAddress.codehash, dependencies[i].dependency.codeHash);
+        }
+    }
+
+    function placeClosureFromEmpty(DeploySuite memory suite) internal returns (NetworkDependency[] memory) {
+        NetworkDependency[] memory dependencies = suite.dependencies.get();
+        assertGt(dependencies.length, 0);
+        for (uint256 i = 0; i < dependencies.length; i++) {
+            vm.etch(dependencies[i].dependency.deployedAddress, hex"");
+        }
+        LibRainDeployCloneMechanism.placeDependencyClosures(
+            declaration(), LibRainDeployDeclaration.emptyIndex(), vm, suite
+        );
+        return dependencies;
+    }
+
+    function testPlaceDependencyClosuresRestoresTheCallersChainId() external {
+        DeploySuite memory suite = registryBeaconProxySuite();
+        assertGt(suite.networks.length, 1);
+        vm.chainId(424242);
+        placeClosureFromEmpty(suite);
+        assertEq(block.chainid, 424242);
+    }
+
+    function testPlaceDependencyClosuresFreesItsMemory() external {
+        DeploySuite memory suite = registryBeaconProxySuite();
+        DeployDeclaration memory d = declaration();
+        DeploySuiteIndex memory index = LibRainDeployDeclaration.emptyIndex();
+        LibRainDeployDeclaration.buildIndex(d, index);
+        uint256 before = LibRainDeployMemory.freeMemoryPointer();
+        LibRainDeployCloneMechanism.placeDependencyClosures(d, index, vm, suite);
+        assertEq(LibRainDeployMemory.freeMemoryPointer(), before);
+    }
+
+    function testPlaceDependencyClosuresTwiceLeavesTheSameClosure() external {
+        DeploySuite memory suite = registryBeaconProxySuite();
+        NetworkDependency[] memory dependencies = placeClosureFromEmpty(suite);
         LibRainDeployCloneMechanism.placeDependencyClosures(
             declaration(), LibRainDeployDeclaration.emptyIndex(), vm, suite
         );
