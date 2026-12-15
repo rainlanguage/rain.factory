@@ -11,7 +11,7 @@ import {
     SnapshotFile
 } from "rain-deploy-0.1.61/src/abstract/RainDeploySuitesBase.sol";
 import {RAIN_COPYRIGHT_TEXT, RAIN_SPDX_LICENSE_IDENTIFIER} from "rain-sol-codegen-0.1.39/src/lib/LibCodeGen.sol";
-import {LibRainDeploy} from "rain-deploy-0.1.61/src/lib/LibRainDeploy.sol";
+import {LibRainDeploy, NetworkDependency} from "rain-deploy-0.1.61/src/lib/LibRainDeploy.sol";
 import {LibRainDeployDeclaration} from "rain-deploy-0.1.61/src/lib/LibRainDeployDeclaration.sol";
 import {
     FrozenSnapshotMechanismDataAmbiguous,
@@ -361,6 +361,29 @@ contract LibRainDeployCloneSnapshotRegistryBeaconProxyTest is Test, RainDeploySu
         assertTrue(vm.contains(entry, string.concat("artifactPath: \"", REGISTRY_BEACON_PROXY_ARTIFACT_PATH, "\"")));
         //forge-lint: disable-next-line(unsafe-cheatcode)
         vm.removeDir(string.concat(ROOT, "/0_0_1"), true);
+    }
+
+    /// The suite itself is reverted with its snapshot, and its dependency closure is left placed for the next suite.
+    function testTheWriterLeavesTheDependencyClosurePlaced() external {
+        DeploySuite memory suite = registryBeaconProxySuite();
+        NetworkDependency[] memory dependencies = suite.dependencies.get();
+        assertGt(dependencies.length, 0);
+        for (uint256 i = 0; i < dependencies.length; i++) {
+            vm.etch(dependencies[i].dependency.deployedAddress, hex"");
+        }
+        //forge-lint: disable-next-line(unsafe-cheatcode)
+        vm.createDir(string.concat(ROOT, "/0_0_2"), true);
+        writeSuiteSnapshot(
+            declaration(),
+            LibRainDeployDeclaration.emptyIndex(),
+            vm,
+            SnapshotFile(ROOT, "0_0_2", "RegistryBeaconProxyRecord", RAIN_SPDX_LICENSE_IDENTIFIER, RAIN_COPYRIGHT_TEXT),
+            suite
+        );
+        assertEq(suite.storedDeployedAddress.code.length, 0);
+        for (uint256 i = 0; i < dependencies.length; i++) {
+            assertEq(dependencies[i].dependency.deployedAddress.codehash, dependencies[i].dependency.codeHash);
+        }
     }
 
     function testTheRegistryBeaconProxyReleasedImportNamesItsOwnTag() external view {
