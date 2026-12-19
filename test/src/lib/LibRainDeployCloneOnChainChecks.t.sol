@@ -3,11 +3,11 @@
 pragma solidity =0.8.25;
 
 import {EncodableDeploySuite, LibEncodableDeploySuite} from "../../lib/LibEncodableDeploySuite.sol";
-import {LibLazyBytes} from "rain-deploy-0.1.61/src/lib/LibLazyBytes.sol";
+import {LibLazyBytes} from "rain-deploy-0.1.62/src/lib/LibLazyBytes.sol";
 
 import {Test} from "forge-std-1.17.0/src/Test.sol";
-import {DeployDeclaration, DeploySuite} from "rain-deploy-0.1.61/src/abstract/RainDeploySuitesBase.sol";
-import {Prerequisite} from "rain-deploy-0.1.61/src/interface/IMigrationRegistryV5.sol";
+import {DeployDeclaration, DeploySuite} from "rain-deploy-0.1.62/src/abstract/RainDeploySuitesBase.sol";
+import {Prerequisite} from "rain-deploy-0.1.62/src/interface/IMigrationRegistryV5.sol";
 import {BeaconState, BeaconTransition, ChainBeacon, DeployBeacon} from "../../../src/lib/LibRainDeployBeacon.sol";
 import {
     BEACON_PROXY_MECHANISM,

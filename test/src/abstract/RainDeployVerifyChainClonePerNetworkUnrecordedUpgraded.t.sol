@@ -4,8 +4,8 @@ pragma solidity =0.8.25;
 
 import {EncodableDeploySuite, LibEncodableDeploySuite} from "../../lib/LibEncodableDeploySuite.sol";
 
-import {DeploySuite, UnrecordedOnNetwork} from "rain-deploy-0.1.61/src/abstract/RainDeploySuitesBase.sol";
-import {RainDeployVerifyChain} from "rain-deploy-0.1.61/src/abstract/RainDeployVerifyChain.sol";
+import {DeploySuite, UnrecordedOnNetwork} from "rain-deploy-0.1.62/src/abstract/RainDeploySuitesBase.sol";
+import {RainDeployVerifyChain} from "rain-deploy-0.1.62/src/abstract/RainDeployVerifyChain.sol";
 import {LibRainDeployCloneMechanism} from "../../../src/lib/LibRainDeployCloneMechanism.sol";
 import {CloneDeploy, CloneNetworks} from "../../../src/lib/LibRainDeployClone.sol";
 import {

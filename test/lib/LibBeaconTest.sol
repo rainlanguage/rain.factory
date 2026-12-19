@@ -4,13 +4,13 @@ pragma solidity ^0.8.25;
 
 import {Vm} from "forge-std-1.17.0/src/Vm.sol";
 import {UpgradeableBeacon} from "@openzeppelin-contracts-5.7.0/proxy/beacon/UpgradeableBeacon.sol";
-import {DeploySuite} from "rain-deploy-0.1.61/src/abstract/RainDeploySuitesBase.sol";
-import {LibRainDeploy, NetworkDependency} from "rain-deploy-0.1.61/src/lib/LibRainDeploy.sol";
-import {LibLazyBytes} from "rain-deploy-0.1.61/src/lib/LibLazyBytes.sol";
-import {LibRainDeployZoltuMechanism} from "rain-deploy-0.1.61/src/lib/LibRainDeployZoltuMechanism.sol";
-import {LibMigrationRegistry} from "rain-deploy-0.1.61/src/lib/LibMigrationRegistry.sol";
-import {LibMigrationRegistryDeploy} from "rain-deploy-0.1.61/src/generated/LibMigrationRegistryDeploy.sol";
-import {IMigrationRegistryV5, Prerequisite} from "rain-deploy-0.1.61/src/interface/IMigrationRegistryV5.sol";
+import {DeploySuite} from "rain-deploy-0.1.62/src/abstract/RainDeploySuitesBase.sol";
+import {LibRainDeploy, NetworkDependency} from "rain-deploy-0.1.62/src/lib/LibRainDeploy.sol";
+import {LibLazyBytes} from "rain-deploy-0.1.62/src/lib/LibLazyBytes.sol";
+import {LibRainDeployZoltuMechanism} from "rain-deploy-0.1.62/src/lib/LibRainDeployZoltuMechanism.sol";
+import {LibMigrationRegistry} from "rain-deploy-0.1.62/src/lib/LibMigrationRegistry.sol";
+import {LibMigrationRegistryDeploy} from "rain-deploy-0.1.62/src/generated/LibMigrationRegistryDeploy.sol";
+import {IMigrationRegistryV5, Prerequisite} from "rain-deploy-0.1.62/src/interface/IMigrationRegistryV5.sol";
 
 /// @title LibBeaconTest
 /// @notice The fixtures and assertions the beacon tests share.

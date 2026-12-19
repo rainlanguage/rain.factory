@@ -6,13 +6,13 @@ import {
     DeployDeclaration,
     DeploySuite,
     ExternalDeployment
-} from "rain-deploy-0.1.61/src/abstract/RainDeploySuitesBase.sol";
+} from "rain-deploy-0.1.62/src/abstract/RainDeploySuitesBase.sol";
 import {
     RainDeployDeclarationChecks,
     UndeclaredDependency
-} from "rain-deploy-0.1.61/src/abstract/RainDeployDeclarationChecks.sol";
-import {LibRainDeployDeclaration} from "rain-deploy-0.1.61/src/lib/LibRainDeployDeclaration.sol";
-import {LibRainDeployZoltuMechanism} from "rain-deploy-0.1.61/src/lib/LibRainDeployZoltuMechanism.sol";
+} from "rain-deploy-0.1.62/src/abstract/RainDeployDeclarationChecks.sol";
+import {LibRainDeployDeclaration} from "rain-deploy-0.1.62/src/lib/LibRainDeployDeclaration.sol";
+import {LibRainDeployZoltuMechanism} from "rain-deploy-0.1.62/src/lib/LibRainDeployZoltuMechanism.sol";
 import {CloneDeploy, LibRainDeployClone} from "../../../src/lib/LibRainDeployClone.sol";
 import {LibRainDeployCloneMechanism} from "../../../src/lib/LibRainDeployCloneMechanism.sol";
 import {
@@ -24,7 +24,7 @@ import {
 import {MockCloneFactory} from "../../concrete/MockCloneFactory.sol";
 import {MockCloneable} from "../../concrete/MockCloneable.sol";
 import {LibNetworkDependencies} from "../../lib/LibNetworkDependencies.sol";
-import {LibLazyBytes} from "rain-deploy-0.1.61/src/lib/LibLazyBytes.sol";
+import {LibLazyBytes} from "rain-deploy-0.1.62/src/lib/LibLazyBytes.sol";
 import {LibExternalDeployments} from "../../lib/LibExternalDeployments.sol";
 
 /// @title RainDeployVerifyDeclarationCloneTest

@@ -3,9 +3,9 @@
 pragma solidity ^0.8.25;
 
 import {Vm} from "forge-std-1.17.0/src/Vm.sol";
-import {DeployDeclaration} from "rain-deploy-0.1.61/src/abstract/RainDeploySuitesBase.sol";
-import {LibRainDeploy} from "rain-deploy-0.1.61/src/lib/LibRainDeploy.sol";
-import {DeploySuiteIndex, LocalDeployContext} from "rain-deploy-0.1.61/src/lib/LibRainDeployDeclaration.sol";
+import {DeployDeclaration} from "rain-deploy-0.1.62/src/abstract/RainDeploySuitesBase.sol";
+import {LibRainDeploy} from "rain-deploy-0.1.62/src/lib/LibRainDeploy.sol";
+import {DeploySuiteIndex, LocalDeployContext} from "rain-deploy-0.1.62/src/lib/LibRainDeployDeclaration.sol";
 import {LibRainDeployBeaconResolution} from "../../src/lib/LibRainDeployBeaconResolution.sol";
 
 /// @title LibLocalDeployContexts

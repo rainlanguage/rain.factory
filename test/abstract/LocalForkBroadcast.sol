@@ -3,7 +3,7 @@
 pragma solidity ^0.8.25;
 
 import {Vm} from "forge-std-1.17.0/src/Vm.sol";
-import {RainDeployBroadcast} from "rain-deploy-0.1.61/src/abstract/RainDeployBroadcast.sol";
+import {RainDeployBroadcast} from "rain-deploy-0.1.62/src/abstract/RainDeployBroadcast.sol";
 import {EncodableDeploySuite} from "../lib/LibEncodableDeploySuite.sol";
 import {LocalForkVm} from "../concrete/LocalForkVm.sol";
 
