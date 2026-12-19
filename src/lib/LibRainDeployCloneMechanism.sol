@@ -10,19 +10,19 @@ import {
     DeployDeclaration,
     DeployMechanismHandler,
     DeploySuite
-} from "rain-deploy-0.1.61/src/abstract/RainDeploySuitesBase.sol";
-import {LibRainDeploy, SupportedNetwork} from "rain-deploy-0.1.61/src/lib/LibRainDeploy.sol";
+} from "rain-deploy-0.1.62/src/abstract/RainDeploySuitesBase.sol";
+import {LibRainDeploy, SupportedNetwork} from "rain-deploy-0.1.62/src/lib/LibRainDeploy.sol";
 import {
     DeploySuiteIndex,
     LibRainDeployDeclaration,
     LocalDeployContext
-} from "rain-deploy-0.1.61/src/lib/LibRainDeployDeclaration.sol";
+} from "rain-deploy-0.1.62/src/lib/LibRainDeployDeclaration.sol";
 import {ChainDeploy, LibRainDeployExtendedNetworks} from "./LibRainDeployExtendedNetworks.sol";
 import {ChainBeacon} from "./LibRainDeployBeacon.sol";
-import {LibRainDeploySnapshot} from "rain-deploy-0.1.61/src/lib/LibRainDeploySnapshot.sol";
-import {LibLazyBytes} from "rain-deploy-0.1.61/src/lib/LibLazyBytes.sol";
-import {LibDeploySuiteCopy} from "rain-deploy-0.1.61/src/lib/LibDeploySuiteCopy.sol";
-import {LibRainDeployMemory} from "rain-deploy-0.1.61/src/lib/LibRainDeployMemory.sol";
+import {LibRainDeploySnapshot} from "rain-deploy-0.1.62/src/lib/LibRainDeploySnapshot.sol";
+import {LibLazyBytes} from "rain-deploy-0.1.62/src/lib/LibLazyBytes.sol";
+import {LibDeploySuiteCopy} from "rain-deploy-0.1.62/src/lib/LibDeploySuiteCopy.sol";
+import {LibRainDeployMemory} from "rain-deploy-0.1.62/src/lib/LibRainDeployMemory.sol";
 import {
     CLONE_ARTIFACT_PATH,
     CloneDeploy,

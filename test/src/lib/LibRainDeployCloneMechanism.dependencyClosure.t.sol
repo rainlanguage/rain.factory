@@ -7,7 +7,7 @@ import {
     EncodableExternalDeployment,
     LibEncodableDeploySuite
 } from "../../lib/LibEncodableDeploySuite.sol";
-import {LibLazyBytes} from "rain-deploy-0.1.61/src/lib/LibLazyBytes.sol";
+import {LibLazyBytes} from "rain-deploy-0.1.62/src/lib/LibLazyBytes.sol";
 import {LibExternalDeployments} from "../../lib/LibExternalDeployments.sol";
 
 import {Test} from "forge-std-1.17.0/src/Test.sol";
@@ -17,14 +17,14 @@ import {
     DeployDependency,
     DeploySuite,
     ExternalDeployment
-} from "rain-deploy-0.1.61/src/abstract/RainDeploySuitesBase.sol";
-import {LibRainDeploy, NetworkDependency} from "rain-deploy-0.1.61/src/lib/LibRainDeploy.sol";
+} from "rain-deploy-0.1.62/src/abstract/RainDeploySuitesBase.sol";
+import {LibRainDeploy, NetworkDependency} from "rain-deploy-0.1.62/src/lib/LibRainDeploy.sol";
 import {
     DeploySuiteIndex,
     LibRainDeployDeclaration,
     LocalDeployContext
-} from "rain-deploy-0.1.61/src/lib/LibRainDeployDeclaration.sol";
-import {LibRainDeployZoltuMechanism} from "rain-deploy-0.1.61/src/lib/LibRainDeployZoltuMechanism.sol";
+} from "rain-deploy-0.1.62/src/lib/LibRainDeployDeclaration.sol";
+import {LibRainDeployZoltuMechanism} from "rain-deploy-0.1.62/src/lib/LibRainDeployZoltuMechanism.sol";
 import {CloneDeploy, CloneParams, LibRainDeployClone} from "../../../src/lib/LibRainDeployClone.sol";
 import {LibRainDeployCloneMechanism} from "../../../src/lib/LibRainDeployCloneMechanism.sol";
 import {LibLocalDeployContexts} from "../../lib/LibLocalDeployContexts.sol";

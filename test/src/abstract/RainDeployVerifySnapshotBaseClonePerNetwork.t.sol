@@ -4,14 +4,14 @@ pragma solidity =0.8.25;
 
 import {EncodableDeploySuite, LibEncodableDeploySuite} from "../../lib/LibEncodableDeploySuite.sol";
 
-import {DeployDeclaration, DeploySuite} from "rain-deploy-0.1.61/src/abstract/RainDeploySuitesBase.sol";
-import {LibRainDeployDeclaration} from "rain-deploy-0.1.61/src/lib/LibRainDeployDeclaration.sol";
+import {DeployDeclaration, DeploySuite} from "rain-deploy-0.1.62/src/abstract/RainDeploySuitesBase.sol";
+import {LibRainDeployDeclaration} from "rain-deploy-0.1.62/src/lib/LibRainDeployDeclaration.sol";
 import {
     FrozenSnapshotNotReleased,
     FrozenSnapshotsOutnumberReleases,
     RainDeployVerifySnapshotBase,
     StoredAddressMismatch
-} from "rain-deploy-0.1.61/src/abstract/RainDeployVerifySnapshotBase.sol";
+} from "rain-deploy-0.1.62/src/abstract/RainDeployVerifySnapshotBase.sol";
 import {CloneNetworks} from "../../../src/lib/LibRainDeployClone.sol";
 import {LibRainDeployCloneMechanism} from "../../../src/lib/LibRainDeployCloneMechanism.sol";
 import {LibRainDeployCloneSnapshot} from "../../../src/lib/LibRainDeployCloneSnapshot.sol";
@@ -19,7 +19,7 @@ import {
     FrozenSnapshotAmbiguous,
     FrozenSnapshotUnreadable,
     LibRainDeploySnapshot
-} from "rain-deploy-0.1.61/src/lib/LibRainDeploySnapshot.sol";
+} from "rain-deploy-0.1.62/src/lib/LibRainDeploySnapshot.sol";
 import {
     PER_NETWORK_CLONE_ARBITRUM_ONE_CHAIN_ID,
     PER_NETWORK_CLONE_POLYGON_CHAIN_ID,

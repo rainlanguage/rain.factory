@@ -2,10 +2,10 @@
 // SPDX-FileCopyrightText: Copyright (c) 2020 Rain Open Source Software Ltd
 pragma solidity ^0.8.25;
 
-import {DeploySuite, ExternalDeployment} from "rain-deploy-0.1.61/src/abstract/RainDeploySuitesBase.sol";
-import {RetiredContract} from "rain-deploy-0.1.61/src/abstract/BuildScript.sol";
-import {NetworkDependency} from "rain-deploy-0.1.61/src/lib/LibRainDeploy.sol";
-import {LibLazyBytes} from "rain-deploy-0.1.61/src/lib/LibLazyBytes.sol";
+import {DeploySuite, ExternalDeployment} from "rain-deploy-0.1.62/src/abstract/RainDeploySuitesBase.sol";
+import {RetiredContract} from "rain-deploy-0.1.62/src/abstract/BuildScript.sol";
+import {NetworkDependency} from "rain-deploy-0.1.62/src/lib/LibRainDeploy.sol";
+import {LibLazyBytes} from "rain-deploy-0.1.62/src/lib/LibLazyBytes.sol";
 
 /// A `DeploySuite` with every lazy field loaded, so it crosses an external call and compares by `abi.encode`.
 struct EncodableDeploySuite {
