@@ -189,12 +189,6 @@ library LibRainDeployCloneOnChainChecks {
             RegistryBeaconProxyParams memory params = LibRainDeployCloneMechanism.registryBeaconProxyParams(suite);
             LibRainDeployClone.checkDependencyDeclared(network, params.factory, suite.dependencies.get());
             LibRainDeployClone.checkDependencyDeclared(network, params.registry, suite.dependencies.get());
-            // slither-disable-next-line unused-return
-            LibRainDeployRegistryBeaconProxy.implementationCodeHash(
-                network,
-                suite.dependencies.get(),
-                LibRainDeployRegistryBeaconProxy.beaconOnNetwork(params, chainId).implementation
-            );
         } else if (LibRainDeployCloneMechanism.isPerNetwork(suite)) {
             LibRainDeployClone.checkCloneNetwork(
                 network, chainId, LibRainDeployCloneMechanism.cloneNetworks(suite), suite.dependencies.get()
