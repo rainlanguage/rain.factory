@@ -174,6 +174,7 @@ library LibRainDeployCloneMechanism {
             deployStepLocally: deployStepLocally,
             deployLocally: deployLocallyOnNetwork,
             deployLocallyOnChain: deployLocallyOnChain,
+            placeForDeployStep: placeForDeployStep,
             addRecordedNetworks: addRecordedNetworks,
             checkNetworkFrozen: checkNetworkFrozen,
             checkOnChain: LibRainDeployCloneOnChainChecks.checkOnChain,
@@ -486,6 +487,19 @@ library LibRainDeployCloneMechanism {
         own[0] = deployedAddress(ctx.d, suite, block.chainid);
         LibRainDeployDeclaration.etchDependencyClosure(ctx, suite, own);
         deployParams(ctx.vm, suite, block.chainid, own[0]);
+    }
+
+    /// Places the implementation a registry beacon proxy's local deploy step has its beacon serve on `chainId`, which
+    /// is not a dependency: the step runs `initialize(data)` through it. Clones and beacon proxies need nothing more.
+    function placeForDeployStep(LocalDeployContext memory ctx, DeploySuite memory suite, uint256 chainId) internal {
+        if (!isRegistryBeaconProxy(suite)) {
+            return;
+        }
+        address implementation =
+            LibRainDeployRegistryBeaconProxy.beaconOnNetwork(registryBeaconProxyParams(suite), chainId).implementation;
+        if (implementation.code.length == 0) {
+            LibRainDeployDeclaration.placeDeployment(ctx, suite.suite, implementation);
+        }
     }
 
     /// Appends a per-network release's extended networks record, read under the root in its own handler's config.
