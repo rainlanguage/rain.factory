@@ -269,23 +269,16 @@ library LibRegistryBeaconProxyTest {
     /// @param params The factory call.
     /// @return The proxy's runtime code.
     function runtimeOf(Vm vm, RegistryBeaconProxyParams memory params) internal returns (bytes memory) {
-        return runtimeOnChain(vm, params, dependenciesOf(params), params.beaconPerNetwork[0].chainId);
+        return runtimeOnChain(vm, params, params.beaconPerNetwork[0].chainId);
     }
 
-    /// `params`'s proxy code on `chainId`, `dependencies` declared on the one network it is generated for, the
-    /// implementation's code read from where it is deployed now.
-    function runtimeOnChain(
-        Vm vm,
-        RegistryBeaconProxyParams memory params,
-        DeployDependency[] memory dependencies,
-        uint256 chainId
-    ) internal returns (bytes memory) {
-        string[] memory networks = new string[](1);
-        networks[0] = GENERATED_ON;
+    /// `params`'s proxy code on `chainId`, the implementation's code read from where it is deployed now.
+    function runtimeOnChain(Vm vm, RegistryBeaconProxyParams memory params, uint256 chainId)
+        internal
+        returns (bytes memory)
+    {
         address implementation =
             params.beaconPerNetwork[LibRainDeployRegistryBeaconProxy.entryIndex(params, chainId)].implementation;
-        return LibRainDeployRegistryBeaconProxy.registryBeaconProxyRuntimeCodeOnNetwork(
-            vm, params, GENERATED_ON, chainId, LibRainDeploy.onNetworks(dependencies, networks), implementation.code
-        );
+        return LibRainDeployRegistryBeaconProxy.registryBeaconProxyRuntimeCodeOnNetwork(vm, params, chainId, implementation.code);
     }
 }

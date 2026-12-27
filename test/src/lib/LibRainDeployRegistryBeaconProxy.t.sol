@@ -62,23 +62,7 @@ contract LibRainDeployRegistryBeaconProxyTest is Test {
         external
         returns (bytes memory)
     {
-        return LibRegistryBeaconProxyTest.runtimeOnChain(vm, params, mockDependencies(params), chainId);
-    }
-
-    /// Each implementation `params`'s beacons serve, declared with `MockCloneableV2`'s runtime code.
-    function mockDependencies(RegistryBeaconProxyParams memory params)
-        internal
-        pure
-        returns (DeployDependency[] memory)
-    {
-        DeployDependency[] memory dependencies = new DeployDependency[](params.beaconPerNetwork.length);
-        for (uint256 i = 0; i < dependencies.length; i++) {
-            dependencies[i] = DeployDependency({
-                deployedAddress: params.beaconPerNetwork[i].implementation,
-                codeHash: keccak256(type(MockCloneableV2).runtimeCode)
-            });
-        }
-        return dependencies;
+        return LibRegistryBeaconProxyTest.runtimeOnChain(vm, params, chainId);
     }
 
     function externalCheckBeacon(string memory network, RegistryBeaconProxyParams memory params) external view {
@@ -300,7 +284,7 @@ contract LibRainDeployRegistryBeaconProxyTest is Test {
             LibRegistryBeaconProxyTest.onlyOn(vm, params, block.chainid, beaconAt, address(implementation));
 
         bytes memory generated = LibRegistryBeaconProxyTest.runtimeOnChain(
-            vm, params, LibRegistryBeaconProxyTest.dependenciesOf(params), block.chainid
+            vm, params, block.chainid
         );
         assertEq(registryAt.code.length, 0, "registry left behind");
         assertEq(beaconAt.code.length, 0, "beacon left behind");
@@ -777,7 +761,7 @@ contract LibRainDeployRegistryBeaconProxyTest is Test {
             vm.warp(block.timestamp + 1);
             LibRegistryBeaconProxyTest.bind(vm, params.registry, beacons[i]);
             bytes memory simulated = LibRegistryBeaconProxyTest.runtimeOnChain(
-                vm, params, LibRegistryBeaconProxyTest.dependenciesOf(params), chainIds[i]
+                vm, params, chainIds[i]
             );
             address deployed = this.externalDeployStep(LibRainDeploy.ARBITRUM_ONE, DEPLOYER, abi.encode(params));
             assertEq(deployed, expected);

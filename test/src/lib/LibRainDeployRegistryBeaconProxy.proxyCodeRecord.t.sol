@@ -231,17 +231,10 @@ contract LibRainDeployRegistryBeaconProxyProxyCodeRecordTest is Test {
         return LibRainDeployBeaconResolution.networkName(LibRainDeploy.supportedNetworkConfigs(), chainId);
     }
 
-    /// Entry `k`'s chain refuses its implementation missing from the dependencies; another entry's chain checks only
-    /// its own implementation, so it passes.
-    function testAnImplementationNotAmongTheDependenciesIsRefused(uint8 at, bool empty) external {
+    /// The implementation a beacon serves is not a dependency: entry `k`'s chain passes with it missing.
+    function testAnImplementationNotAmongTheDependenciesIsNotRequired(uint8 at, bool empty) external view {
         uint256 k = at % 3;
         DeploySuite memory suite = withoutImplementation(k, empty);
-        vm.expectRevert(
-            abi.encodeWithSelector(
-                LibRainDeployRegistryBeaconProxy.RegistryBeaconProxyImplementationUndeclared.selector,
-                threeChains().beaconPerNetwork[k].implementation
-            )
-        );
         this.externalCheckDependencies(
             LibEncodableDeploySuite.encodable(suite), threeChains().beaconPerNetwork[k].chainId
         );
