@@ -324,6 +324,23 @@ contract LibRainDeployRegistryBeaconProxyTest is Test {
         );
     }
 
+    /// A suite's record does not hold the implementation its beacon serves, so the proxy's runtime code must not
+    /// commit to it.
+    function testRegistryBeaconProxyRuntimeCodeIsTheSameWhateverTheImplementation() external {
+        RegistryBeaconProxyParams memory params = unlivedParams();
+        address first = address(new MockCloneableV2());
+        address second = address(new MockLongOwnerCloneable());
+        assertNotEq(first.code, second.code);
+        assertEq(
+            LibRainDeployRegistryBeaconProxy.registryBeaconProxyRuntimeCode(
+                vm, params, UNLIVED_BEACON, second, second.code
+            ),
+            LibRainDeployRegistryBeaconProxy.registryBeaconProxyRuntimeCode(
+                vm, params, UNLIVED_BEACON, first, first.code
+            )
+        );
+    }
+
     function testRegistryBeaconProxyRuntimeCodeOnNetworkSimulatesEachChainsOwnBeacon() external {
         RegistryBeaconProxyParams memory params = unlivedParams();
         params.beaconPerNetwork = threeChains();
