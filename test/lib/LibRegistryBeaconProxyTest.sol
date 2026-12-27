@@ -279,6 +279,8 @@ library LibRegistryBeaconProxyTest {
     {
         address implementation =
             params.beaconPerNetwork[LibRainDeployRegistryBeaconProxy.entryIndex(params, chainId)].implementation;
-        return LibRainDeployRegistryBeaconProxy.registryBeaconProxyRuntimeCodeOnNetwork(vm, params, chainId, implementation.code);
+        return LibRainDeployRegistryBeaconProxy.registryBeaconProxyRuntimeCodeOnNetwork(
+            vm, params, chainId, implementation.code
+        );
     }
 }
