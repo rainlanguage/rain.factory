@@ -289,16 +289,11 @@ contract LibRainDeployCloneOnChainChecksCheckDeclarationDependenciesTest is Test
         );
     }
 
-    function testRegistryBeaconProxyRefusesAnImplementationMissingOnItsBeaconsNetwork() external {
+    /// The implementation its beacon serves is not a dependency: the factory and the registry are enough.
+    function testRegistryBeaconProxyDoesNotRequireItsBeaconsImplementation() external view {
         DeployDependency[] memory dependencies = new DeployDependency[](2);
         dependencies[0] = registryDependencies()[0];
         dependencies[1] = registryDependencies()[1];
-        vm.expectRevert(
-            abi.encodeWithSelector(
-                LibRainDeployRegistryBeaconProxy.RegistryBeaconProxyImplementationUndeclared.selector,
-                exampleCloneImplementation()
-            )
-        );
         this.externalCheckDeclarationDependencies(
             LibEncodableDeploySuite.encodable(
                 registryBeaconProxyOnArbitrum(on(LibRainDeploy.ARBITRUM_ONE, dependencies))

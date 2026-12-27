@@ -25,7 +25,7 @@ import {
 
 /// @title LibRainDeployCloneMechanismReferencesTest
 /// @notice `references` reports, per network, the factory, the implementation or beacon (a registry beacon proxy's
-/// registry, authority, beacon and implementation there) and each word of the init data, the last word's tail
+/// registry, authority and beacon there) and each word of the init data, the last word's tail
 /// zero-padded on the right.
 contract LibRainDeployCloneMechanismReferencesTest is Test {
     address constant FACTORY = address(0x1000000000000000000000000000000000000001);
@@ -211,27 +211,25 @@ contract LibRainDeployCloneMechanismReferencesTest is Test {
         }
     }
 
-    function testRegistryBeaconProxyReferencesThatChainsBeaconAndImplementation() external view {
+    function testRegistryBeaconProxyReferencesThatChainsBeaconNotItsImplementation() external view {
         DeploySuite memory suite = registrySuite();
 
-        uint256[] memory onA = new uint256[](7);
+        uint256[] memory onA = new uint256[](6);
         onA[0] = uint256(uint160(FACTORY));
         onA[1] = uint256(uint160(REGISTRY));
         onA[2] = uint256(uint160(AUTHORITY));
         onA[3] = uint256(uint160(BEACON_A));
-        onA[4] = uint256(uint160(IMPLEMENTATION_A));
-        onA[5] = DATA_40_WORD_0;
-        onA[6] = DATA_40_WORD_1;
+        onA[4] = DATA_40_WORD_0;
+        onA[5] = DATA_40_WORD_1;
         assertValues(LibRainDeployCloneMechanism.referencesOn(noDeclaration(), suite, CHAIN_A), onA);
 
-        uint256[] memory onB = new uint256[](7);
+        uint256[] memory onB = new uint256[](6);
         onB[0] = uint256(uint160(FACTORY));
         onB[1] = uint256(uint160(REGISTRY));
         onB[2] = uint256(uint160(AUTHORITY));
         onB[3] = uint256(uint160(BEACON_B));
-        onB[4] = uint256(uint160(IMPLEMENTATION_B));
-        onB[5] = DATA_40_WORD_0;
-        onB[6] = DATA_40_WORD_1;
+        onB[4] = DATA_40_WORD_0;
+        onB[5] = DATA_40_WORD_1;
         assertValues(LibRainDeployCloneMechanism.referencesOn(noDeclaration(), suite, CHAIN_B), onB);
     }
 
